@@ -13,6 +13,7 @@ function draft(overrides = {}) {
     organizationId: "org-1",
     title: "Implement a bounded task lifecycle",
     description: "First executable domain-core increment.",
+    createdByPrincipalId: "human-1",
     accountableOwnerPrincipalId: "human-1",
     scope: { resourceType: "project", resourceId: "project-1" },
     acceptanceCriteria: [
@@ -62,6 +63,28 @@ test("draft task starts with version zero and no execution state", () => {
   assert.equal(task.version, 0);
   assert.equal(task.workCycle, 1);
   assert.equal(task.activeExecutionRunId, null);
+});
+
+test("draft details can be revised before scheduling", () => {
+  const task = draft({ scope: null, acceptanceCriteria: [] });
+  const revised = apply(task, {
+    type: "revise_draft",
+    title: "Revised title",
+    description: "Revised description",
+    accountableOwnerPrincipalId: "human-2",
+    scope: { resourceType: "project", resourceId: "project-2" },
+    acceptanceCriteria: [{ id: "ac-1", description: "A criterion exists." }],
+  });
+  assert.equal(revised.title, "Revised title");
+  assert.equal(revised.accountableOwnerPrincipalId, "human-2");
+  assert.equal(revised.state, "draft");
+});
+
+test("draft cannot become ready without an accountable owner", () => {
+  const task = draft({ accountableOwnerPrincipalId: null });
+  const result = transition(task, { type: "mark_ready" });
+  assert.equal(result.ok, false);
+  if (!result.ok) assert.equal(result.code, "missing_accountable_owner");
 });
 
 test("draft cannot become ready without a resource scope", () => {

@@ -59,7 +59,11 @@ function isMembershipStatus(value: string): value is VerifiedMembership["status"
 export class PostgresOrganizationMembershipReader
   implements OrganizationMembershipReader
 {
-  constructor(private readonly pool: Pick<Pool, "connect">) {}
+  private readonly pool: Pick<Pool, "connect">;
+
+  constructor(pool: Pick<Pool, "connect">) {
+    this.pool = pool;
+  }
 
   async findForPrincipalInOrganization(
     principalId: string,

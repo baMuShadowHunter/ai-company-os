@@ -299,8 +299,18 @@ export function transitionApproval(
       ) {
         return failure("missing_review_findings", "Actionable findings are required when requesting changes.");
       }
-      if (!Array.isArray(command.findings)) {
-        return failure("invalid_decision", "Decision findings must be an array.");
+      if (
+        command.reason !== null &&
+        command.reason !== undefined &&
+        typeof command.reason !== "string"
+      ) {
+        return failure("invalid_decision", "Decision reason must be text or null.");
+      }
+      if (
+        !Array.isArray(command.findings) ||
+        command.findings.some((finding) => !nonBlank(finding))
+      ) {
+        return failure("invalid_decision", "Decision findings must be an array of non-empty text values.");
       }
 
       const decision: ApprovalDecision = {
@@ -308,7 +318,7 @@ export function transitionApproval(
         decidedByPrincipalId: context.actorPrincipalId,
         decidedAt: context.occurredAt,
         payloadHash: approval.payloadHash ?? "",
-        reason: command.reason,
+        reason: command.reason ?? null,
         findings: [...command.findings],
       };
       patch = {

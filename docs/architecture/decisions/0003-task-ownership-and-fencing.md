@@ -51,6 +51,14 @@ Before any consequential external action (Git push, PR creation/update, artifact
 ### Completion/failure/cancel
 Use explicit state transitions with expected current generation and valid transition checks. Cancel/reassign invalidates the current generation. Every transition writes an audit event in the same transaction.
 
+## Upstream source-audit refinement
+
+The Paperclip source audit reinforces that lease expiry is not proof of process death. Its native lease implementation uses database-clock expiry, exact owner/attempt/controller identity, coordinator row locks, bounded renewal and recovery-state checks. Its explicit claim-token design note describes a follow-up token/epoch protocol and documents remaining race classes in the earlier design. Treat this as a design lesson, not as a claim that Paperclip already provides a simple, fully fenced protocol we can adopt unchanged.
+
+Company OS must keep retry intent, task admission, execution ownership, workspace ownership and external publication as distinct state machines. A lease alone cannot stop a stale process from calling an external API; workers must not hold broad credentials, and consequential effects must pass through a broker that checks the current generation or an equivalent tightly constrained capability.
+
+See [task lease and recovery source audit](../../research/task-lease-and-recovery-source-audit-2026-12-03.md) for observed source details and required race tests.
+
 ## Consequences
 
 Positive:

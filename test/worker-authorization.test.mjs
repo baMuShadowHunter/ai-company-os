@@ -169,6 +169,7 @@ function approvalSnapshots(overrides = {}) {
     status: "approved",
     expiresAt: "2026-12-03T10:10:00.000Z",
     revokedAt: null,
+    consumedAt: null,
     ...overrides.approval,
   };
 
@@ -396,7 +397,7 @@ test("missing approval is denied when policy requires it", () => {
 test("approval for a changed payload is denied", () => {
   const approval = approvalSnapshots({ approval: { payloadHash: "sha256:other-payload" } });
   const result = evaluateWorkerToolAction(baseInput({
-    policy: { requiresHumanApproval: true },
+    policy: { requiresHumanApproval: true, maxDelegationDepth: 0 },
     ...approval,
   }));
   assert.equal(result.reasonCode, "approval_invalid");
@@ -435,7 +436,7 @@ test("agent actor cannot be the human approver", () => {
     approverGrant: { granteePrincipalId: "agent-1" },
   });
   const result = evaluateWorkerToolAction(baseInput({
-    policy: { requiresHumanApproval: true },
+    policy: { requiresHumanApproval: true, maxDelegationDepth: 0 },
     ...selfApproval,
   }));
   assert.equal(result.reasonCode, "approval_invalid");

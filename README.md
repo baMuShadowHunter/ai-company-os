@@ -26,7 +26,7 @@ The intended system should support:
 
 ## Research and architecture status
 
-Research and proposed architecture are in progress. A small pure TypeScript task-domain prototype and its test/CI setup now exist on `dev`. No production API, database, authentication, agent runtime, workflow engine or deployment stack has been selected or implemented. The ADRs remain proposals unless explicitly marked otherwise.
+Research and proposed architecture are in progress. The `dev` branch now contains pure TypeScript domain cores for Task, ApprovalRequest, ExecutionAttempt and TaskExecutionRun, plus a disposable PostgreSQL 18.7 proof for principal subtype integrity, tenant-safe FKs and RLS. No production API, authentication provider, application database adapter, agent runtime, workflow engine or deployment stack has been selected or implemented. The ADRs remain proposals unless explicitly marked otherwise.
 
 ### Research
 
@@ -50,6 +50,7 @@ Research and proposed architecture are in progress. A small pure TypeScript task
 - [Identity and authorization implementation contract v1](docs/architecture/identity-and-authorization-implementation-contract-v1.md)
 - [Domain state-transition and concurrency test contract v1](docs/architecture/domain-state-transition-and-concurrency-test-contract-v1.md)
 - [Task domain core v0.1 implementation record](docs/implementation/task-domain-core-v0.1.md)
+- [PostgreSQL principal and tenant proof v0.1](docs/implementation/postgresql-principal-tenant-proof-v0.1.md)
 - [Approval domain core v0.1 implementation record](docs/implementation/approval-domain-core-v0.1.md)
 - [Execution attempt domain core v0.1 implementation record](docs/implementation/execution-attempt-domain-core-v0.1.md)
 - [TaskExecutionRun domain core v0.1 implementation record](docs/implementation/task-execution-run-domain-core-v0.1.md)

@@ -59,6 +59,7 @@ Research and proposed architecture are in progress. The `dev` branch now contain
 - [WorkerInstance alternative-model PostgreSQL proof v0.1](docs/implementation/worker-instance-alternative-model-proof-v0.1.md)
 - [WorkerInstance domain core v0.1 — experimental alternative](docs/implementation/worker-instance-domain-core-v0.1.md)
 - [Worker tool-action authorization core v0.1 — experimental policy evaluator](docs/implementation/worker-authorization-domain-core-v0.1.md)
+- [Authorization transaction proof v0.1](docs/implementation/authorization-transaction-proof-v0.1.md)
 
 - [Reliable event delivery and idempotency contract v1](docs/architecture/reliable-event-delivery-and-idempotency-contract-v1.md)
 
@@ -98,6 +99,7 @@ Research and proposed architecture are in progress. The `dev` branch now contain
 - [Task execution run core](src/domain/task-execution-run.ts) and [tests](test/task-execution-run.test.mjs)
 - [WorkerInstance alternative core](src/domain/worker-instance.ts) and [tests](test/worker-instance.test.mjs) (experimental; does not replace the current ExecutionAttempt prototype)
 - [Worker tool-action authorization core](src/domain/worker-authorization.ts) and [tests](test/worker-authorization.test.mjs) (experimental; pure policy evaluation only)
+- [Atomic approval/budget/action-intent/outbox proof](db/proof/authorization/001-authorization-transaction.sql) with [assertions](db/proof/authorization/003-assertions.sql) and [concurrency runner](scripts/test-authorization-transaction-proof.sh)
 - [PostgreSQL principal/tenant proof schema](db/proof/001-principal-tenant-proof.sql), [assertions](db/proof/003-assertions.sql), and [runner](scripts/test-postgres-proof.sh)
 - [WorkerInstance alternative schema proof](db/proof/worker-instance/001-worker-instance-model.sql), [assertions](db/proof/worker-instance/003-assertions.sql), and [runner](scripts/test-worker-instance-proof.sh)
 - [Tenant transaction helper](src/infrastructure/postgres/tenant-transaction.ts), [unit tests](test/tenant-transaction.test.mjs), and [live PostgreSQL tests](test/postgres/tenant-transaction.integration.test.mjs)

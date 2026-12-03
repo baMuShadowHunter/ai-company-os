@@ -140,7 +140,13 @@ Audit should distinguish:
 8. Revisit the PostgreSQL subtype proof and identity authorization matrix.
 9. Keep a provider-neutral interface so SPIFFE/SPIRE can be added later if deployment needs justify it.
 
-## 6. Decision status and scope
+## 6. Alternative-model proof added
+
+A disposable PostgreSQL proof for Model B now exists at `docs/implementation/worker-instance-alternative-model-proof-v0.1.md`. It uses an isolated `worker_model` schema with three durable principal kinds and a separate WorkerInstance entity. It checks attempt/generation/organization binding, one worker per attempt, membership separation, broker-audience/expiry structure and audit attribution to the assigned AgentIdentity. The proof is wired into CI; do not claim it passes until the corresponding workflow run is observed.
+
+The proof deliberately does not implement credential signature verification, replay protection, live revocation, broker authorization or runtime network isolation.
+
+## 7. Decision status and scope
 
 This is a recommendation, not an approved schema change. The current RuntimeWorker-principal prototype remains useful as a proof of deferred subtype integrity, but it must not be treated as a final production model.
 

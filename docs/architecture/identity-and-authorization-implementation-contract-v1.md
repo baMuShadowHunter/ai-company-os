@@ -7,6 +7,8 @@
 
 ## 1. Purpose and non-goals
 
+**Provisional identity note (2026-12-03):** this v1 contract currently lists RuntimeWorker as a Principal kind for the initial subtype-integrity proof. A later source review recommends modelling the ephemeral runtime as an attempt-scoped WorkerInstance instead. See the proposed [ADR 0010](decisions/0010-runtime-worker-as-worker-instance.md) and [runtime worker identity review](../research/runtime-worker-identity-model-review-2026-12-03.md). No production principal schema decision has been approved; do not build claim migrations from the four-kind prototype without resolving this.
+
 This contract resolves the principal identity and authorization questions that block safe implementation of the first vertical slice.
 
 It defines:

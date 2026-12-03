@@ -24,13 +24,35 @@ The intended system should support:
 6. Use least-privilege credentials, isolated execution environments, and human approval for high-impact actions.
 7. Never claim a task, test, deployment, or external action succeeded without verifiable evidence.
 
-## Current status
+## Research and architecture status
 
-- Repository initialized on `main`.
-- Initial repository inspection found no existing source files; the repository was empty at the start of this work.
-- Architecture and implementation choices are not yet finalized.
-- See [`docs/research/landscape-2026-12-03.md`](docs/research/landscape-2026-12-03.md) for the first open-source landscape review.
+Research and proposed architecture are in progress. No application runtime or framework has been selected, and no production code has been implemented yet. The ADRs are proposals, not approved implementation decisions.
+
+### Research
+
+- [Initial open-source landscape](docs/research/landscape-2026-12-03.md)
+- [GitHub project landscape](docs/research/github-project-landscape-2026-12-03.md)
+- [Source-code architecture audit](docs/research/source-code-architecture-audit-2026-12-03.md)
+- [Execution boundary deep dive](docs/research/execution-boundary-deep-dive-2026-12-03.md)
+- [Execution boundary, lease recovery and GitHub authority — deep dive 2](docs/research/execution-boundary-deep-dive-2-2026-12-03.md)
+- [Knowledge Factory architecture research](docs/research/knowledge-factory-architecture-research-2026-12-03.md)
+
+### Security
+
+- [Initial threat model](docs/security/threat-model-v1-2026-12-03.md)
+
+### Proposed architecture decisions
+
+- [ADR 0001 — Own the control plane; isolate execution](docs/architecture/decisions/0001-own-control-plane-and-separate-execution.md)
+- [ADR 0002 — GitHub App credential model](docs/architecture/decisions/0002-github-app-credential-model.md)
+- [ADR 0003 — Task ownership and fencing](docs/architecture/decisions/0003-task-ownership-and-fencing.md)
 
 ## Decision policy
 
-No framework, base repository, runtime, database, or deployment choice is considered approved merely because it appears in an early research note. Final decisions require a documented comparison against the product requirements, maintenance status, security model, compatibility, and license.
+No framework, base repository, runtime, database, or deployment choice is considered approved merely because it appears in an early research note. Final decisions require a documented comparison against product requirements, maintenance status, security model, compatibility, and license.
+
+## Branch policy
+
+- Research, architecture and implementation work happens on `dev`.
+- `main` remains the stable branch.
+- Changes reach `main` only through a reviewed pull request and explicit CEO approval.

@@ -470,8 +470,21 @@ export function evaluateWorkerToolAction(
     return deny(input, "manifest_scope_missing");
   }
 
-  if (!input.grant || !grantMatches(input.grant, actorId, input.request, input.evaluatedAt)) {
-    return deny(input, "permission_missing");
+  const firstDelegation = input.delegationChain[0];
+  if (input.delegationChain.length > 0 && !firstDelegation) {
+    return deny(input, "delegation_invalid");
+  }
+  const grantHolderPrincipalId =
+    input.delegationChain.length > 0
+      ? firstDelegation.delegatorPrincipalId
+      : actorId;
+
+  if (
+    !input.grant ||
+    !nonBlank(grantHolderPrincipalId) ||
+    !grantMatches(input.grant, grantHolderPrincipalId, input.request, input.evaluatedAt)
+  ) {
+    return deny(input, input.delegationChain.length > 0 ? "delegation_invalid" : "permission_missing");
   }
 
   let effectiveMaxCost = input.grant.maxCost;

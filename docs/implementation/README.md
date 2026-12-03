@@ -1,0 +1,15 @@
+# Implementation records
+
+Evidence-based implementation status for the AI Company OS prototype.
+
+- [API-0 and identity-context implementation record v0.1](api0-and-identity-context-v0.1.md) — Fastify health/readiness foundation, verification evidence, and the first fail-closed organization-context helper.
+- [Task domain core v0.1](task-domain-core-v0.1.md)
+- [Approval domain core v0.1](approval-domain-core-v0.1.md)
+- [Execution attempt domain core v0.1](execution-attempt-domain-core-v0.1.md)
+- [TaskExecutionRun domain core v0.1](task-execution-run-domain-core-v0.1.md)
+- [PostgreSQL principal and tenant proof v0.1](postgresql-principal-tenant-proof-v0.1.md)
+- [Tenant PostgreSQL transaction helper v0.1](tenant-postgresql-transaction-helper-v0.1.md)
+- [WorkerInstance alternative-model proof v0.1](worker-instance-alternative-model-proof-v0.1.md)
+- [Authorization transaction proof v0.1](authorization-transaction-proof-v0.1.md)
+
+These records distinguish implemented prototypes from production-approved capabilities. A passing proof is limited to the exact behavior and commit recorded; it does not imply production readiness.

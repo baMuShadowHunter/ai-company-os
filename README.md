@@ -44,6 +44,7 @@ Research and proposed architecture are in progress. No application runtime or fr
 ### Architecture model
 
 - [Company OS domain model v1](docs/architecture/domain-model-v1.md)
+- [Core state machines v1](docs/architecture/state-machines-v1.md)
 
 ### Security
 

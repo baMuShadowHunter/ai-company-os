@@ -53,4 +53,83 @@ BEGIN
 END;
 $$;
 
+
+-- One worker instance is bound to one exact attempt. A second worker for the
+-- same attempt is rejected even if the caller proposes another generation.
+DO $
+BEGIN
+  BEGIN
+    INSERT INTO worker_model.worker_instances
+      (organization_id, id, execution_attempt_id, generation, runtime_reference,
+       credential_jti, credential_audience, issued_at, expires_at, status)
+    VALUES
+      ('10000000-0000-4000-8000-000000000001',
+       '61000000-0000-4000-8000-000000000002',
+       '51000000-0000-4000-8000-000000000001',1,'container://worker-duplicate',
+       'jti-worker-duplicate','company-os-tool-broker',
+       '2026-12-03T10:00:00Z','2026-12-03T10:05:00Z','active');
+    RAISE EXCEPTION 'second worker for one attempt must fail';
+  EXCEPTION WHEN unique_violation THEN NULL;
+  END;
+END;
+$;
+
+-- A stale or forged generation cannot bind to an existing attempt.
+DO $
+BEGIN
+  BEGIN
+    INSERT INTO worker_model.worker_instances
+      (organization_id, id, execution_attempt_id, generation, runtime_reference,
+       credential_jti, credential_audience, issued_at, expires_at, status)
+    VALUES
+      ('10000000-0000-4000-8000-000000000001',
+       '61000000-0000-4000-8000-000000000003',
+       '51000000-0000-4000-8000-000000000001',2,'container://worker-stale',
+       'jti-worker-stale','company-os-tool-broker',
+       '2026-12-03T10:00:00Z','2026-12-03T10:05:00Z','active');
+    RAISE EXCEPTION 'wrong generation must fail';
+  EXCEPTION WHEN foreign_key_violation THEN NULL;
+  END;
+END;
+$;
+
+-- Organization scope is part of every attempt/worker relationship.
+DO $
+BEGIN
+  BEGIN
+    INSERT INTO worker_model.worker_instances
+      (organization_id, id, execution_attempt_id, generation, runtime_reference,
+       credential_jti, credential_audience, issued_at, expires_at, status)
+    VALUES
+      ('20000000-0000-4000-8000-000000000002',
+       '61000000-0000-4000-8000-000000000004',
+       '51000000-0000-4000-8000-000000000001',1,'container://worker-cross-org',
+       'jti-worker-cross-org','company-os-tool-broker',
+       '2026-12-03T10:00:00Z','2026-12-03T10:05:00Z','active');
+    RAISE EXCEPTION 'cross-organization worker binding must fail';
+  EXCEPTION WHEN foreign_key_violation THEN NULL;
+  END;
+END;
+$;
+
+-- The broker credential must target the exact broker audience and have a
+-- strictly positive validity interval.
+DO $
+BEGIN
+  BEGIN
+    INSERT INTO worker_model.worker_instances
+      (organization_id, id, execution_attempt_id, generation, runtime_reference,
+       credential_jti, credential_audience, issued_at, expires_at, status)
+    VALUES
+      ('10000000-0000-4000-8000-000000000001',
+       '61000000-0000-4000-8000-000000000005',
+       '51000000-0000-4000-8000-000000000001',1,'container://worker-wrong-aud',
+       'jti-worker-wrong-aud','some-other-service',
+       '2026-12-03T10:00:00Z','2026-12-03T10:05:00Z','active');
+    RAISE EXCEPTION 'wrong audience must fail';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+END;
+$;
+
 SELECT 'WorkerInstance relational proof assertions passed' AS result;

@@ -10,6 +10,7 @@ import {
   ProjectConflictError,
   ProjectPrincipalNotActiveMemberError,
 } from "../../src/application/projects/project-service.ts";
+import { withTenantTransaction } from "../../src/infrastructure/postgres/tenant-transaction.ts";
 
 const { Pool } = pg;
 const databaseUrl = process.env.DATABASE_URL;
@@ -36,7 +37,7 @@ const principalTwo = "22000000-0000-4000-8000-000000000002";
 const timestamp = "2026-12-03T10:00:00.000Z";
 
 async function createTrackedProject(input) {
-  const created = await createTrackedProject(input);
+  const created = await repository.create(input);
   createdProjectIds.push(created.id);
   return created;
 }

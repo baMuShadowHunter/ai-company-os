@@ -1,0 +1,38 @@
+name: Domain Core Checks
+
+on:
+  push:
+    branches: [dev]
+  pull_request:
+    branches: [dev]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: domain-core-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  domain-core:
+    name: Type-check and domain tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Verify runtime
+        run: node --version
+
+      - name: Type-check
+        run: npm run typecheck
+
+      - name: Run domain tests
+        run: npm test

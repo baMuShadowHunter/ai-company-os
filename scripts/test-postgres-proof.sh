@@ -39,5 +39,8 @@ run_sql db/proof/003-assertions.sql
 expect_sql_failure db/proof/negative/001-missing-subtype.sql "must have exactly one subtype row"
 expect_sql_failure db/proof/negative/002-duplicate-subtype.sql "must have exactly one subtype row"
 expect_sql_failure db/proof/negative/003-kind-mismatch.sql "subtype kind does not match registry kind"
+expect_sql_failure db/proof/negative/004-delete-subtype.sql "must have exactly one subtype row"
+expect_sql_failure db/proof/negative/005-change-principal-kind.sql "subtype kind does not match registry kind"
+expect_sql_failure db/proof/negative/006-reparent-subtype.sql "must have exactly one subtype row"
 
 echo "PostgreSQL principal/tenant proof passed."

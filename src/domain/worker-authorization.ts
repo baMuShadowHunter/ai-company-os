@@ -335,7 +335,8 @@ function validateApproval(
 ): "approval_required" | "approval_invalid" | "approver_not_authorized" | null {
   const { approval, approvalAuthority, request, policy, evaluatedAt } = input;
   if (!policy.requiresHumanApproval) return null;
-  if (!approval || !approvalAuthority) return "approval_required";
+  if (!approval) return "approval_required";
+  if (!approvalAuthority) return "approver_not_authorized";
 
   if (
     !approvalAuthority.principal ||
@@ -498,7 +499,7 @@ export function evaluateWorkerToolAction(
         previousHolder,
         input.request,
         input.evaluatedAt,
-        previousExpiry === null ? input.grant.validFrom : previousValidFrom,
+        previousValidFrom,
         previousExpiry,
         effectiveMaxCost,
       ) ||

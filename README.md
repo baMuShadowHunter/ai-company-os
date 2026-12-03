@@ -45,6 +45,7 @@ Research and proposed architecture are in progress. No application runtime or fr
 
 ### Architecture model
 - [Database schema blueprint v0.1 — first coding workflow](docs/architecture/database-schema-blueprint-v0.1.md)
+- [Identity and authorization implementation contract v1](docs/architecture/identity-and-authorization-implementation-contract-v1.md)
 
 - [Reliable event delivery and idempotency contract v1](docs/architecture/reliable-event-delivery-and-idempotency-contract-v1.md)
 

@@ -1,7 +1,7 @@
 # Task domain core v0.1 — implementation record
 
 - Date: 2026-12-03
-- Status: Source and test suite committed; execution status not yet independently verified
+- Status: Source and test suite committed; CI verified successfully for the exact implementation commit recorded below
 - Branch: `dev`
 - Scope: pure task lifecycle transition module only
 - Source: `src/domain/task.ts`
@@ -77,7 +77,7 @@ The application layer must authenticate and authorize before invoking the domain
 
 The test file covers draft validation and revision, accountable owner, valid and invalid transitions, optimistic-version conflict behavior at the pure-function boundary, assignment, execution admission, blocking/resume, evidence mapping, duplicate evidence, reviewer independence, changes requested, successful review, failed-task reopen, cancellation and non-mutation.
 
-These tests are authored in the repository. Do not report them as passing until a CI or local test run for the exact commit has been observed.
+GitHub Actions run #9 completed successfully for implementation commit `953720adeb57193a685dc4e14b359429615c52af`: Node.js 26.14.0 setup passed, TypeScript 7.0.2 strict type-check passed, and all 22 Node test cases passed. The later documentation-only commits did not change the source, tests, package scripts, TypeScript configuration or workflow.
 
 ## 4. Runtime/test setup
 

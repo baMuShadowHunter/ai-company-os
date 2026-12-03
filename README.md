@@ -48,6 +48,9 @@ Research and proposed architecture are in progress. No application runtime or fr
 - [Company OS domain model v1](docs/architecture/domain-model-v1.md)
 - [Logical entity relationship model v1](docs/architecture/logical-entity-relationship-model-v1.md)
 - [Authorization matrix v1](docs/architecture/authorization-matrix-v1.md)
+- [PostgreSQL tenant isolation and RLS contract v1](docs/architecture/postgresql-tenant-isolation-rls-contract-v1.md)
+- [Knowledge connector contract v1](docs/architecture/knowledge-connector-contract-v1.md)
+- [Control-plane and execution API contracts v1](docs/architecture/control-plane-execution-api-contract-v1.md)
 - [Core state machines v1](docs/architecture/state-machines-v1.md)
 - [Execution runtime contract v1](docs/architecture/execution-runtime-contract-v1.md)
 

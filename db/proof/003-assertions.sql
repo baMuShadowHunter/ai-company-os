@@ -227,4 +227,63 @@ END;
 $$;
 COMMIT;
 
-SELECT 'PostgreSQL principal/tenant proof assertions passed' AS result;
+
+-- The pre-tenant identity lookup role can see only memberships belonging to
+-- the principal established by the trusted authentication adapter.
+BEGIN;
+SET LOCAL ROLE company_os_identity_runtime;
+DO $
+BEGIN
+  IF (SELECT count(*) FROM public.principal_memberships) <> 0 THEN
+    RAISE EXCEPTION 'identity lookup exposed memberships without principal context';
+  END IF;
+  IF has_table_privilege(current_user, 'public.principals', 'SELECT') THEN
+    RAISE EXCEPTION 'identity lookup role can read the global principal registry';
+  END IF;
+  IF has_table_privilege(current_user, 'public.organizations', 'SELECT') THEN
+    RAISE EXCEPTION 'identity lookup role can read organization rows';
+  END IF;
+  IF has_table_privilege(current_user, 'public.projects', 'SELECT') THEN
+    RAISE EXCEPTION 'identity lookup role can read project rows';
+  END IF;
+  IF has_table_privilege(current_user, 'public.principal_memberships', 'INSERT') THEN
+    RAISE EXCEPTION 'identity lookup role can modify memberships';
+  END IF;
+END;
+$;
+COMMIT;
+
+BEGIN;
+SET LOCAL ROLE company_os_identity_runtime;
+SET LOCAL app.authenticated_principal_id = '11000000-0000-4000-8000-000000000001';
+DO $
+BEGIN
+  IF (SELECT count(*) FROM public.principal_memberships) <> 1 THEN
+    RAISE EXCEPTION 'identity lookup did not see exactly the verified principal membership';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.principal_memberships
+     WHERE principal_id = '11000000-0000-4000-8000-000000000001'
+       AND organization_id = '10000000-0000-4000-8000-000000000001'
+       AND status = 'active'
+  ) THEN
+    RAISE EXCEPTION 'identity lookup did not return the expected active membership';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM public.principal_memberships
+     WHERE principal_id = '22000000-0000-4000-8000-000000000002'
+  ) THEN
+    RAISE EXCEPTION 'identity lookup exposed another principal membership';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM public.principal_memberships
+     WHERE principal_id = '11000000-0000-4000-8000-000000000001'
+       AND organization_id = '20000000-0000-4000-8000-000000000002'
+  ) THEN
+    RAISE EXCEPTION 'identity lookup exposed a membership outside the selected organization';
+  END IF;
+END;
+$;
+COMMIT;
+
+SELECT 'PostgreSQL principal/tenant and identity lookup proof assertions passed' AS result;

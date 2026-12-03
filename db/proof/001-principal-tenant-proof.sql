@@ -208,6 +208,7 @@ CREATE ROLE company_os_app_login LOGIN INHERIT PASSWORD 'runtime-test-password' 
 GRANT company_os_runtime TO company_os_app_login;
 GRANT CONNECT ON DATABASE ai_company_os TO company_os_app_login;
 CREATE ROLE company_os_schema_owner NOLOGIN NOSUPERUSER NOBYPASSRLS;
+CREATE ROLE company_os_identity_runtime NOLOGIN NOSUPERUSER NOBYPASSRLS;
 
 ALTER TABLE public.organizations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.organizations FORCE ROW LEVEL SECURITY;
@@ -224,11 +225,24 @@ ALTER TABLE public.principal_memberships ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.principal_memberships FORCE ROW LEVEL SECURITY;
 CREATE POLICY principal_memberships_tenant_scope
   ON public.principal_memberships
+  FOR ALL TO company_os_runtime
   USING (
     organization_id = nullif(current_setting('app.organization_id', true), '')::uuid
   )
   WITH CHECK (
     organization_id = nullif(current_setting('app.organization_id', true), '')::uuid
+  );
+
+-- The identity lookup role can read only membership rows for the principal
+-- established by the trusted verifier. It has no access to the principal
+-- registry, organizations or project data.
+CREATE POLICY principal_memberships_identity_lookup
+  ON public.principal_memberships
+  FOR SELECT TO company_os_identity_runtime
+  USING (
+    principal_id = nullif(
+      current_setting('app.authenticated_principal_id', true), ''
+    )::uuid
   );
 
 ALTER TABLE public.projects ENABLE ROW LEVEL SECURITY;
@@ -244,6 +258,7 @@ CREATE POLICY projects_tenant_scope
 
 GRANT USAGE ON SCHEMA public TO company_os_runtime;
 GRANT USAGE ON SCHEMA public TO company_os_schema_owner;
+GRANT USAGE ON SCHEMA public TO company_os_identity_runtime;
 
 -- A non-superuser, non-BYPASSRLS table owner proves FORCE ROW LEVEL SECURITY.
 ALTER TABLE public.organizations OWNER TO company_os_schema_owner;
@@ -252,6 +267,7 @@ ALTER TABLE public.projects OWNER TO company_os_schema_owner;
 GRANT SELECT, INSERT, UPDATE, DELETE
   ON public.organizations, public.principal_memberships, public.projects
   TO company_os_runtime;
+GRANT SELECT ON public.principal_memberships TO company_os_identity_runtime;
 
 -- Global principal registry and subtype tables are deliberately not granted to
 -- the generic tenant runtime role. A dedicated identity module must own access.

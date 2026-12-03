@@ -159,6 +159,15 @@ function invalidTransition(
 function uniqueNonBlankStrings(value: unknown): value is readonly string[] {
   return (
     Array.isArray(value) &&
+    value.length > 0 &&
+    value.every((item) => nonBlank(item)) &&
+    new Set(value).size === value.length
+  );
+}
+
+function validOptionalStringArray(value: unknown): value is readonly string[] {
+  return (
+    Array.isArray(value) &&
     value.every((item) => nonBlank(item)) &&
     new Set(value).size === value.length
   );
@@ -335,8 +344,8 @@ export function transitionTaskExecutionRun(
       ) {
         return failure("missing_review_evidence", "Passing review requires unique verification evidence references.");
       }
-      if (command.outcome === "changes_requested" && !Array.isArray(command.evidenceIds)) {
-        return failure("invalid_review", "Review evidence references must be an array.");
+      if (command.outcome === "changes_requested" && !validOptionalStringArray(command.evidenceIds)) {
+        return failure("invalid_review", "Review evidence references must be unique non-empty strings when supplied.");
       }
 
       const review: ExecutionRunReview = {

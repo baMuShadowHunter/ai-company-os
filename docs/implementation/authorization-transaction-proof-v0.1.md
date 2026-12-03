@@ -78,11 +78,11 @@ Workflow: https://github.com/baMuShadowHunter/ai-company-os/actions/runs/4709390
 
 ## 7. Next gate
 
-1. Pass the PostgreSQL CI step on the exact commit.
-2. Inspect the actual concurrency outputs and database assertions.
-3. Add delegated-grant locking and revocation tests before delegated actions can be enabled.
-4. Add RLS/tenant-isolation tests for the action-intent and outbox tables.
-5. Integrate the function behind a service-only broker boundary; do not expose it to workers or models.
+1. Add locked delegation-chain validation and revocation tests before delegated actions can be enabled in the broker.
+2. Add RLS/tenant-isolation tests for action-intent, budget, approval and outbox tables.
+3. Add budget release/settlement and action-failure reconciliation transactions.
+4. Integrate the function behind a service-only broker boundary; do not expose it to workers or models.
+5. Recheck attempt generation, credential, membership, grant and approval immediately before provider dispatch, because state can change after the intent/outbox transaction commits.
 6. Benchmark contention and lock duration under realistic concurrent action volume.
 
 This proof establishes only the tested database behavior under its test schema and PostgreSQL service; it is not a production readiness certification.

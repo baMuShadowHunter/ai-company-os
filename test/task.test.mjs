@@ -180,15 +180,14 @@ test("submitter cannot independently review their own work", () => {
   if (!result.ok) assert.equal(result.code, "reviewer_not_independent");
 });
 
-test("reviewer identity must match the authenticated actor context", () => {
+test("reviewer identity is derived from the authenticated actor context", () => {
   const submitted = reviewTask();
-  const result = transition(submitted, {
+  const reviewed = apply(submitted, {
     type: "review",
-    outcome: "passed",
-    findings: [],
+    outcome: "changes_requested",
+    findings: ["Add the missing assertion."],
   }, "human-3");
-  assert.equal(result.ok, false);
-  if (!result.ok) assert.equal(result.code, "invalid_review");
+  assert.equal(reviewed.review?.reviewerPrincipalId, "human-3");
 });
 
 test("changes requested returns task to In Progress and records findings", () => {
@@ -208,7 +207,6 @@ test("changes requested requires actionable findings", () => {
   const result = transition(submitted, {
     type: "review",
     outcome: "changes_requested",
-    reviewerPrincipalId: "human-2",
     findings: [],
   }, "human-2");
   assert.equal(result.ok, false);

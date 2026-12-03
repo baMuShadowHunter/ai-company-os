@@ -1,7 +1,7 @@
 # PostgreSQL application access contract v1
 
 - Date: 2026-12-03
-- Status: Proposed implementation contract; no application database adapter implemented
+- Status: Proposed implementation contract; narrow tenant transaction helper implemented, aggregate repositories/migrations not implemented
 - Scope: safe application access to PostgreSQL for the first coding-task vertical slice
 - Related: PostgreSQL tenant proof v0.1, database schema blueprint v0.1, RLS contract, identity/authorization contract, execution lease/fencing contract, reliable event delivery contract, ADR 0005, ADR 0006, ADR 0008
 
@@ -13,7 +13,7 @@ It does not select a hosting provider, connection pooler, authentication provide
 
 ## 2. Provisional driver and query approach
 
-Candidate driver: `pg` / node-postgres 8.23.1 (MIT), subject to a committed lockfile, dependency audit and PostgreSQL integration tests.
+Driver prototype: `pg` / node-postgres 8.23.1 (MIT), pinned in `package.json` and `package-lock.json`; the tenant transaction helper passes PostgreSQL 18.7 integration tests. Production adoption remains subject to dependency audit, connection/pooler configuration and broader persistence tests.
 
 Initial query approach:
 - parameterized SQL through the driver;
@@ -27,7 +27,7 @@ Why:
 - direct SQL keeps the exact security and concurrency behavior inspectable;
 - an ORM/query builder can be reconsidered after actual query patterns and migration behavior are benchmarked.
 
-The driver and migration packages must be exact-version pinned and included in a committed lockfile before they are used in production-oriented code.
+The driver and TypeScript packages are exact-version pinned in the committed lockfile. The migration package remains unselected and must be pinned only after its locking/recovery behavior is tested.
 
 ## 3. Connection and role boundaries
 
@@ -51,6 +51,8 @@ The generic tenant runtime role must not gain broad access to global principal i
 - Transactions must be short. Never call an LLM, GitHub, a browser, a remote agent runtime or any other network provider while holding a database transaction open.
 - A checked-out client is released in a finally path. If rollback or connection protocol state fails, discard the client rather than returning a potentially poisoned connection to the pool.
 - Bound transaction duration with explicit statement/lock/idle-in-transaction timeout policies after workload measurement.
+
+Implemented prototype: [tenant PostgreSQL transaction helper v0.1](../implementation/tenant-postgresql-transaction-helper-v0.1.md) and [source](../../src/infrastructure/postgres/tenant-transaction.ts). The outline below describes the required behavior; the production-grade repository boundary is not complete.
 
 Conceptual transaction helper:
 
@@ -80,7 +82,7 @@ try {
 }
 ```
 
-This is a conceptual outline, not production-ready code. The actual helper must preserve the original error, record rollback failures, release/destroy exactly once and have tests for connection loss and pool reuse.
+This is a conceptual outline, not a complete production database adapter. The prototype helper preserves original/rollback errors, releases or discards the client once, treats COMMIT failure as unknown, and has live PostgreSQL pool-reuse tests. Connection loss during COMMIT still requires application-level idempotency reconciliation.
 
 ## 5. Tenant context and RLS
 
@@ -213,4 +215,4 @@ These decisions are not needed to keep the pure domain core independent. They ar
 - PostgreSQL transaction isolation: https://www.postgresql.org/docs/18/transaction-iso.html
 - node-pg-migrate migrations and locking: https://salsita.github.io/node-pg-migrate/migrations/
 
-This is an implementation contract, not proof that a database adapter or production database has been implemented.
+This is an implementation contract. A narrow transaction helper is implemented and integration-tested; aggregate repositories, production migrations, connection operations and full authorization enforcement are not implemented.

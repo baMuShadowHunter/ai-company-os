@@ -1,7 +1,7 @@
 # WorkerInstance alternative-model proof v0.1
 
 - Date: 2026-12-03
-- Status: Disposable PostgreSQL 18.7 proof passed in GitHub Actions run #82; not a production schema or approved decision
+- Status: Disposable PostgreSQL 18.7 proof passed in GitHub Actions run #91; not a production schema or approved decision
 - Branch: `dev`
 - Schema: `db/proof/worker-instance/001-worker-instance-model.sql`
 - Seed: `db/proof/worker-instance/002-seed.sql`
@@ -43,9 +43,9 @@ A WorkerInstance is not a Principal and cannot be referenced by ordinary princip
 
 ## 4. Verification evidence
 
-GitHub Actions run #82 completed successfully for proof commit `8750042df67cafe1b91c4e4646cb1cdfbfecbadb`. The `Run PostgreSQL WorkerInstance alternative-model proof` step passed on PostgreSQL 18.7, including schema creation, seed, positive assertions and expected constraint failures. In the same run, the existing four-kind principal/tenant proof and all six live PostgreSQL transaction-helper integration tests also passed. The later commits only updated documentation; the proof SQL, runner and workflow step were unchanged.
+GitHub Actions run #91 completed successfully for assertion commit `03facd55999fe619b6677636cb36ddb2c67bbb0f`. The `Run PostgreSQL WorkerInstance alternative-model proof` step passed on PostgreSQL 18.7, including schema creation, seed data, positive assertions and the added negative checks for duplicate workers per attempt, stale generation, cross-organization binding, wrong broker audience and audit actor mismatch. In the same run, the existing four-kind principal/tenant proof, all domain tests, strict TypeScript check and all six live PostgreSQL transaction-helper integration tests also passed.
 
-Workflow: https://github.com/baMuShadowHunter/ai-company-os/actions/runs/47091083117
+Workflow: https://github.com/baMuShadowHunter/ai-company-os/actions/runs/47091990328
 
 ## 5. What this proof does not establish
 

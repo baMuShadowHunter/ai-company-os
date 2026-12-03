@@ -46,6 +46,7 @@ Research and proposed architecture are in progress. No application runtime or fr
 - [ADR 0001 — Own the control plane; isolate execution](docs/architecture/decisions/0001-own-control-plane-and-separate-execution.md)
 - [ADR 0002 — GitHub App credential model](docs/architecture/decisions/0002-github-app-credential-model.md)
 - [ADR 0003 — Task ownership and fencing](docs/architecture/decisions/0003-task-ownership-and-fencing.md)
+- [ADR 0004 — Hybrid Knowledge Factory](docs/architecture/decisions/0004-hybrid-knowledge-factory.md)
 
 ## Decision policy
 

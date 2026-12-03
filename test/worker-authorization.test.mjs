@@ -376,6 +376,88 @@ test("delegation chain must end at the attempt's assigned agent", () => {
   assert.equal(result.reasonCode, "delegation_invalid");
 });
 
+test("multi-hop delegation requires explicit subdelegation and preserves every parent ceiling", () => {
+  const first = {
+    id: "delegation-1",
+    parentDelegationId: null,
+    delegatorPrincipalId: "human-manager-1",
+    delegateePrincipalId: "agent-middle",
+    organizationId: "org-1",
+    permission: "repository.contents.write",
+    resourceType: "repository",
+    resourceId: "repo-1",
+    environment: "development",
+    validFrom: "2026-12-03T09:10:00.000Z",
+    validUntil: "2026-12-03T10:04:00.000Z",
+    revokedAt: null,
+    canSubdelegate: true,
+    maxCost: 8,
+  };
+  const second = {
+    id: "delegation-2",
+    parentDelegationId: "delegation-1",
+    delegatorPrincipalId: "agent-middle",
+    delegateePrincipalId: "agent-1",
+    organizationId: "org-1",
+    permission: "repository.contents.write",
+    resourceType: "repository",
+    resourceId: "repo-1",
+    environment: "development",
+    validFrom: "2026-12-03T09:20:00.000Z",
+    validUntil: "2026-12-03T10:03:00.000Z",
+    revokedAt: null,
+    canSubdelegate: false,
+    maxCost: 5,
+  };
+  const result = evaluateWorkerToolAction(baseInput({
+    grant: directGrant({
+      granteePrincipalId: "human-manager-1",
+      canDelegate: true,
+      maxCost: 10,
+    }),
+    delegationChain: [first, second],
+    policy: { maxDelegationDepth: 2 },
+  }));
+  assert.equal(result.decision, "allow");
+  assert.deepEqual(result.delegationIds, ["delegation-1", "delegation-2"]);
+
+  const forbidden = evaluateWorkerToolAction(baseInput({
+    grant: directGrant({
+      granteePrincipalId: "human-manager-1",
+      canDelegate: true,
+      maxCost: 10,
+    }),
+    delegationChain: [{ ...first, canSubdelegate: false }, second],
+    policy: { maxDelegationDepth: 2 },
+  }));
+  assert.equal(forbidden.reasonCode, "delegation_invalid");
+});
+
+test("revoked delegation is rejected even while its parent grant remains active", () => {
+  const delegation = {
+    id: "delegation-1",
+    parentDelegationId: null,
+    delegatorPrincipalId: "human-manager-1",
+    delegateePrincipalId: "agent-1",
+    organizationId: "org-1",
+    permission: "repository.contents.write",
+    resourceType: "repository",
+    resourceId: "repo-1",
+    environment: "development",
+    validFrom,
+    validUntil: "2026-12-03T10:04:00.000Z",
+    revokedAt: "2026-12-03T10:01:30.000Z",
+    canSubdelegate: false,
+    maxCost: 5,
+  };
+  const result = evaluateWorkerToolAction(baseInput({
+    grant: directGrant({ granteePrincipalId: "human-manager-1", canDelegate: true }),
+    delegationChain: [delegation],
+    policy: { maxDelegationDepth: 1 },
+  }));
+  assert.equal(result.reasonCode, "delegation_invalid");
+});
+
 test("high-impact policy requires a payload-bound independent human approval", () => {
   const approval = approvalSnapshots();
   const result = evaluateWorkerToolAction(baseInput({

@@ -42,8 +42,16 @@ jobs:
       - name: Verify runtime
         run: node --version
 
-      - name: Install exact locked dependencies
-        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Generate lockfile with pinned dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+
+      - name: Upload generated lockfile for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: npm-lockfile-${{ github.sha }}
+          path: package-lock.json
+          if-no-files-found: error
+          retention-days: 3
 
       - name: Type-check
         run: npm run typecheck

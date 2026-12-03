@@ -2,14 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   resolveCredentialOrganizationContext,
-  type IdentityAuthenticationPort,
-  type OrganizationMembershipReader,
 } from "../src/application/identity/organization-context-service.ts";
 
 const principal = {
   principalId: "principal-human-1",
-  kind: "human" as const,
-  status: "active" as const,
+  kind: "human",
+  status: "active",
 };
 
 const memberships = [
@@ -21,7 +19,7 @@ const memberships = [
   {
     principalId: "principal-human-1",
     organizationId: "org-2",
-    status: "revoked" as const,
+    status: "revoked",
   },
 ];
 

@@ -92,6 +92,7 @@ Research and proposed architecture are in progress. The `dev` branch now contain
 - [ADR 0010 — Runtime worker as WorkerInstance](docs/architecture/decisions/0010-runtime-worker-as-worker-instance.md)
 
 ### Product and UX
+- [CEO Workspace low-fidelity wireframes v0.1](docs/product/ceo-workspace-wireframes-v0.1.md) — structural layouts for Overview, Task detail, Execution, QA review and Approval detail.
 - [CEO Workspace UI/UX blueprint v0.1](docs/product/ceo-workspace-ux-blueprint-v0.1.md) — proposed screen map, roles, interaction states, responsive behavior and acceptance criteria.
 
 ## Initial executable prototype

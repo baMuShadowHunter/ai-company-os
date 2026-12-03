@@ -68,7 +68,11 @@ GitHub Actions run #117 completed successfully for source/test commit `967147853
 
 Workflow: https://github.com/baMuShadowHunter/ai-company-os/actions/runs/47093203709
 
-## 7. What remains outside this prototype
+## 7. Persistence proof follow-up
+
+A separate PostgreSQL transaction proof now exists at `docs/implementation/authorization-transaction-proof-v0.1.md`. GitHub Actions run #128 verified atomic approval consumption, budget reservation, action-intent creation and outbox insertion, including concurrent approval, budget and idempotency races. That SQL proof currently supports direct exact-scope grants only; it does not yet lock/revalidate delegation rows. The pure evaluator's delegation support must not be treated as production-ready until the database transaction also rechecks the complete delegation chain.
+
+## 8. What remains outside this prototype
 
 - Principal authentication, membership/grant/delegation repository reads and trusted snapshot construction.
 - Role definitions, role inheritance, resource hierarchy and cross-project sharing semantics.
@@ -78,7 +82,7 @@ Workflow: https://github.com/baMuShadowHunter/ai-company-os/actions/runs/4709320
 - Tool-broker HTTP/gRPC API, provider adapters, external action reconciliation and audit persistence.
 - Human approval UI and notification flow.
 
-## 8. Next implementation gate
+## 9. Next implementation gate
 
 1. Pass strict type-check and all authorization unit tests.
 2. Add property/model tests for arbitrary delegation chains and time-window boundaries.

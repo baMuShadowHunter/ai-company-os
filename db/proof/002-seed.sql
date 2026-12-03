@@ -45,15 +45,20 @@ VALUES
    'active', '2026-12-03T10:00:00Z');
 
 INSERT INTO public.projects
-  (id, organization_id, owner_principal_id, title, created_at)
+  (id, organization_id, key, name, owner_principal_id,
+   created_by_principal_id, status, version, created_at, updated_at)
 VALUES
   ('81000000-0000-4000-8000-000000000001',
    '10000000-0000-4000-8000-000000000001',
+   'ai-company-os', 'Org One Project',
    '11000000-0000-4000-8000-000000000001',
-   'Org One Project', '2026-12-03T10:00:00Z'),
+   '11000000-0000-4000-8000-000000000001',
+   'active', 0, '2026-12-03T10:00:00Z', '2026-12-03T10:00:00Z'),
   ('82000000-0000-4000-8000-000000000002',
    '20000000-0000-4000-8000-000000000002',
+   'ai-company-os', 'Org Two Project',
    '22000000-0000-4000-8000-000000000002',
-   'Org Two Project', '2026-12-03T10:00:00Z');
+   '22000000-0000-4000-8000-000000000002',
+   'active', 0, '2026-12-03T10:00:00Z', '2026-12-03T10:00:00Z');
 
 COMMIT;

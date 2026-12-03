@@ -43,12 +43,15 @@ DO $$
 BEGIN
   BEGIN
     INSERT INTO public.projects
-      (id, organization_id, owner_principal_id, title, created_at)
+      (id, organization_id, key, name, owner_principal_id,
+       created_by_principal_id, status, version, created_at, updated_at)
     VALUES
       ('83000000-0000-4000-8000-000000000003',
        '10000000-0000-4000-8000-000000000001',
+       'cross-tenant-owner', 'Cross tenant owner must fail',
        '22000000-0000-4000-8000-000000000002',
-       'Cross tenant owner must fail', '2026-12-03T10:00:00Z');
+       '11000000-0000-4000-8000-000000000001',
+       'active', 0, '2026-12-03T10:00:00Z', '2026-12-03T10:00:00Z');
 
     RAISE EXCEPTION 'expected cross-organization owner FK violation';
   EXCEPTION
@@ -57,6 +60,28 @@ BEGIN
   END;
 END;
 $$;
+
+-- Project keys are unique only within an organization.
+DO $
+BEGIN
+  BEGIN
+    INSERT INTO public.projects
+      (id, organization_id, key, name, owner_principal_id,
+       created_by_principal_id, status, version, created_at, updated_at)
+    VALUES
+      ('85000000-0000-4000-8000-000000000005',
+       '10000000-0000-4000-8000-000000000001',
+       'ai-company-os', 'Duplicate project key',
+       '11000000-0000-4000-8000-000000000001',
+       '11000000-0000-4000-8000-000000000001',
+       'active', 0, '2026-12-03T10:00:00Z', '2026-12-03T10:00:00Z');
+    RAISE EXCEPTION 'expected duplicate project key to fail';
+  EXCEPTION
+    WHEN unique_violation THEN
+      NULL;
+  END;
+END;
+$;
 
 -- Membership uniqueness is enforced independently of application code.
 DO $$
@@ -143,12 +168,15 @@ BEGIN
 
   BEGIN
     INSERT INTO public.projects
-      (id, organization_id, owner_principal_id, title, created_at)
+      (id, organization_id, key, name, owner_principal_id,
+       created_by_principal_id, status, version, created_at, updated_at)
     VALUES
       ('84000000-0000-4000-8000-000000000004',
        '20000000-0000-4000-8000-000000000002',
+       'cross-tenant-insert', 'Cross tenant insert must fail',
        '22000000-0000-4000-8000-000000000002',
-       'Cross tenant insert must fail', '2026-12-03T10:00:00Z');
+       '22000000-0000-4000-8000-000000000002',
+       'active', 0, '2026-12-03T10:00:00Z', '2026-12-03T10:00:00Z');
 
     RAISE EXCEPTION 'expected RLS write denial';
   EXCEPTION

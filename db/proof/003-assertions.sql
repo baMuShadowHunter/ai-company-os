@@ -1,0 +1,206 @@
+-- Assertions run as the database owner unless a test explicitly SET ROLE.
+DO $$
+DECLARE
+  v_count integer;
+BEGIN
+  PERFORM public.assert_principal_has_matching_subtype('11000000-0000-4000-8000-000000000001');
+  PERFORM public.assert_principal_has_matching_subtype('22000000-0000-4000-8000-000000000002');
+  PERFORM public.assert_principal_has_matching_subtype('33000000-0000-4000-8000-000000000003');
+  PERFORM public.assert_principal_has_matching_subtype('44000000-0000-4000-8000-000000000004');
+  PERFORM public.assert_principal_has_matching_subtype('55000000-0000-4000-8000-000000000005');
+
+  SELECT count(*) INTO v_count FROM public.principal_memberships;
+  IF v_count <> 4 THEN
+    RAISE EXCEPTION 'expected 4 memberships, got %', v_count;
+  END IF;
+
+  SELECT count(*) INTO v_count FROM public.projects;
+  IF v_count <> 2 THEN
+    RAISE EXCEPTION 'expected 2 seeded projects, got %', v_count;
+  END IF;
+
+  IF has_table_privilege('company_os_runtime', 'public.principals', 'SELECT') THEN
+    RAISE EXCEPTION 'generic tenant runtime must not read the global principal registry';
+  END IF;
+
+  IF (SELECT rolbypassrls FROM pg_roles WHERE rolname = 'company_os_runtime') THEN
+    RAISE EXCEPTION 'tenant runtime must not have BYPASSRLS';
+  END IF;
+
+  IF NOT (
+    SELECT relforcerowsecurity
+      FROM pg_class
+     WHERE oid = 'public.projects'::regclass
+  ) THEN
+    RAISE EXCEPTION 'projects must FORCE ROW LEVEL SECURITY';
+  END IF;
+END;
+$$;
+
+-- A tenant-safe composite FK prevents a project in org one from naming an
+-- owner who is only a member of org two.
+DO $$
+BEGIN
+  BEGIN
+    INSERT INTO public.projects
+      (id, organization_id, owner_principal_id, title, created_at)
+    VALUES
+      ('83000000-0000-4000-8000-000000000003',
+       '10000000-0000-4000-8000-000000000001',
+       '22000000-0000-4000-8000-000000000002',
+       'Cross tenant owner must fail', '2026-12-03T10:00:00Z');
+
+    RAISE EXCEPTION 'expected cross-organization owner FK violation';
+  EXCEPTION
+    WHEN foreign_key_violation THEN
+      NULL;
+  END;
+END;
+$$;
+
+-- Membership uniqueness is enforced independently of application code.
+DO $$
+BEGIN
+  BEGIN
+    INSERT INTO public.principal_memberships
+      (id, organization_id, principal_id, status, valid_from)
+    VALUES
+      ('75000000-0000-4000-8000-000000000005',
+       '10000000-0000-4000-8000-000000000001',
+       '11000000-0000-4000-8000-000000000001',
+       'active', '2026-12-03T10:00:00Z');
+
+    RAISE EXCEPTION 'expected duplicate organization membership to fail';
+  EXCEPTION
+    WHEN unique_violation THEN
+      NULL;
+  END;
+END;
+$$;
+
+-- A revoked membership row still satisfies a relational FK. Authorization
+-- must therefore check current membership status, not only FK existence.
+BEGIN;
+UPDATE public.principal_memberships
+   SET status = 'revoked',
+       revoked_at = '2026-12-03T10:01:00Z'
+ WHERE organization_id = '10000000-0000-4000-8000-000000000001'
+   AND principal_id = '11000000-0000-4000-8000-000000000001';
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+      FROM public.projects
+     WHERE organization_id = '10000000-0000-4000-8000-000000000001'
+       AND owner_principal_id = '11000000-0000-4000-8000-000000000001'
+  ) THEN
+    RAISE EXCEPTION 'project should remain relationally valid after membership revocation';
+  END IF;
+END;
+$$;
+ROLLBACK;
+
+-- No tenant context means no organization-scoped rows are visible.
+BEGIN;
+SET LOCAL ROLE company_os_runtime;
+DO $$
+BEGIN
+  IF (SELECT count(*) FROM public.organizations) <> 0 THEN
+    RAISE EXCEPTION 'organization rows leaked without tenant context';
+  END IF;
+  IF (SELECT count(*) FROM public.principal_memberships) <> 0 THEN
+    RAISE EXCEPTION 'membership rows leaked without tenant context';
+  END IF;
+  IF (SELECT count(*) FROM public.projects) <> 0 THEN
+    RAISE EXCEPTION 'project rows leaked without tenant context';
+  END IF;
+END;
+$$;
+COMMIT;
+
+-- Org one sees only its rows. A cross-org write is rejected by WITH CHECK.
+BEGIN;
+SET LOCAL ROLE company_os_runtime;
+SET LOCAL app.organization_id = '10000000-0000-4000-8000-000000000001';
+DO $$
+BEGIN
+  IF (SELECT count(*) FROM public.organizations) <> 1 THEN
+    RAISE EXCEPTION 'org one did not see exactly one organization';
+  END IF;
+  IF (SELECT count(*) FROM public.principal_memberships) <> 3 THEN
+    RAISE EXCEPTION 'org one did not see exactly its three memberships';
+  END IF;
+  IF (SELECT count(*) FROM public.projects) <> 1 THEN
+    RAISE EXCEPTION 'org one did not see exactly its project';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM public.projects
+     WHERE organization_id = '20000000-0000-4000-8000-000000000002'
+  ) THEN
+    RAISE EXCEPTION 'org two project visible to org one';
+  END IF;
+
+  BEGIN
+    INSERT INTO public.projects
+      (id, organization_id, owner_principal_id, title, created_at)
+    VALUES
+      ('84000000-0000-4000-8000-000000000004',
+       '20000000-0000-4000-8000-000000000002',
+       '22000000-0000-4000-8000-000000000002',
+       'Cross tenant insert must fail', '2026-12-03T10:00:00Z');
+
+    RAISE EXCEPTION 'expected RLS write denial';
+  EXCEPTION
+    WHEN insufficient_privilege THEN
+      NULL;
+  END;
+END;
+$$;
+COMMIT;
+
+-- Org two sees only its rows.
+BEGIN;
+SET LOCAL ROLE company_os_runtime;
+SET LOCAL app.organization_id = '20000000-0000-4000-8000-000000000002';
+DO $$
+BEGIN
+  IF (SELECT count(*) FROM public.projects) <> 1 THEN
+    RAISE EXCEPTION 'org two did not see exactly its project';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM public.projects
+     WHERE organization_id = '10000000-0000-4000-8000-000000000001'
+  ) THEN
+    RAISE EXCEPTION 'org one project visible to org two';
+  END IF;
+END;
+$$;
+COMMIT;
+
+-- Simulate a pooled connection reused for a different request: SET LOCAL must
+-- not leak the previous transaction's organization context.
+BEGIN;
+SET LOCAL ROLE company_os_runtime;
+SET LOCAL app.organization_id = '10000000-0000-4000-8000-000000000001';
+DO $$
+BEGIN
+  IF (SELECT count(*) FROM public.projects) <> 1 THEN
+    RAISE EXCEPTION 'first pooled transaction did not see org one';
+  END IF;
+END;
+$$;
+COMMIT;
+
+BEGIN;
+SET LOCAL ROLE company_os_runtime;
+DO $$
+BEGIN
+  IF (SELECT count(*) FROM public.projects) <> 0 THEN
+    RAISE EXCEPTION 'tenant context leaked across pooled transactions';
+  END IF;
+END;
+$$;
+COMMIT;
+
+SELECT 'PostgreSQL principal/tenant proof assertions passed' AS result;

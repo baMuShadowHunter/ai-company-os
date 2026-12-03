@@ -204,6 +204,7 @@ CREATE INDEX projects_owner_idx
   ON public.projects(organization_id, owner_principal_id);
 
 CREATE ROLE company_os_runtime NOLOGIN NOSUPERUSER NOBYPASSRLS;
+CREATE ROLE company_os_schema_owner NOLOGIN NOSUPERUSER NOBYPASSRLS;
 
 ALTER TABLE public.organizations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.organizations FORCE ROW LEVEL SECURITY;
@@ -239,6 +240,12 @@ CREATE POLICY projects_tenant_scope
   );
 
 GRANT USAGE ON SCHEMA public TO company_os_runtime;
+GRANT USAGE ON SCHEMA public TO company_os_schema_owner;
+
+-- A non-superuser, non-BYPASSRLS table owner proves FORCE ROW LEVEL SECURITY.
+ALTER TABLE public.organizations OWNER TO company_os_schema_owner;
+ALTER TABLE public.principal_memberships OWNER TO company_os_schema_owner;
+ALTER TABLE public.projects OWNER TO company_os_schema_owner;
 GRANT SELECT, INSERT, UPDATE, DELETE
   ON public.organizations, public.principal_memberships, public.projects
   TO company_os_runtime;

@@ -14,6 +14,7 @@
     "check": "npm run typecheck && npm test"
   },
   "dependencies": {
+    "fastify": "5.12.8",
     "pg": "8.23.1"
   },
   "devDependencies": {

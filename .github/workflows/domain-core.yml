@@ -23,7 +23,7 @@ concurrency:
 
 jobs:
   domain-core:
-    name: Type-check and domain tests
+    name: Type-check, API and domain checks
     runs-on: ubuntu-latest
     timeout-minutes: 10
     services:
@@ -52,13 +52,19 @@ jobs:
       - name: Verify runtime
         run: node --version
 
+      - name: Generate lockfile for the newly pinned API dependency
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
       - name: Install exact locked dependencies
         run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Audit dependency advisories
+        run: npm audit --audit-level=high
 
       - name: Type-check
         run: npm run typecheck
 
-      - name: Run domain tests
+      - name: Run domain and HTTP API tests
         run: npm test
 
       - name: Run PostgreSQL principal and tenant proof
@@ -80,3 +86,11 @@ jobs:
         env:
           DATABASE_URL: postgresql://company_os_app_login:runtime-test-password@127.0.0.1:5432/ai_company_os
         run: npm run test:postgres
+
+      - name: Preserve generated lockfile for repository commit
+        uses: actions/upload-artifact@v6
+        with:
+          name: generated-package-lock
+          path: package-lock.json
+          if-no-files-found: error
+          retention-days: 1

@@ -471,12 +471,15 @@ export function evaluateWorkerToolAction(
   }
 
   const firstDelegation = input.delegationChain[0];
-  if (input.delegationChain.length > 0 && !firstDelegation) {
+  if (
+    input.delegationChain.length > 0 &&
+    (!firstDelegation || !nonBlank(firstDelegation.delegatorPrincipalId))
+  ) {
     return deny(input, "delegation_invalid");
   }
   const grantHolderPrincipalId =
     input.delegationChain.length > 0
-      ? firstDelegation.delegatorPrincipalId
+      ? firstDelegation?.delegatorPrincipalId ?? ""
       : actorId;
 
   if (

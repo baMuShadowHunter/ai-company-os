@@ -60,6 +60,8 @@ Costs:
 
 ## Required proof
 
+A disposable alternative-model PostgreSQL proof has been added at `docs/implementation/worker-instance-alternative-model-proof-v0.1.md` and `db/proof/worker-instance/`. It is included in the `dev` CI workflow; its result must be checked before treating the relational proof as passed. It does not prove credential cryptography, runtime revocation, broker enforcement or network isolation.
+
 1. Add WorkerInstance relational constraints tying exactly one worker to one attempt/generation.
 2. Define credential issuer, key custody, audience, expiry, rotation, revocation and idempotent delivery.
 3. Prove a copied credential is rejected after fencing or grant revocation.

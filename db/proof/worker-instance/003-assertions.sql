@@ -84,7 +84,7 @@ BEGIN
     VALUES
       ('10000000-0000-4000-8000-000000000001',
        '61000000-0000-4000-8000-000000000003',
-       '51000000-0000-4000-8000-000000000001',2,'container://worker-stale',
+       '51000000-0000-4000-8000-000000000002',1,'container://worker-stale',
        'jti-worker-stale','company-os-tool-broker',
        '2026-12-03T10:00:00Z','2026-12-03T10:05:00Z','active');
     RAISE EXCEPTION 'wrong generation must fail';
@@ -123,7 +123,7 @@ BEGIN
     VALUES
       ('10000000-0000-4000-8000-000000000001',
        '61000000-0000-4000-8000-000000000005',
-       '51000000-0000-4000-8000-000000000001',1,'container://worker-wrong-aud',
+       '51000000-0000-4000-8000-000000000003',3,'container://worker-wrong-aud',
        'jti-worker-wrong-aud','some-other-service',
        '2026-12-03T10:00:00Z','2026-12-03T10:05:00Z','active');
     RAISE EXCEPTION 'wrong audience must fail';

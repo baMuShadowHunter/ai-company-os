@@ -51,6 +51,7 @@ Research and proposed architecture are in progress. A small pure TypeScript task
 - [Domain state-transition and concurrency test contract v1](docs/architecture/domain-state-transition-and-concurrency-test-contract-v1.md)
 - [Task domain core v0.1 implementation record](docs/implementation/task-domain-core-v0.1.md)
 - [Approval domain core v0.1 implementation record](docs/implementation/approval-domain-core-v0.1.md)
+- [Execution attempt domain core v0.1 implementation record](docs/implementation/execution-attempt-domain-core-v0.1.md)
 
 - [Reliable event delivery and idempotency contract v1](docs/architecture/reliable-event-delivery-and-idempotency-contract-v1.md)
 
@@ -83,9 +84,11 @@ Research and proposed architecture are in progress. A small pure TypeScript task
 - [Task lifecycle tests](test/task.test.mjs)
 - [Approval lifecycle core](src/domain/approval.ts)
 - [Approval lifecycle tests](test/approval.test.mjs)
+- [Execution attempt lifecycle core](src/domain/execution-attempt.ts)
+- [Execution attempt lifecycle tests](test/execution-attempt.test.mjs)
 - [Domain core GitHub Actions checks](.github/workflows/domain-core.yml)
 - Runtime pinned in `.nvmrc`; strict TypeScript settings in `tsconfig.json`.
-- Verified by GitHub Actions run #21 on source/test commit `010fe86923cf16c352f57eba5bd18d5a7dce6722`: strict type-check passed and 49 combined task/approval tests passed.
+- Verified by GitHub Actions run #25 on source/test commit `2e042f9d0f139e7031581befd467ed09a187ac35`: strict type-check passed and 71 combined task/approval/execution-attempt tests passed.
 
 ## Product scope
 

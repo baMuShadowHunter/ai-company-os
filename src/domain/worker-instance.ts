@@ -119,7 +119,7 @@ export interface WorkerInstanceEvent {
   readonly to: WorkerInstanceState;
   readonly actorPrincipalId: string;
   readonly occurredAt: string;
-  readonly previousVersion: number;
+  readonly previousVersion: number | null;
   readonly newVersion: number;
   readonly executionAttemptId: string;
   readonly generation: number;
@@ -184,6 +184,9 @@ function attemptMatchesWorker(
   attempt: WorkerAttemptSnapshot,
 ): boolean {
   return (
+    nonBlank(attempt.agentPrincipalId) &&
+    Number.isInteger(attempt.generation) &&
+    attempt.generation > 0 &&
     worker.organizationId === attempt.organizationId &&
     worker.executionAttemptId === attempt.id &&
     worker.taskExecutionRunId === attempt.taskExecutionRunId &&
@@ -196,8 +199,11 @@ function attemptCanExecute(
   now: string,
 ): boolean {
   return (
+    Number.isInteger(attempt.generation) &&
+    attempt.generation > 0 &&
     (attempt.state === "claimed" || attempt.state === "running") &&
     validTimestamp(attempt.leaseExpiresAt) &&
+    validTimestamp(now) &&
     Date.parse(now) < Date.parse(attempt.leaseExpiresAt)
   );
 }
@@ -259,7 +265,7 @@ export function createWorkerInstance(
     to: "provisioning",
     actorPrincipalId: context.actorPrincipalId,
     occurredAt: context.occurredAt,
-    previousVersion: -1,
+    previousVersion: null,
     newVersion: 0,
     executionAttemptId: worker.executionAttemptId,
     generation: worker.generation,
@@ -283,6 +289,8 @@ export function transitionWorkerInstance(
   if (
     !worker ||
     typeof worker !== "object" ||
+    !attempt ||
+    typeof attempt !== "object" ||
     !command ||
     typeof command !== "object" ||
     !context ||
@@ -469,6 +477,11 @@ export function revokeWorkerCredential(
   if (
     !credential ||
     typeof credential !== "object" ||
+    !nonBlank(credential.id) ||
+    !nonBlank(credential.jti) ||
+    !nonBlank(credential.verifierDigest) ||
+    !validTimestamp(credential.issuedAt) ||
+    !validTimestamp(credential.expiresAt) ||
     !context ||
     !nonBlank(context.actorPrincipalId) ||
     !validTimestamp(context.occurredAt)
@@ -520,6 +533,11 @@ export function evaluateWorkerCredentialBinding(
     !credential ||
     !worker ||
     !attempt ||
+    !nonBlank(credential.id) ||
+    !nonBlank(credential.jti) ||
+    !nonBlank(credential.verifierDigest) ||
+    !validTimestamp(credential.issuedAt) ||
+    !validTimestamp(credential.expiresAt) ||
     !validTimestamp(now) ||
     !nonBlank(expectedAudience)
   ) {

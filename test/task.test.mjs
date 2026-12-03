@@ -301,6 +301,55 @@ test("invalid context and malformed timestamps fail closed", () => {
   if (!badTime.ok) assert.equal(badTime.code, "invalid_context");
 });
 
+test("unknown runtime command types fail closed without changing the aggregate", () => {
+  const task = draft();
+  const result = transition(task, { type: "invented_command" });
+  assert.equal(result.ok, false);
+  if (!result.ok) assert.equal(result.code, "invalid_transition");
+  assert.equal(task.version, 0);
+  assert.equal(task.state, "draft");
+});
+
+test("malformed runtime command payloads return errors instead of throwing", () => {
+  const ready = apply(draft(), { type: "mark_ready" });
+  const missingAssignee = transition(ready, { type: "assign" });
+  assert.equal(missingAssignee.ok, false);
+  if (!missingAssignee.ok) assert.equal(missingAssignee.code, "invalid_assignee");
+
+  const inProgress = inProgressTask();
+  const malformedBlockers = transition(inProgress, {
+    type: "block",
+    reason: "Waiting",
+    blockers: null,
+  });
+  assert.equal(malformedBlockers.ok, false);
+  if (!malformedBlockers.ok) assert.equal(malformedBlockers.code, "invalid_blockers");
+
+  const malformedEvidence = transition(inProgress, {
+    type: "submit_for_review",
+    evidence: null,
+  }, "agent-1");
+  assert.equal(malformedEvidence.ok, false);
+  if (!malformedEvidence.ok) assert.equal(malformedEvidence.code, "missing_evidence");
+});
+
+test("malformed transition context fails closed", () => {
+  const result = transitionTask(draft(), { type: "mark_ready" }, null);
+  assert.equal(result.ok, false);
+  if (!result.ok) assert.equal(result.code, "invalid_context");
+});
+
+test("malformed review findings fail closed without throwing", () => {
+  const submitted = reviewTask();
+  const result = transition(submitted, {
+    type: "review",
+    outcome: "passed",
+    findings: null,
+  }, "human-2");
+  assert.equal(result.ok, false);
+  if (!result.ok) assert.equal(result.code, "invalid_review_payload");
+});
+
 test("transition attempts do not mutate source task objects", () => {
   const task = draft();
   const originalCriteria = task.acceptanceCriteria;

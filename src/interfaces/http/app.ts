@@ -30,7 +30,11 @@ export function buildApiApp(dependencies: ApiDependencies): FastifyInstance {
   });
 
   app.setErrorHandler((error, request, reply) => {
-    const validationFailed = Array.isArray(error.validation);
+    const validationFailed =
+      typeof error === "object" &&
+      error !== null &&
+      "validation" in error &&
+      Array.isArray((error as { readonly validation?: unknown }).validation);
     const statusCode = validationFailed ? 400 : 500;
 
     return reply.code(statusCode).send({

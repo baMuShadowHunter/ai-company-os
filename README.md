@@ -82,7 +82,7 @@ Research and proposed architecture are in progress. A small pure TypeScript task
 - [Task lifecycle tests](test/task.test.mjs)
 - [Domain core GitHub Actions checks](.github/workflows/domain-core.yml)
 - Runtime pinned in `.nvmrc`; strict TypeScript settings in `tsconfig.json`.
-- Tests are authored; check the exact commit's workflow run before treating them as passing.
+- Verified by GitHub Actions run #9 on source commit `953720adeb57193a685dc4e14b359429615c52af`: strict type-check passed and 22 tests passed.
 
 ## Product scope
 

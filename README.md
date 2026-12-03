@@ -96,6 +96,7 @@ Research and proposed architecture are in progress. The `dev` branch now contain
 - [CEO Workspace low-fidelity wireframes v0.1](docs/product/ceo-workspace-wireframes-v0.1.md) — structural layouts for Overview, Task detail, Execution, QA review and Approval detail.
 - [CEO Workspace UI/UX blueprint v0.1](docs/product/ceo-workspace-ux-blueprint-v0.1.md) — proposed screen map, roles, interaction states, responsive behavior and acceptance criteria.
 - [UI-to-API contract and repository structure gap audit v0.1](docs/architecture/ui-api-contract-and-repository-structure-gap-audit-v0.1.md) — evidence-based implementation gaps, incremental target structure and first API delivery gates.
+- [API foundation execution plan v0.1](docs/architecture/api-foundation-execution-plan-v0.1.md) — staged API, identity, Project/Task persistence, security gates and first CEO journey.
 
 ## Initial executable prototype
 

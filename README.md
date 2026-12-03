@@ -45,6 +45,8 @@ Research and proposed architecture are in progress. No application runtime or fr
 ### Architecture model
 
 - [Company OS domain model v1](docs/architecture/domain-model-v1.md)
+- [Logical entity relationship model v1](docs/architecture/logical-entity-relationship-model-v1.md)
+- [Authorization matrix v1](docs/architecture/authorization-matrix-v1.md)
 - [Core state machines v1](docs/architecture/state-machines-v1.md)
 - [Execution runtime contract v1](docs/architecture/execution-runtime-contract-v1.md)
 

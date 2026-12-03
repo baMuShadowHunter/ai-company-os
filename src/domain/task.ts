@@ -437,6 +437,9 @@ export function transitionTask(
 
     case "review": {
       if (task.state !== "review") return invalidTransition(task, command);
+      if (command.outcome !== "passed" && command.outcome !== "changes_requested") {
+        return failure("invalid_review_payload", "A supported review outcome is required.");
+      }
       const reviewerPrincipalId = context.actorPrincipalId;
       if (task.submittedByPrincipalId && reviewerPrincipalId === task.submittedByPrincipalId) {
         return failure(

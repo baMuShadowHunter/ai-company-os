@@ -56,7 +56,7 @@ $$;
 
 -- One worker instance is bound to one exact attempt. A second worker for the
 -- same attempt is rejected even if the caller proposes another generation.
-DO $
+DO $worker_test$
 BEGIN
   BEGIN
     INSERT INTO worker_model.worker_instances
@@ -72,10 +72,10 @@ BEGIN
   EXCEPTION WHEN unique_violation THEN NULL;
   END;
 END;
-$;
+$worker_test$;
 
 -- A stale or forged generation cannot bind to an existing attempt.
-DO $
+DO $worker_test$
 BEGIN
   BEGIN
     INSERT INTO worker_model.worker_instances
@@ -91,10 +91,10 @@ BEGIN
   EXCEPTION WHEN foreign_key_violation THEN NULL;
   END;
 END;
-$;
+$worker_test$;
 
 -- Organization scope is part of every attempt/worker relationship.
-DO $
+DO $worker_test$
 BEGIN
   BEGIN
     INSERT INTO worker_model.worker_instances
@@ -110,11 +110,11 @@ BEGIN
   EXCEPTION WHEN foreign_key_violation THEN NULL;
   END;
 END;
-$;
+$worker_test$;
 
 -- The broker credential must target the exact broker audience and have a
 -- strictly positive validity interval.
-DO $
+DO $worker_test$
 BEGIN
   BEGIN
     INSERT INTO worker_model.worker_instances
@@ -130,6 +130,6 @@ BEGIN
   EXCEPTION WHEN check_violation THEN NULL;
   END;
 END;
-$;
+$worker_test$;
 
 SELECT 'WorkerInstance relational proof assertions passed' AS result;

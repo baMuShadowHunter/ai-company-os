@@ -43,7 +43,7 @@ Do not use a personal access token or GitHub password as the permanent service c
 | Merge PR | Contents/Pull requests permissions may enable merge depending on endpoint | Prohibited to agent by policy; human approval required |
 | Deploy/release | Deployments/Actions/Environments permissions as applicable | Not in v1; human approval and separate policy |
 
-This table is a permission-planning guide, not a final GitHub permission matrix. Confirm the required permissions for each exact REST/GraphQL endpoint and Git-over-HTTPS operation before registering the app.
+This table is a permission-planning guide, not a final GitHub permission matrix. GitHub Apps have no permissions by default; request only the minimum required. For HTTP-based Git access, GitHub documents Contents permission; editing `.github/workflows` additionally requires Workflows permission. Some endpoints require multiple permissions or one of several alternatives. Confirm every exact REST/GraphQL endpoint and Git operation during a broker prototype, and inspect GitHub's `X-Accepted-GitHub-Permissions` response header when a request is denied. Never grant Actions, Workflows, Administration, Deployments or Environments merely because they may be useful later.
 
 ## Consequences
 

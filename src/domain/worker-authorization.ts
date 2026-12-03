@@ -76,9 +76,10 @@ export interface ApprovalDecisionSnapshot {
   readonly environment: string;
   readonly payloadHash: string;
   readonly policyVersion: string;
-  readonly status: "approved" | "rejected" | "pending" | "revoked";
+  readonly status: "approved" | "rejected" | "pending" | "revoked" | "consumed";
   readonly expiresAt: string;
   readonly revokedAt: string | null;
+  readonly consumedAt: string | null;
 }
 
 export interface ApprovalAuthoritySnapshot {
@@ -105,6 +106,7 @@ export interface ActionBudgetSnapshot {
 export interface ActionPolicySnapshot {
   readonly version: string;
   readonly requiresHumanApproval: boolean;
+  readonly maxDelegationDepth: number;
 }
 
 export interface WorkerActionAuthorizationInput {
@@ -290,6 +292,7 @@ function delegationMatches(
   delegatorPrincipalId: string,
   request: ToolActionRequest,
   now: string,
+  parentValidFrom: string,
   parentExpiry: string | null,
   parentMaxCost: number,
 ): boolean {
@@ -304,6 +307,7 @@ function delegationMatches(
     validTimestamp(delegation.validFrom) &&
     validTimestamp(delegation.validUntil) &&
     activeWindow(delegation.validFrom, delegation.validUntil, delegation.revokedAt, now) &&
+    Date.parse(delegation.validFrom) >= Date.parse(parentValidFrom) &&
     (parentExpiry === null || Date.parse(delegation.validUntil) <= Date.parse(parentExpiry)) &&
     Number.isFinite(delegation.maxCost) &&
     delegation.maxCost >= 0 &&
@@ -351,6 +355,7 @@ function validateApproval(
     !nonBlank(approval.approverPrincipalId) ||
     approval.status !== "approved" ||
     approval.revokedAt !== null ||
+    approval.consumedAt !== null ||
     !validTimestamp(approval.expiresAt) ||
     Date.parse(evaluatedAt) >= Date.parse(approval.expiresAt) ||
     approval.organizationId !== request.organizationId ||
@@ -420,6 +425,8 @@ export function evaluateWorkerToolAction(
     !Number.isFinite(input.budget.reserved) ||
     input.budget.reserved < 0 ||
     typeof input.policy.requiresHumanApproval !== "boolean" ||
+    !Number.isInteger(input.policy.maxDelegationDepth) ||
+    input.policy.maxDelegationDepth < 0 ||
     !input.workerCredential ||
     !Array.isArray(input.delegationChain) ||
     !Array.isArray(input.manifestCapabilities)
@@ -468,13 +475,17 @@ export function evaluateWorkerToolAction(
 
   let effectiveMaxCost = input.grant.maxCost;
   let previousHolder = input.grant.granteePrincipalId;
+  let previousValidFrom = input.grant.validFrom;
   let previousExpiry = input.grant.validUntil;
   let previousDelegationId: string | null = null;
   const delegationIds: string[] = [];
   const seenDelegationIds = new Set<string>();
   const seenPrincipals = new Set<string>([previousHolder]);
 
-  if (input.delegationChain.length > 0 && !input.grant.canDelegate) {
+  if (
+    input.delegationChain.length > input.policy.maxDelegationDepth ||
+    (input.delegationChain.length > 0 && !input.grant.canDelegate)
+  ) {
     return deny(input, "delegation_invalid", input.grant.id);
   }
 
@@ -487,6 +498,7 @@ export function evaluateWorkerToolAction(
         previousHolder,
         input.request,
         input.evaluatedAt,
+        previousExpiry === null ? input.grant.validFrom : previousValidFrom,
         previousExpiry,
         effectiveMaxCost,
       ) ||
@@ -502,6 +514,7 @@ export function evaluateWorkerToolAction(
     delegationIds.push(delegation.id);
     previousHolder = delegation.delegateePrincipalId;
     previousDelegationId = delegation.id;
+    previousValidFrom = delegation.validFrom;
     previousExpiry = delegation.validUntil;
     effectiveMaxCost = Math.min(effectiveMaxCost, delegation.maxCost);
   }

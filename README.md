@@ -39,6 +39,11 @@ Research and proposed architecture are in progress. No application runtime or fr
 - [Knowledge storage and connector options](docs/research/knowledge-storage-and-connectors-2026-12-03.md)
 - [Task lease and recovery source audit](docs/research/task-lease-and-recovery-source-audit-2026-12-03.md)
 - [OpenHands Agent Canvas execution-boundary review](docs/research/openhands-agent-canvas-execution-boundary-2026-12-03.md)
+- [Domain modeling and authorization research](docs/research/domain-modeling-and-authorization-2026-12-03.md)
+
+### Architecture model
+
+- [Company OS domain model v1](docs/architecture/domain-model-v1.md)
 
 ### Security
 
@@ -51,6 +56,7 @@ Research and proposed architecture are in progress. No application runtime or fr
 - [ADR 0003 — Task ownership and fencing](docs/architecture/decisions/0003-task-ownership-and-fencing.md)
 - [ADR 0004 — Hybrid Knowledge Factory](docs/architecture/decisions/0004-hybrid-knowledge-factory.md)
 - [ADR 0005 — PostgreSQL-first knowledge store](docs/architecture/decisions/0005-postgres-first-knowledge-store.md)
+- [ADR 0006 — Bounded contexts and modular control plane](docs/architecture/decisions/0006-bounded-contexts-and-modular-control-plane.md)
 
 ## Decision policy
 

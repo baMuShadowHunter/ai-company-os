@@ -26,7 +26,7 @@ The intended system should support:
 
 ## Research and architecture status
 
-Research and proposed architecture are in progress. No application runtime or framework has been selected, and no production code has been implemented yet. The ADRs are proposals, not approved implementation decisions.
+Research and proposed architecture are in progress. A small pure TypeScript task-domain prototype and its test/CI setup now exist on `dev`. No production API, database, authentication, agent runtime, workflow engine or deployment stack has been selected or implemented. The ADRs remain proposals unless explicitly marked otherwise.
 
 ### Research
 
@@ -43,11 +43,13 @@ Research and proposed architecture are in progress. No application runtime or fr
 - [Domain modeling and authorization research](docs/research/domain-modeling-and-authorization-2026-12-03.md)
 - [Orchestration engine comparison: LangGraph.js vs Temporal vs DB state machine](docs/research/orchestration-engine-comparison-2026-12-03.md)
 - [First executable stack compatibility research](docs/research/first-executable-stack-compatibility-2026-12-03.md)
+- [First executable stack compatibility research](docs/research/first-executable-stack-compatibility-2026-12-03.md)
 
 ### Architecture model
 - [Database schema blueprint v0.1 — first coding workflow](docs/architecture/database-schema-blueprint-v0.1.md)
 - [Identity and authorization implementation contract v1](docs/architecture/identity-and-authorization-implementation-contract-v1.md)
 - [Domain state-transition and concurrency test contract v1](docs/architecture/domain-state-transition-and-concurrency-test-contract-v1.md)
+- [Task domain core v0.1 implementation record](docs/implementation/task-domain-core-v0.1.md)
 
 - [Reliable event delivery and idempotency contract v1](docs/architecture/reliable-event-delivery-and-idempotency-contract-v1.md)
 
@@ -73,6 +75,14 @@ Research and proposed architecture are in progress. No application runtime or fr
 - [ADR 0005 — PostgreSQL-first knowledge store](docs/architecture/decisions/0005-postgres-first-knowledge-store.md)
 - [ADR 0006 — Bounded contexts and modular control plane](docs/architecture/decisions/0006-bounded-contexts-and-modular-control-plane.md)
 - [ADR 0007 — Separate business workflow authority from agent graph execution](docs/architecture/decisions/0007-separate-business-workflow-and-agent-graph.md)
+
+## Initial executable prototype
+
+- [Task domain core](src/domain/task.ts)
+- [Task lifecycle tests](test/task.test.mjs)
+- [Domain core GitHub Actions checks](.github/workflows/domain-core.yml)
+- Runtime pinned in `.nvmrc`; strict TypeScript settings in `tsconfig.json`.
+- Tests are authored; check the exact commit's workflow run before treating them as passing.
 
 ## Product scope
 

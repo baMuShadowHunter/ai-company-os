@@ -44,6 +44,7 @@ Research and proposed architecture are in progress. The `dev` branch now contain
 - [Orchestration engine comparison: LangGraph.js vs Temporal vs DB state machine](docs/research/orchestration-engine-comparison-2026-12-03.md)
 - [First executable stack compatibility research](docs/research/first-executable-stack-compatibility-2026-12-03.md)
 - [Runtime worker identity model review](docs/research/runtime-worker-identity-model-review-2026-12-03.md)
+- [Worker credential protocol comparison](docs/research/worker-credential-protocol-comparison-2026-12-03.md)
 
 ### Architecture model
 - [Database schema blueprint v0.1 — first coding workflow](docs/architecture/database-schema-blueprint-v0.1.md)

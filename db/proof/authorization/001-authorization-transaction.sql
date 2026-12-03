@@ -87,6 +87,7 @@ CREATE TABLE authorization_tx.execution_attempts (
   status authorization_tx.attempt_status NOT NULL,
   lease_expires_at timestamptz NOT NULL,
   PRIMARY KEY (organization_id, id),
+  UNIQUE (organization_id, id, generation),
   UNIQUE (organization_id, id, generation, agent_principal_id),
   FOREIGN KEY (organization_id, agent_principal_id)
     REFERENCES authorization_tx.agent_identities(organization_id, principal_id) ON DELETE RESTRICT
@@ -261,13 +262,16 @@ DECLARE
   v_approval authorization_tx.approval_requests%ROWTYPE;
   v_approver authorization_tx.principals%ROWTYPE;
   v_approver_membership authorization_tx.memberships%ROWTYPE;
+  v_grant authorization_tx.resource_grants%ROWTYPE;
+  v_approval_grant authorization_tx.resource_grants%ROWTYPE;
+  v_capability authorization_tx.attempt_capabilities%ROWTYPE;
   v_budget authorization_tx.action_budgets%ROWTYPE;
   v_now timestamptz;
 BEGIN
   IF p_organization_id IS NULL OR p_intent_id IS NULL OR p_outbox_id IS NULL
      OR p_budget_id IS NULL OR p_execution_attempt_id IS NULL
      OR p_worker_instance_id IS NULL OR p_worker_credential_id IS NULL
-     OR p_actor_principal_id IS NULL OR p_generation < 1
+     OR p_actor_principal_id IS NULL OR p_generation IS NULL OR p_generation < 1
      OR p_cost IS NULL OR p_cost < 0 OR p_cost::text IN ('NaN', 'Infinity', '-Infinity')
      OR length(trim(coalesce(p_idempotency_key, ''))) = 0
      OR length(trim(coalesce(p_request_hash, ''))) = 0
@@ -403,7 +407,8 @@ BEGIN
   SELECT * INTO v_actor
   FROM authorization_tx.principals
   WHERE organization_id = p_organization_id
-    AND id = p_actor_principal_id;
+    AND id = p_actor_principal_id
+  FOR SHARE;
 
   IF NOT FOUND OR v_actor.kind <> 'agent' OR v_actor.status <> 'active' THEN
     RAISE EXCEPTION 'agent_principal_inactive' USING ERRCODE = 'P0001';
@@ -422,33 +427,35 @@ BEGIN
     RAISE EXCEPTION 'agent_membership_inactive' USING ERRCODE = 'P0001';
   END IF;
 
-  IF NOT EXISTS (
-    SELECT 1
-    FROM authorization_tx.resource_grants g
-    WHERE g.organization_id = p_organization_id
-      AND g.grantee_principal_id = p_actor_principal_id
-      AND g.permission = p_permission
-      AND g.resource_type = p_resource_type
-      AND g.resource_id = p_resource_id
-      AND g.environment = p_environment
-      AND g.revoked_at IS NULL
-      AND g.valid_from <= v_now
-      AND (g.valid_until IS NULL OR g.valid_until > v_now)
-  ) THEN
+  SELECT * INTO v_grant
+  FROM authorization_tx.resource_grants g
+  WHERE g.organization_id = p_organization_id
+    AND g.grantee_principal_id = p_actor_principal_id
+    AND g.permission = p_permission
+    AND g.resource_type = p_resource_type
+    AND g.resource_id = p_resource_id
+    AND g.environment = p_environment
+    AND g.revoked_at IS NULL
+    AND g.valid_from <= v_now
+    AND (g.valid_until IS NULL OR g.valid_until > v_now)
+  FOR SHARE;
+
+  IF NOT FOUND THEN
     RAISE EXCEPTION 'resource_grant_missing_or_inactive' USING ERRCODE = 'P0001';
   END IF;
 
-  IF NOT EXISTS (
-    SELECT 1
-    FROM authorization_tx.attempt_capabilities c
-    WHERE c.organization_id = p_organization_id
-      AND c.execution_attempt_id = p_execution_attempt_id
-      AND c.generation = p_generation
-      AND c.permission = p_permission
-      AND c.resource_type = p_resource_type
-      AND c.resource_id = p_resource_id
-      AND c.environment = p_environment
-  ) THEN
+  SELECT * INTO v_capability
+  FROM authorization_tx.attempt_capabilities c
+  WHERE c.organization_id = p_organization_id
+    AND c.execution_attempt_id = p_execution_attempt_id
+    AND c.generation = p_generation
+    AND c.permission = p_permission
+    AND c.resource_type = p_resource_type
+    AND c.resource_id = p_resource_id
+    AND c.environment = p_environment
+  FOR SHARE;
+
+  IF NOT FOUND THEN
     RAISE EXCEPTION 'attempt_manifest_scope_missing' USING ERRCODE = 'P0001';
   END IF;
 
@@ -481,7 +488,8 @@ BEGIN
     SELECT * INTO v_approver
     FROM authorization_tx.principals
     WHERE organization_id = p_organization_id
-      AND id = v_approval.approver_principal_id;
+      AND id = v_approval.approver_principal_id
+    FOR SHARE;
 
     IF NOT FOUND OR v_approver.kind <> 'human' OR v_approver.status <> 'active' THEN
       RAISE EXCEPTION 'approval_actor_not_active_human' USING ERRCODE = 'P0001';
@@ -500,25 +508,22 @@ BEGIN
       RAISE EXCEPTION 'approval_actor_membership_inactive' USING ERRCODE = 'P0001';
     END IF;
 
-    IF NOT EXISTS (
-      SELECT 1
-      FROM authorization_tx.resource_grants g
-      WHERE g.organization_id = p_organization_id
-        AND g.grantee_principal_id = v_approval.approver_principal_id
-        AND g.permission = 'approval.decide'
-        AND g.resource_type = p_resource_type
-        AND g.resource_id = p_resource_id
-        AND g.environment = p_environment
-        AND g.revoked_at IS NULL
-        AND g.valid_from <= v_now
-        AND (g.valid_until IS NULL OR g.valid_until > v_now)
-    ) THEN
+    SELECT * INTO v_approval_grant
+    FROM authorization_tx.resource_grants g
+    WHERE g.organization_id = p_organization_id
+      AND g.grantee_principal_id = v_approval.approver_principal_id
+      AND g.permission = 'approval.decide'
+      AND g.resource_type = p_resource_type
+      AND g.resource_id = p_resource_id
+      AND g.environment = p_environment
+      AND g.revoked_at IS NULL
+      AND g.valid_from <= v_now
+      AND (g.valid_until IS NULL OR g.valid_until > v_now)
+    FOR SHARE;
+
+    IF NOT FOUND THEN
       RAISE EXCEPTION 'approval_actor_lacks_permission' USING ERRCODE = 'P0001';
-    END IF;
-  ELSE
-    IF p_approval_request_id IS NOT NULL THEN
-      RAISE EXCEPTION 'unexpected_approval_for_policy' USING ERRCODE = 'P0001';
-    END IF;
+    END IF;;
   END IF;
 
   SELECT * INTO v_budget

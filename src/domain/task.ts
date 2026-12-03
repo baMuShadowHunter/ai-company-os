@@ -63,6 +63,8 @@ export interface NewDraftTask {
   readonly organizationId: string;
   readonly title: string;
   readonly description: string;
+  readonly scope?: ResourceScope | null;
+  readonly acceptanceCriteria?: readonly AcceptanceCriterion[];
   readonly createdAt: string;
 }
 
@@ -152,8 +154,8 @@ export function createDraftTask(input: NewDraftTask): Task {
     state: "draft",
     version: 0,
     workCycle: 1,
-    scope: null,
-    acceptanceCriteria: [],
+    scope: input.scope ? { ...input.scope } : null,
+    acceptanceCriteria: input.acceptanceCriteria ? [...input.acceptanceCriteria] : [],
     assigneePrincipalId: null,
     activeExecutionRunId: null,
     blockers: [],

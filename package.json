@@ -1,0 +1,12 @@
+{
+  "name": "ai-company-os",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "AI Company OS domain core and infrastructure proofs",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "typecheck": "npx --yes --package typescript@7.0.2 tsc --project tsconfig.json",
+    "check": "npm run typecheck && npm test"
+  }
+}

@@ -184,7 +184,14 @@ function attemptMatchesWorker(
   attempt: WorkerAttemptSnapshot,
 ): boolean {
   return (
+    nonBlank(worker.id) &&
+    nonBlank(worker.organizationId) &&
+    nonBlank(worker.executionAttemptId) &&
+    nonBlank(worker.taskExecutionRunId) &&
     nonBlank(attempt.agentPrincipalId) &&
+    nonBlank(attempt.id) &&
+    nonBlank(attempt.organizationId) &&
+    nonBlank(attempt.taskExecutionRunId) &&
     Number.isInteger(attempt.generation) &&
     attempt.generation > 0 &&
     worker.organizationId === attempt.organizationId &&
@@ -429,8 +436,13 @@ export function issueWorkerCredential(
     return credentialFailure("invalid_input", "Credential metadata and trusted issuer context are required.");
   }
 
-  if (worker.state !== "active") {
-    return credentialFailure("worker_not_active", "Credentials may only be issued to an active WorkerInstance.");
+  if (
+    worker.state !== "active" ||
+    !nonBlank(worker.runtimeReference) ||
+    !nonBlank(worker.runtimeImageDigest) ||
+    !validTimestamp(worker.startedAt)
+  ) {
+    return credentialFailure("worker_not_active", "Credentials may only be issued to an active, identified runtime.");
   }
   if (!attemptMatchesWorker(worker, attempt) || !attemptCanExecute(attempt, context.occurredAt)) {
     return credentialFailure("stale_attempt_generation", "Worker no longer belongs to the current executable attempt generation.");
@@ -486,6 +498,10 @@ export function revokeWorkerCredential(
     !nonBlank(credential.verifierDigest) ||
     !validTimestamp(credential.issuedAt) ||
     !validTimestamp(credential.expiresAt) ||
+    !nonBlank(credential.audience) ||
+    Date.parse(credential.expiresAt) <= Date.parse(credential.issuedAt) ||
+    !nonBlank(credential.organizationId) ||
+    !nonBlank(credential.workerInstanceId) ||
     !context ||
     !nonBlank(context.actorPrincipalId) ||
     !validTimestamp(context.occurredAt)
@@ -563,8 +579,13 @@ export function evaluateWorkerCredentialBinding(
   if (Date.parse(now) < Date.parse(credential.issuedAt) || Date.parse(now) >= Date.parse(credential.expiresAt)) {
     return { ok: false, code: "credential_expired", message: "Credential is outside its validity window." };
   }
-  if (worker.state !== "active") {
-    return { ok: false, code: "worker_not_active", message: "WorkerInstance is not active." };
+  if (
+    worker.state !== "active" ||
+    !nonBlank(worker.runtimeReference) ||
+    !nonBlank(worker.runtimeImageDigest) ||
+    !validTimestamp(worker.startedAt)
+  ) {
+    return { ok: false, code: "worker_not_active", message: "WorkerInstance is not active or has no verified runtime identity." };
   }
   if (!attemptCanExecute(attempt, now)) {
     return { ok: false, code: "stale_attempt_generation", message: "Attempt is no longer current or its lease has expired." };

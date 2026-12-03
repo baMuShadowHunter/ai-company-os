@@ -181,25 +181,25 @@ COMMIT;
 -- FORCE ROW LEVEL SECURITY also applies to the non-superuser table owner.
 BEGIN;
 SET LOCAL ROLE company_os_schema_owner;
-DO $
+DO $$
 BEGIN
   IF (SELECT count(*) FROM public.projects) <> 0 THEN
     RAISE EXCEPTION 'table owner bypassed forced RLS without tenant context';
   END IF;
 END;
-$;
+$$;
 COMMIT;
 
 BEGIN;
 SET LOCAL ROLE company_os_schema_owner;
 SET LOCAL app.organization_id = '10000000-0000-4000-8000-000000000001';
-DO $
+DO $$
 BEGIN
   IF (SELECT count(*) FROM public.projects) <> 1 THEN
     RAISE EXCEPTION 'table owner did not receive only its scoped rows under FORCE RLS';
   END IF;
 END;
-$;
+$$;
 COMMIT;
 
 -- Simulate a pooled connection reused for a different request: SET LOCAL must

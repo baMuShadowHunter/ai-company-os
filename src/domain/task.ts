@@ -127,6 +127,7 @@ export type TaskTransitionErrorCode =
   | "missing_evidence"
   | "incomplete_evidence"
   | "reviewer_not_independent"
+  | "invalid_review_payload"
   | "missing_review_findings"
   | "missing_reason"
   | "failed_task_cancellation_undefined";
@@ -158,6 +159,9 @@ export type TaskTransitionResult =
     };
 
 export function createDraftTask(input: NewDraftTask): Task {
+  if (!input || typeof input !== "object") {
+    throw new TypeError("A draft task input object is required.");
+  }
   if (
     !nonBlank(input.id) ||
     !nonBlank(input.organizationId) ||
@@ -198,25 +202,39 @@ function failure(
   return { ok: false, code, message };
 }
 
-function nonBlank(value: string): boolean {
-  return value.trim().length > 0;
+function nonBlank(value: unknown): value is string {
+  return typeof value === "string" && value.trim().length > 0;
 }
 
-function validTimestamp(value: string): boolean {
+function validTimestamp(value: unknown): value is string {
   return nonBlank(value) && Number.isFinite(Date.parse(value));
 }
 
+function isAcceptanceCriterion(value: unknown): value is AcceptanceCriterion {
+  if (!value || typeof value !== "object") return false;
+  const candidate = value as Partial<AcceptanceCriterion>;
+  return nonBlank(candidate.id) && nonBlank(candidate.description);
+}
+
+function isTaskBlocker(value: unknown): value is TaskBlocker {
+  if (!value || typeof value !== "object") return false;
+  const candidate = value as Partial<TaskBlocker>;
+  return nonBlank(candidate.id) && nonBlank(candidate.reason);
+}
+
 function validEvidence(
-  evidence: readonly EvidenceReference[],
+  evidence: unknown,
   criteria: readonly AcceptanceCriterion[],
 ): TaskTransitionErrorCode | null {
-  if (evidence.length === 0) return "missing_evidence";
+  if (!Array.isArray(evidence) || evidence.length === 0) return "missing_evidence";
 
   const criterionIds = new Set(criteria.map((criterion) => criterion.id));
   const covered = new Set<string>();
   const artifactPairs = new Set<string>();
 
-  for (const item of evidence) {
+  for (const candidate of evidence) {
+    if (!candidate || typeof candidate !== "object") return "incomplete_evidence";
+    const item = candidate as Partial<EvidenceReference>;
     if (
       !nonBlank(item.criterionId) ||
       !nonBlank(item.artifactId) ||
@@ -257,6 +275,15 @@ export function transitionTask(
   command: TaskCommand,
   context: TransitionContext,
 ): TaskTransitionResult {
+  if (!task || typeof task !== "object") {
+    return failure("invalid_context", "A valid task aggregate is required.");
+  }
+  if (!command || typeof command !== "object" || !nonBlank((command as { type?: unknown }).type)) {
+    return failure("invalid_transition", "A recognized task command is required.");
+  }
+  if (!context || typeof context !== "object") {
+    return failure("invalid_context", "A verified transition context is required.");
+  }
   if (
     !nonBlank(context.actorPrincipalId) ||
     !Number.isInteger(context.expectedVersion) ||
@@ -279,6 +306,12 @@ export function transitionTask(
   switch (command.type) {
     case "revise_draft": {
       if (task.state !== "draft") return invalidTransition(task, command);
+      if (
+        !Array.isArray(command.acceptanceCriteria) ||
+        command.acceptanceCriteria.some((criterion) => !isAcceptanceCriterion(criterion))
+      ) {
+        return failure("missing_acceptance_criteria", "Draft acceptance criteria must be a valid array.");
+      }
       patch = {
         title: command.title,
         description: command.description,
@@ -305,10 +338,9 @@ export function transitionTask(
         return failure("missing_scope", "A concrete resource scope is required before scheduling.");
       }
       if (
+        !Array.isArray(task.acceptanceCriteria) ||
         task.acceptanceCriteria.length === 0 ||
-        task.acceptanceCriteria.some(
-          (criterion) => !nonBlank(criterion.id) || !nonBlank(criterion.description),
-        ) ||
+        task.acceptanceCriteria.some((criterion) => !isAcceptanceCriterion(criterion)) ||
         new Set(task.acceptanceCriteria.map((criterion) => criterion.id)).size !==
           task.acceptanceCriteria.length
       ) {
@@ -346,10 +378,9 @@ export function transitionTask(
       if (task.state !== "in_progress") return invalidTransition(task, command);
       if (
         !nonBlank(command.reason) ||
+        !Array.isArray(command.blockers) ||
         command.blockers.length === 0 ||
-        command.blockers.some(
-          (blocker) => !nonBlank(blocker.id) || !nonBlank(blocker.reason),
-        ) ||
+        command.blockers.some((blocker) => !isTaskBlocker(blocker)) ||
         new Set(command.blockers.map((blocker) => blocker.id)).size !== command.blockers.length
       ) {
         return failure("invalid_blockers", "A blocking reason and unique, identified blockers are required.");
@@ -361,6 +392,9 @@ export function transitionTask(
 
     case "resume": {
       if (task.state !== "blocked") return invalidTransition(task, command);
+      if (!Array.isArray(command.resolvedBlockerIds)) {
+        return failure("unresolved_blockers", "Resolved blocker IDs must be provided as an array.");
+      }
       const currentIds = new Set(task.blockers.map((blocker) => blocker.id));
       const resolvedIds = new Set(command.resolvedBlockerIds);
       if (
@@ -409,6 +443,9 @@ export function transitionTask(
           "reviewer_not_independent",
           "The submitter cannot independently review their own submission.",
         );
+      }
+      if (!Array.isArray(command.findings)) {
+        return failure("invalid_review_payload", "Review findings must be provided as an array.");
       }
       if (
         command.outcome === "changes_requested" &&
@@ -486,6 +523,9 @@ export function transitionTask(
       reason = command.reason;
       break;
     }
+
+    default:
+      return failure("invalid_transition", "Unknown task command type.");
   }
 
   const nextTask: Task = {

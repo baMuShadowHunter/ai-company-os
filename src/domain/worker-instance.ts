@@ -418,6 +418,10 @@ export function issueWorkerCredential(
     !nonBlank(input.verifierDigest) ||
     !nonBlank(input.audience) ||
     !validTimestamp(input.expiresAt) ||
+    !worker ||
+    typeof worker !== "object" ||
+    !attempt ||
+    typeof attempt !== "object" ||
     !context ||
     !nonBlank(context.actorPrincipalId) ||
     !validTimestamp(context.occurredAt)

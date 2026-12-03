@@ -41,6 +41,7 @@ export interface Task {
   readonly organizationId: string;
   readonly title: string;
   readonly description: string;
+  readonly accountableOwnerPrincipalId: string;
   readonly state: TaskState;
   readonly version: number;
   readonly workCycle: number;
@@ -63,6 +64,7 @@ export interface NewDraftTask {
   readonly organizationId: string;
   readonly title: string;
   readonly description: string;
+  readonly accountableOwnerPrincipalId: string;
   readonly scope?: ResourceScope | null;
   readonly acceptanceCriteria?: readonly AcceptanceCriterion[];
   readonly createdAt: string;
@@ -94,7 +96,6 @@ export type TaskCommand =
   | {
       readonly type: "review";
       readonly outcome: "passed" | "changes_requested";
-      readonly reviewerPrincipalId: string;
       readonly findings: readonly string[];
     }
   | { readonly type: "fail"; readonly reason: string }
@@ -105,6 +106,8 @@ export type TaskTransitionErrorCode =
   | "invalid_context"
   | "version_conflict"
   | "invalid_transition"
+  | "missing_task_details"
+  | "missing_accountable_owner"
   | "missing_scope"
   | "missing_acceptance_criteria"
   | "invalid_assignee"
@@ -151,6 +154,7 @@ export function createDraftTask(input: NewDraftTask): Task {
     organizationId: input.organizationId,
     title: input.title,
     description: input.description,
+    accountableOwnerPrincipalId: input.accountableOwnerPrincipalId,
     state: "draft",
     version: 0,
     workCycle: 1,
@@ -257,6 +261,12 @@ export function transitionTask(
   switch (command.type) {
     case "mark_ready": {
       if (task.state !== "draft") return invalidTransition(task, command);
+      if (!nonBlank(task.title) || !nonBlank(task.description)) {
+        return failure("missing_task_details", "A task title and description are required before scheduling.");
+      }
+      if (!nonBlank(task.accountableOwnerPrincipalId)) {
+        return failure("missing_accountable_owner", "An accountable owner is required before scheduling.");
+      }
       if (!task.scope || !nonBlank(task.scope.resourceType) || !nonBlank(task.scope.resourceId)) {
         return failure("missing_scope", "A concrete resource scope is required before scheduling.");
       }
@@ -359,16 +369,8 @@ export function transitionTask(
 
     case "review": {
       if (task.state !== "review") return invalidTransition(task, command);
-      if (
-        !nonBlank(command.reviewerPrincipalId) ||
-        command.reviewerPrincipalId !== context.actorPrincipalId
-      ) {
-        return failure("invalid_review", "The review actor must match the authenticated context actor.");
-      }
-      if (
-        task.submittedByPrincipalId &&
-        command.reviewerPrincipalId === task.submittedByPrincipalId
-      ) {
+      const reviewerPrincipalId = context.actorPrincipalId;
+      if (task.submittedByPrincipalId && reviewerPrincipalId === task.submittedByPrincipalId) {
         return failure(
           "reviewer_not_independent",
           "The submitter cannot independently review their own submission.",
@@ -386,7 +388,7 @@ export function transitionTask(
 
       const review: TaskReview = {
         outcome: command.outcome,
-        reviewerPrincipalId: command.reviewerPrincipalId,
+        reviewerPrincipalId,
         findings: [...command.findings],
         reviewedAt: context.occurredAt,
       };
@@ -420,6 +422,7 @@ export function transitionTask(
       patch = {
         state: "ready",
         workCycle: task.workCycle + 1,
+        assigneePrincipalId: null,
         activeExecutionRunId: null,
         blockers: [],
         evidence: [],

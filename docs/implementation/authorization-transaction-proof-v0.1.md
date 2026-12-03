@@ -1,7 +1,7 @@
 # Authorization transaction proof v0.1
 
 - Date: 2026-12-03
-- Status: Disposable PostgreSQL transaction proof; CI verification pending
+- Status: Disposable PostgreSQL transaction proof; verified by GitHub Actions run #128; not production-approved
 - Schema/function: `db/proof/authorization/001-authorization-transaction.sql`
 - Seed: `db/proof/authorization/002-seed.sql`
 - Assertions: `db/proof/authorization/003-assertions.sql`
@@ -61,7 +61,13 @@ The shell runner also executes concurrent PostgreSQL sessions to test:
 - two different approvals competing for one limited budget: only one may reserve the remaining budget;
 - two identical idempotent requests: both resolve successfully to one action intent and one reservation/outbox event.
 
-## 5. Deliberate limitations
+## 5. Verification evidence
+
+GitHub Actions run #128 completed successfully for workflow commit `8692fc790e36de5c120711a42d6b344f959a1704`. The PostgreSQL authorization transaction step passed its schema, seed, assertion and concurrent-session scenarios: one-time approval race, budget overspend race, and same-key/same-hash idempotency race. The same run passed strict TypeScript checking, all 142 unit/domain tests, the four-kind principal/tenant proof, the WorkerInstance alternative-model proof and all six live transaction-helper integration tests.
+
+Workflow: https://github.com/baMuShadowHunter/ai-company-os/actions/runs/47093904068
+
+## 6. Deliberate limitations
 
 - The proof supports direct exact-scope resource grants only; delegated authority is not yet rechecked in this SQL transaction. The pure evaluator validates delegation snapshots, but production must add locked delegation-row validation before enabling delegated actions.
 - No production DB roles, grants, RLS policies, connection-pool behavior or isolation-level tuning are selected.
@@ -70,7 +76,7 @@ The shell runner also executes concurrent PostgreSQL sessions to test:
 - No exactly-once delivery claim is made; outbox consumers must be idempotent and reconcile unknown provider outcomes.
 - No production schema migration is created.
 
-## 6. Next gate
+## 7. Next gate
 
 1. Pass the PostgreSQL CI step on the exact commit.
 2. Inspect the actual concurrency outputs and database assertions.

@@ -81,3 +81,8 @@ No framework, base repository, runtime, database, or deployment choice is consid
 - Research, architecture and implementation work happens on `dev`.
 - `main` remains the stable branch.
 - Changes reach `main` only through a reviewed pull request and explicit CEO approval.
+
+
+## Engineering research
+
+- [Loop, graph and knowledge engineering research](docs/research/loop-graph-knowledge-engineering-2026-12-03.md)

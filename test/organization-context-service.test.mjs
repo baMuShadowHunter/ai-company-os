@@ -14,7 +14,7 @@ const memberships = [
   {
     principalId: "principal-human-1",
     organizationId: "org-1",
-    status: "active" as const,
+    status: "active",
   },
   {
     principalId: "principal-human-1",
@@ -27,13 +27,13 @@ function dependencies(
   authenticatedPrincipal = principal,
   currentMemberships = memberships,
 ) {
-  const authentication: IdentityAuthenticationPort = {
+  const authentication = {
     async verifyCredential(credential) {
       assert.equal(credential.value, "opaque-test-credential");
       return authenticatedPrincipal;
     },
   };
-  const membershipReader: OrganizationMembershipReader = {
+  const membershipReader = {
     async findByPrincipalId(principalId) {
       assert.equal(principalId, principal.principalId);
       return currentMemberships;
@@ -63,7 +63,7 @@ test("verifies credential before resolving current organization membership", asy
 test("rejects a missing credential without querying membership", async () => {
   let membershipLookups = 0;
   const deps = dependencies();
-  const membershipReader: OrganizationMembershipReader = {
+  const membershipReader = {
     async findByPrincipalId() {
       membershipLookups += 1;
       return memberships;
@@ -83,7 +83,7 @@ test("rejects a missing credential without querying membership", async () => {
 
 test("rejects credentials that the trusted verifier cannot authenticate", async () => {
   const deps = dependencies();
-  const authentication: IdentityAuthenticationPort = {
+  const authentication = {
     async verifyCredential() {
       return null;
     },
@@ -102,7 +102,7 @@ test("rejects credentials that the trusted verifier cannot authenticate", async 
 test("does not query memberships for an inactive principal", async () => {
   let membershipLookups = 0;
   const deps = dependencies({ ...principal, status: "suspended" });
-  const membershipReader: OrganizationMembershipReader = {
+  const membershipReader = {
     async findByPrincipalId() {
       membershipLookups += 1;
       return memberships;
@@ -133,7 +133,7 @@ test("does not treat a requested organization as membership authority", async ()
 
 test("propagates membership infrastructure failures instead of failing open", async () => {
   const deps = dependencies();
-  const membershipReader: OrganizationMembershipReader = {
+  const membershipReader = {
     async findByPrincipalId() {
       throw new Error("database unavailable");
     },

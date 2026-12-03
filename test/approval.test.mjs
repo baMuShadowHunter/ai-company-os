@@ -169,6 +169,26 @@ test("changes requested is recorded as a distinct terminal decision", () => {
   assert.equal(cannotReapprove.ok, false);
 });
 
+test("malformed decision reason and findings fail closed", () => {
+  const malformedReason = transition(requested(), {
+    type: "decide",
+    outcome: "approved",
+    reason: { injected: true },
+    findings: [],
+  }, "human-2");
+  assert.equal(malformedReason.ok, false);
+  if (!malformedReason.ok) assert.equal(malformedReason.code, "invalid_decision");
+
+  const malformedFinding = transition(requested(), {
+    type: "decide",
+    outcome: "approved",
+    reason: null,
+    findings: [""],
+  }, "human-2");
+  assert.equal(malformedFinding.ok, false);
+  if (!malformedFinding.ok) assert.equal(malformedFinding.code, "invalid_decision");
+});
+
 test("approval cannot be decided after expiry", () => {
   const result = transition(requested(), {
     type: "decide",

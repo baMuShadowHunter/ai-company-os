@@ -62,6 +62,7 @@ Research and proposed architecture are in progress. The `dev` branch now contain
 - [Authorization matrix v1](docs/architecture/authorization-matrix-v1.md)
 - [PostgreSQL tenant isolation and RLS contract v1](docs/architecture/postgresql-tenant-isolation-rls-contract-v1.md)
 - [PostgreSQL application access contract v1](docs/architecture/postgresql-application-access-contract-v1.md)
+- [Atomic execution claim and generation-fencing contract v1](docs/architecture/atomic-execution-claim-and-generation-fencing-contract-v1.md)
 - [Knowledge connector contract v1](docs/architecture/knowledge-connector-contract-v1.md)
 - [Control-plane and execution API contracts v1](docs/architecture/control-plane-execution-api-contract-v1.md)
 - [Core state machines v1](docs/architecture/state-machines-v1.md)

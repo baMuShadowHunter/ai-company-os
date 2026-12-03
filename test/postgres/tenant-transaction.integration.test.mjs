@@ -87,12 +87,17 @@ test("RLS rejects a cross-tenant write through the application login", async () 
   await assert.rejects(
     withTenantTransaction(pool, orgOne, async (client) => {
       await client.query(
-        "INSERT INTO public.projects (id, organization_id, owner_principal_id, title, created_at) VALUES ($1, $2, $3, $4, $5)",
+        `INSERT INTO public.projects
+           (id, organization_id, key, name, owner_principal_id,
+            created_by_principal_id, status, version, created_at, updated_at)
+         VALUES ($1, $2, $3, $4, $5, $6, 'active', 0, $7, $7)`,
         [
           "85000000-0000-4000-8000-000000000005",
           orgTwo,
-          "22000000-0000-4000-8000-000000000002",
+          "cross-tenant-rls",
           "Must be rejected by RLS",
+          "22000000-0000-4000-8000-000000000002",
+          "22000000-0000-4000-8000-000000000002",
           "2026-12-03T10:00:00Z",
         ],
       );

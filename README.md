@@ -50,6 +50,7 @@ Research and proposed architecture are in progress. A small pure TypeScript task
 - [Identity and authorization implementation contract v1](docs/architecture/identity-and-authorization-implementation-contract-v1.md)
 - [Domain state-transition and concurrency test contract v1](docs/architecture/domain-state-transition-and-concurrency-test-contract-v1.md)
 - [Task domain core v0.1 implementation record](docs/implementation/task-domain-core-v0.1.md)
+- [Approval domain core v0.1 implementation record](docs/implementation/approval-domain-core-v0.1.md)
 
 - [Reliable event delivery and idempotency contract v1](docs/architecture/reliable-event-delivery-and-idempotency-contract-v1.md)
 
@@ -80,9 +81,11 @@ Research and proposed architecture are in progress. A small pure TypeScript task
 
 - [Task domain core](src/domain/task.ts)
 - [Task lifecycle tests](test/task.test.mjs)
+- [Approval lifecycle core](src/domain/approval.ts)
+- [Approval lifecycle tests](test/approval.test.mjs)
 - [Domain core GitHub Actions checks](.github/workflows/domain-core.yml)
 - Runtime pinned in `.nvmrc`; strict TypeScript settings in `tsconfig.json`.
-- Verified by GitHub Actions run #15 on source/test commit `8a91ef1e36450943e8f8cc571a4d33ed63c8966e`: strict type-check passed and 27 tests passed.
+- Verified by GitHub Actions run #21 on source/test commit `010fe86923cf16c352f57eba5bd18d5a7dce6722`: strict type-check passed and 49 combined task/approval tests passed.
 
 ## Product scope
 

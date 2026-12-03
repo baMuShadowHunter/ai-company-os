@@ -1,7 +1,7 @@
 # WorkerInstance domain core v0.1 — experimental alternative
 
 - Date: 2026-12-03
-- Status: Experimental pure TypeScript model; CI verification pending
+- Status: Experimental pure TypeScript model; verified by GitHub Actions run #104; not production-approved
 - Branch: `dev`
 - Source: `src/domain/worker-instance.ts`
 - Tests: `test/worker-instance.test.mjs`
@@ -59,7 +59,9 @@ This function is not a complete authorization decision. It does not evaluate the
 
 The test suite covers attempt binding, lease expiry, runtime activation, optimistic version conflicts, terminal worker states, exact broker audience, credential expiry bounded by the attempt lease, credential revocation, stale generation and terminal attempt rejection.
 
-Do not report these tests as passing until CI for the exact source/test commit completes successfully.
+GitHub Actions run #104 completed successfully for source commit `17b590f2c6bd9c2d0eb6e86c2867df52f2620a81`. The strict TypeScript check and all 117 domain/unit tests passed; the same run also passed the four-kind principal/tenant proof, WorkerInstance alternative PostgreSQL proof and all six live PostgreSQL transaction-helper integration tests.
+
+Workflow: https://github.com/baMuShadowHunter/ai-company-os/actions/runs/47092569702
 
 ## 5. Review gates
 

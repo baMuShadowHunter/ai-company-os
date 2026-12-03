@@ -43,6 +43,7 @@ Research and proposed architecture are in progress. The `dev` branch now contain
 - [Domain modeling and authorization research](docs/research/domain-modeling-and-authorization-2026-12-03.md)
 - [Orchestration engine comparison: LangGraph.js vs Temporal vs DB state machine](docs/research/orchestration-engine-comparison-2026-12-03.md)
 - [First executable stack compatibility research](docs/research/first-executable-stack-compatibility-2026-12-03.md)
+- [Runtime worker identity model review](docs/research/runtime-worker-identity-model-review-2026-12-03.md)
 
 ### Architecture model
 - [Database schema blueprint v0.1 — first coding workflow](docs/architecture/database-schema-blueprint-v0.1.md)
@@ -83,6 +84,7 @@ Research and proposed architecture are in progress. The `dev` branch now contain
 - [ADR 0007 — Separate business workflow authority from agent graph execution](docs/architecture/decisions/0007-separate-business-workflow-and-agent-graph.md)
 - [ADR 0008 — PostgreSQL transactional outbox and inbox](docs/architecture/decisions/0008-postgresql-transactional-outbox-and-inbox.md)
 - [ADR 0009 — Direct PostgreSQL access and SQL-first schema](docs/architecture/decisions/0009-direct-postgresql-access-and-sql-first-schema.md)
+- [ADR 0010 — Runtime worker as WorkerInstance](docs/architecture/decisions/0010-runtime-worker-as-worker-instance.md)
 
 ## Initial executable prototype
 

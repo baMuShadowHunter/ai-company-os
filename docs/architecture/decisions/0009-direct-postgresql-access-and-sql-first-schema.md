@@ -21,7 +21,7 @@ The production schema will also require PostgreSQL-specific constraints, row loc
 
 For the first application persistence increment:
 
-1. Use node-postgres (`pg`) as the PostgreSQL protocol driver, with exact package version and transitive dependencies committed in a lockfile before application use.
+1. Use node-postgres (`pg`) as the PostgreSQL protocol driver, with exact package version and transitive dependencies committed in a lockfile before application use. A narrow tenant transaction helper now demonstrates this boundary.
 2. Use hand-reviewed SQL as the canonical source for schema and migration changes.
 3. Do not introduce an ORM in the first persistence increment.
 4. Keep the query layer direct SQL initially. Benchmark Kysely later if typed query composition materially improves safety or maintainability.
@@ -31,7 +31,7 @@ For the first application persistence increment:
 8. Keep workers away from the control-plane database; all worker state changes pass through authenticated control-plane APIs/brokers.
 9. Do not choose the production pooler, hosting provider, pool size, API framework or migration runner in this ADR.
 
-The package `pg` 8.23.1 is the current research candidate, not yet a committed runtime dependency. A clean lockfile, Node 26 type-check and PostgreSQL 18/19 integration run are required before final pinning.
+The package `pg` 8.23.1 is now pinned in the committed lockfile and the tenant transaction helper passes PostgreSQL 18.7 integration tests. This validates a narrow prototype, not the complete database access decision. TypeScript 5.9.3 is pinned for the current prototype. PostgreSQL 19 compatibility remains a later gate.
 
 ## Alternatives considered
 
@@ -64,14 +64,14 @@ Costs:
 
 ## Required proof before adoption
 
-1. Generate and commit an npm lockfile for exact `pg` and TypeScript dependencies.
-2. Implement a single transaction helper with rollback/discard semantics and same-client guarantees.
-3. Test transaction-local tenant context across pool reuse.
-4. Test expected-version updates and concurrent task-execution claims with real PostgreSQL.
-5. Prove transactional state + audit + outbox writes.
-6. Test SQLSTATE/error mapping and uncertain COMMIT reconciliation.
-7. Test on PostgreSQL 18.7 and add PostgreSQL 19 compatibility before promoting 19.
-8. Verify package license, dependency tree and security advisories.
+1. Exact `pg` and TypeScript dependencies are pinned in a committed npm lockfile; `npm ci` is verified in CI.
+2. A narrow transaction helper with rollback/discard semantics and same-client guarantees is implemented.
+3. Transaction-local tenant context, pool reuse, rollback and RLS are tested on PostgreSQL 18.7.
+4. Still required: expected-version updates and concurrent task-execution claims with real PostgreSQL.
+5. Still required: transactional state + audit + outbox proof.
+6. Still required: application-level SQLSTATE mapping and uncertain COMMIT reconciliation by command ID.
+7. Add PostgreSQL 19 compatibility before promoting 19.
+8. Complete package license/dependency/security-advisory review.
 9. Benchmark direct SQL against Kysely using representative queries before deciding whether to add a query builder.
 
 ## Not decided
@@ -83,4 +83,4 @@ Costs:
 - PostgreSQL 19 promotion.
 - Whether the final product is single-company or hosted multi-organization SaaS.
 
-This ADR is proposed. It does not authorize production deployment or claim that a database adapter exists.
+This ADR remains proposed. The driver and a narrow transaction helper are implemented as a prototype, but the full persistence adapter and production database operations are not approved or complete.

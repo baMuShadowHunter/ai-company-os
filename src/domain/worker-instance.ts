@@ -311,7 +311,7 @@ export function transitionWorkerInstance(
   }
 
   let nextState: WorkerInstanceState = worker.state;
-  let reason = command.type;
+  let reason: string = command.type;
   let patch: Partial<WorkerInstance> = {};
 
   switch (command.type) {

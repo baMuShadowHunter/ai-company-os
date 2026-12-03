@@ -31,8 +31,9 @@ export interface IdentityAuthenticationPort {
  * as proof of membership.
  */
 export interface OrganizationMembershipReader {
-  findByPrincipalId(
+  findForPrincipalInOrganization(
     principalId: string,
+    organizationId: string,
   ): Promise<readonly VerifiedMembership[]>;
 }
 
@@ -88,8 +89,9 @@ export async function resolveCredentialOrganizationContext(
     return { ok: false, code: "principal_inactive" };
   }
 
-  const memberships = await dependencies.memberships.findByPrincipalId(
+  const memberships = await dependencies.memberships.findForPrincipalInOrganization(
     principal.principalId,
+    requestedOrganizationId,
   );
 
   return resolveOrganizationContext(

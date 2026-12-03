@@ -34,9 +34,11 @@ function dependencies(
     },
   };
   const membershipReader = {
-    async findByPrincipalId(principalId) {
+    async findForPrincipalInOrganization(principalId, organizationId) {
       assert.equal(principalId, principal.principalId);
-      return currentMemberships;
+      return currentMemberships.filter(
+        (membership) => membership.organizationId === organizationId,
+      );
     },
   };
   return { authentication, memberships: membershipReader };
@@ -64,7 +66,7 @@ test("rejects a missing credential without querying membership", async () => {
   let membershipLookups = 0;
   const deps = dependencies();
   const membershipReader = {
-    async findByPrincipalId() {
+    async findForPrincipalInOrganization() {
       membershipLookups += 1;
       return memberships;
     },
@@ -103,7 +105,7 @@ test("does not query memberships for an inactive principal", async () => {
   let membershipLookups = 0;
   const deps = dependencies({ ...principal, status: "suspended" });
   const membershipReader = {
-    async findByPrincipalId() {
+    async findForPrincipalInOrganization() {
       membershipLookups += 1;
       return memberships;
     },
@@ -134,7 +136,7 @@ test("does not treat a requested organization as membership authority", async ()
 test("propagates membership infrastructure failures instead of failing open", async () => {
   const deps = dependencies();
   const membershipReader = {
-    async findByPrincipalId() {
+    async findForPrincipalInOrganization() {
       throw new Error("database unavailable");
     },
   };
@@ -146,5 +148,25 @@ test("propagates membership infrastructure failures instead of failing open", as
       { ...deps, memberships: membershipReader },
     ),
     /database unavailable/,
+  );
+});
+
+test("fails closed if the membership lookup returns duplicate active rows", async () => {
+  const duplicateMemberships = [
+    ...memberships,
+    {
+      principalId: "principal-human-1",
+      organizationId: "org-1",
+      status: "active",
+    },
+  ];
+
+  assert.deepEqual(
+    await resolveCredentialOrganizationContext(
+      { mechanism: "bearer", value: "opaque-test-credential" },
+      "org-1",
+      dependencies(principal, duplicateMemberships),
+    ),
+    { ok: false, code: "membership_ambiguous" },
   );
 });

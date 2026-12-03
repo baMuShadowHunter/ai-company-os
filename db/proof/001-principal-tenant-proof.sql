@@ -204,6 +204,9 @@ CREATE INDEX projects_owner_idx
   ON public.projects(organization_id, owner_principal_id);
 
 CREATE ROLE company_os_runtime NOLOGIN NOSUPERUSER NOBYPASSRLS;
+CREATE ROLE company_os_app_login LOGIN INHERIT PASSWORD 'runtime-test-password' NOSUPERUSER NOBYPASSRLS;
+GRANT company_os_runtime TO company_os_app_login;
+GRANT CONNECT ON DATABASE ai_company_os TO company_os_app_login;
 CREATE ROLE company_os_schema_owner NOLOGIN NOSUPERUSER NOBYPASSRLS;
 
 ALTER TABLE public.organizations ENABLE ROW LEVEL SECURITY;

@@ -556,8 +556,13 @@ export function evaluateWorkerCredentialBinding(
     !nonBlank(credential.id) ||
     !nonBlank(credential.jti) ||
     !nonBlank(credential.verifierDigest) ||
+    !nonBlank(credential.organizationId) ||
+    !nonBlank(credential.workerInstanceId) ||
+    !nonBlank(credential.audience) ||
     !validTimestamp(credential.issuedAt) ||
     !validTimestamp(credential.expiresAt) ||
+    Date.parse(credential.expiresAt) <= Date.parse(credential.issuedAt) ||
+    (credential.revokedAt !== null && !validTimestamp(credential.revokedAt)) ||
     !validTimestamp(now) ||
     !nonBlank(expectedAudience)
   ) {

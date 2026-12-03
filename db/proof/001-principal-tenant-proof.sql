@@ -200,7 +200,22 @@ CREATE TABLE public.projects (
   PRIMARY KEY (organization_id, id),
   UNIQUE (organization_id, key),
   CHECK (char_length(key) BETWEEN 1 AND 48),
-  CHECK (key ~ '^[a-z0-9]+(-[a-z0-9]+)*
+  CHECK (
+    key ~ '^[a-z0-9]+(-[a-z0-9]+)*'
+    AND key !~ '[^a-z0-9-]'
+    AND right(key, 1) ~ '[a-z0-9]'
+    AND key !~ '--'
+  ),
+  CHECK (char_length(btrim(name)) BETWEEN 1 AND 120),
+  CONSTRAINT projects_owner_membership_fk
+    FOREIGN KEY (organization_id, owner_principal_id)
+    REFERENCES public.principal_memberships(organization_id, principal_id)
+    ON DELETE RESTRICT,
+  CONSTRAINT projects_creator_membership_fk
+    FOREIGN KEY (organization_id, created_by_principal_id)
+    REFERENCES public.principal_memberships(organization_id, principal_id)
+    ON DELETE RESTRICT
+);
 
 CREATE INDEX principal_memberships_principal_idx
   ON public.principal_memberships(principal_id);

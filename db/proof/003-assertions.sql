@@ -62,7 +62,7 @@ END;
 $$;
 
 -- Project keys are unique only within an organization.
-DO $
+DO $project_key$
 BEGIN
   BEGIN
     INSERT INTO public.projects
@@ -81,7 +81,7 @@ BEGIN
       NULL;
   END;
 END;
-$;
+$project_key$;
 
 -- Membership uniqueness is enforced independently of application code.
 DO $$

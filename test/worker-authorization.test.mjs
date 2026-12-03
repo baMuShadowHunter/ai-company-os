@@ -132,7 +132,7 @@ function baseInput(overrides = {}) {
       },
     ],
     budget: { spent: 1, reserved: 0 },
-    policy: { version: "policy-v1", requiresHumanApproval: false },
+    policy: { version: "policy-v1", requiresHumanApproval: false, maxDelegationDepth: 0 },
     approval: null,
     approvalAuthority: null,
     evaluatedAt: now,
@@ -315,6 +315,7 @@ test("delegation can narrow a delegable exact-scope grant to an agent", () => {
       maxCost: 10,
     }),
     delegationChain: [delegation],
+    policy: { maxDelegationDepth: 1 },
   }));
   assert.equal(result.decision, "allow");
   assert.deepEqual(result.delegationIds, ["delegation-1"]);
@@ -345,6 +346,7 @@ test("delegation cannot widen resource, environment, expiry or budget", () => {
       maxCost: 10,
     }),
     delegationChain: [delegation],
+    policy: { maxDelegationDepth: 1 },
   }));
   assert.equal(result.decision, "deny");
   assert.equal(result.reasonCode, "delegation_invalid");
@@ -376,7 +378,7 @@ test("delegation chain must end at the attempt's assigned agent", () => {
 test("high-impact policy requires a payload-bound independent human approval", () => {
   const approval = approvalSnapshots();
   const result = evaluateWorkerToolAction(baseInput({
-    policy: { requiresHumanApproval: true },
+    policy: { requiresHumanApproval: true, maxDelegationDepth: 0 },
     ...approval,
   }));
   assert.equal(result.decision, "allow");
@@ -385,7 +387,7 @@ test("high-impact policy requires a payload-bound independent human approval", (
 
 test("missing approval is denied when policy requires it", () => {
   const result = evaluateWorkerToolAction(baseInput({
-    policy: { requiresHumanApproval: true },
+    policy: { requiresHumanApproval: true, maxDelegationDepth: 0 },
   }));
   assert.equal(result.decision, "deny");
   assert.equal(result.reasonCode, "approval_required");
@@ -405,7 +407,7 @@ test("approver must be human, active, a member and hold approval.decide", () => 
     approverMembership: { status: "revoked", revokedAt: now },
   });
   const result = evaluateWorkerToolAction(baseInput({
-    policy: { requiresHumanApproval: true },
+    policy: { requiresHumanApproval: true, maxDelegationDepth: 0 },
     ...noMembership,
   }));
   assert.equal(result.reasonCode, "approver_not_authorized");
@@ -419,7 +421,7 @@ test("requester cannot approve their own request", () => {
     },
   });
   const result = evaluateWorkerToolAction(baseInput({
-    policy: { requiresHumanApproval: true },
+    policy: { requiresHumanApproval: true, maxDelegationDepth: 0 },
     ...selfApproval,
   }));
   assert.equal(result.reasonCode, "approval_invalid");
@@ -442,10 +444,44 @@ test("agent actor cannot be the human approver", () => {
 test("approval must use current policy version and remain unrevoked", () => {
   const oldPolicy = approvalSnapshots({ approval: { policyVersion: "policy-old" } });
   const result = evaluateWorkerToolAction(baseInput({
-    policy: { requiresHumanApproval: true },
+    policy: { requiresHumanApproval: true, maxDelegationDepth: 0 },
     ...oldPolicy,
   }));
   assert.equal(result.reasonCode, "approval_invalid");
+});
+
+test("a consumed approval cannot authorize a second action", () => {
+  const approval = approvalSnapshots({ approval: { status: "consumed", consumedAt: now } });
+  const result = evaluateWorkerToolAction(baseInput({
+    policy: { requiresHumanApproval: true, maxDelegationDepth: 0 },
+    ...approval,
+  }));
+  assert.equal(result.reasonCode, "approval_invalid");
+});
+
+test("delegation depth is bounded by the explicit policy snapshot", () => {
+  const delegation = {
+    id: "delegation-1",
+    parentDelegationId: null,
+    delegatorPrincipalId: "human-manager-1",
+    delegateePrincipalId: "agent-1",
+    organizationId: "org-1",
+    permission: "repository.contents.write",
+    resourceType: "repository",
+    resourceId: "repo-1",
+    environment: "development",
+    validFrom,
+    validUntil: "2026-12-03T10:04:00.000Z",
+    revokedAt: null,
+    canSubdelegate: false,
+    maxCost: 5,
+  };
+  const result = evaluateWorkerToolAction(baseInput({
+    grant: directGrant({ granteePrincipalId: "human-manager-1", canDelegate: true }),
+    delegationChain: [delegation],
+    policy: { maxDelegationDepth: 0 },
+  }));
+  assert.equal(result.reasonCode, "delegation_invalid");
 });
 
 test("malformed context fails closed without throwing", () => {

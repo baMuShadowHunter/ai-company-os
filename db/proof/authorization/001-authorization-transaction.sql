@@ -523,7 +523,7 @@ BEGIN
 
     IF NOT FOUND THEN
       RAISE EXCEPTION 'approval_actor_lacks_permission' USING ERRCODE = 'P0001';
-    END IF;;
+    END IF;
   END IF;
 
   SELECT * INTO v_budget

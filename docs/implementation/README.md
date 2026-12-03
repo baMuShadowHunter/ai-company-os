@@ -11,6 +11,7 @@ Evidence-based implementation status for the AI Company OS prototype.
 - [PostgreSQL identity membership reader v0.1](postgresql-identity-membership-reader-v0.1.md)
 - [Project domain lifecycle v0.1](project-domain-lifecycle-v0.1.md)
 - [Project PostgreSQL schema proof v0.1](project-postgresql-schema-proof-v0.1.md)
+- [Project application and PostgreSQL repository v0.1](project-application-and-postgres-repository-v0.1.md)
 - [Identity membership lookup proof v0.1](identity-membership-lookup-proof-v0.1.md)
 - [Tenant PostgreSQL transaction helper v0.1](tenant-postgresql-transaction-helper-v0.1.md)
 - [WorkerInstance alternative-model proof v0.1](worker-instance-alternative-model-proof-v0.1.md)

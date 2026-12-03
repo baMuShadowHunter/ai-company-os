@@ -37,6 +37,7 @@ export interface OrganizationMembershipReader {
 }
 
 export type CredentialContextError =
+  | "identity_not_verified"
   | "authentication_required"
   | "principal_inactive"
   | "invalid_organization"

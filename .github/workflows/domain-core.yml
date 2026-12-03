@@ -63,6 +63,11 @@ jobs:
           POSTGRES_CONTAINER_ID: ${{ job.services.postgres.id }}
         run: bash scripts/test-worker-instance-proof.sh
 
+      - name: Run PostgreSQL authorization transaction proof
+        env:
+          POSTGRES_CONTAINER_ID: ${{ job.services.postgres.id }}
+        run: bash scripts/test-authorization-transaction-proof.sh
+
       - name: Test PostgreSQL transaction helper
         env:
           DATABASE_URL: postgresql://company_os_app_login:runtime-test-password@127.0.0.1:5432/ai_company_os

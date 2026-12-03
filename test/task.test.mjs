@@ -339,6 +339,17 @@ test("malformed transition context fails closed", () => {
   if (!result.ok) assert.equal(result.code, "invalid_context");
 });
 
+test("unknown review outcomes fail closed", () => {
+  const submitted = reviewTask();
+  const result = transition(submitted, {
+    type: "review",
+    outcome: "maybe",
+    findings: [],
+  }, "human-2");
+  assert.equal(result.ok, false);
+  if (!result.ok) assert.equal(result.code, "invalid_review_payload");
+});
+
 test("malformed review findings fail closed without throwing", () => {
   const submitted = reviewTask();
   const result = transition(submitted, {

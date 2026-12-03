@@ -68,6 +68,10 @@ Research and proposed architecture are in progress. No application runtime or fr
 - [ADR 0006 — Bounded contexts and modular control plane](docs/architecture/decisions/0006-bounded-contexts-and-modular-control-plane.md)
 - [ADR 0007 — Separate business workflow authority from agent graph execution](docs/architecture/decisions/0007-separate-business-workflow-and-agent-graph.md)
 
+## Product scope
+
+- [MVP vertical slice v0.1 — scope and acceptance criteria](docs/product/mvp-vertical-slice-v0.1.md)
+
 ## Decision policy
 
 No framework, base repository, runtime, database, or deployment choice is considered approved merely because it appears in an early research note. Final decisions require a documented comparison against product requirements, maintenance status, security model, compatibility, and license.

@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+: "${POSTGRES_CONTAINER_ID:?POSTGRES_CONTAINER_ID must identify the PostgreSQL service container}"
+
+PSQL=(docker exec -i "$POSTGRES_CONTAINER_ID" psql -X -v ON_ERROR_STOP=1 -U postgres -d ai_company_os)
+
+run_sql() {
+  "${PSQL[@]}" < "$1"
+}
+
+expect_sql_failure() {
+  local file="$1"
+  local expected="$2"
+  local output
+  output="$(mktemp)"
+
+  if "${PSQL[@]}" < "$file" >"$output" 2>&1; then
+    echo "Expected SQL failure but command succeeded: $file"
+    cat "$output"
+    rm -f "$output"
+    exit 1
+  fi
+
+  if ! grep -F "$expected" "$output" >/dev/null; then
+    echo "SQL failed for an unexpected reason: $file"
+    cat "$output"
+    rm -f "$output"
+    exit 1
+  fi
+
+  rm -f "$output"
+}
+
+run_sql db/proof/001-principal-tenant-proof.sql
+run_sql db/proof/002-seed.sql
+run_sql db/proof/003-assertions.sql
+
+expect_sql_failure db/proof/negative/001-missing-subtype.sql "must have exactly one subtype row"
+expect_sql_failure db/proof/negative/002-duplicate-subtype.sql "must have exactly one subtype row"
+expect_sql_failure db/proof/negative/003-kind-mismatch.sql "subtype kind does not match registry kind"
+
+echo "PostgreSQL principal/tenant proof passed."

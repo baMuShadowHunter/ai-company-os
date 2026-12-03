@@ -16,13 +16,30 @@ const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl) throw new Error("DATABASE_URL is required for project repository integration tests.");
 const pool = new Pool({ connectionString: databaseUrl, max: 2, connectionTimeoutMillis: 5000 });
 const repository = new PostgresProjectRepository(pool);
-after(async () => { await pool.end(); });
+const createdProjectIds = [];
+after(async () => {
+  if (createdProjectIds.length > 0) {
+    await withTenantTransaction(pool, orgOne, async (client) => {
+      await client.query(
+        "DELETE FROM public.projects WHERE organization_id = $1::uuid AND id = ANY($2::uuid[])",
+        [orgOne, createdProjectIds],
+      );
+    });
+  }
+  await pool.end();
+});
 
 const orgOne = "10000000-0000-4000-8000-000000000001";
 const orgTwo = "20000000-0000-4000-8000-000000000002";
 const principalOne = "11000000-0000-4000-8000-000000000001";
 const principalTwo = "22000000-0000-4000-8000-000000000002";
 const timestamp = "2026-12-03T10:00:00.000Z";
+
+async function createTrackedProject(input) {
+  const created = await createTrackedProject(input);
+  createdProjectIds.push(created.id);
+  return created;
+}
 
 function newProject({ organizationId = orgOne, owner = principalOne, creator = principalOne, key } = {}) {
   return createProject({
@@ -38,7 +55,7 @@ function newProject({ organizationId = orgOne, owner = principalOne, creator = p
 
 test("creates and reads a project under the selected organization", async () => {
   const input = newProject();
-  const created = await repository.create(input);
+  const created = await createTrackedProject(input);
   assert.equal(created.id, input.id);
   assert.equal(created.key, input.key);
   assert.equal(created.version, 0);
@@ -50,7 +67,7 @@ test("creates and reads a project under the selected organization", async () => 
 
 test("cross-organization reads do not reveal the project", async () => {
   const input = newProject();
-  await repository.create(input);
+  await createTrackedProject(input);
   assert.equal(await repository.findById(orgTwo, input.id), null);
 });
 

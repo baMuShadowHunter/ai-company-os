@@ -9,7 +9,7 @@
   },
   "scripts": {
     "test": "node --test test/*.test.mjs",
-    "test:postgres": "node --test test/postgres/*.integration.test.mjs",
+    "test:postgres": "node --test --test-concurrency=1 test/postgres/*.integration.test.mjs",
     "typecheck": "tsc --project tsconfig.json",
     "check": "npm run typecheck && npm test"
   },

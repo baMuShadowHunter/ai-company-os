@@ -30,6 +30,7 @@ Research and proposed architecture are in progress. The `dev` branch now contain
 
 ### Research
 
+- [Platform stack evaluation v0.1](docs/research/platform-stack-evaluation-v0.1.md) — API, frontend, authentication, database, contracts and workspace candidates with provisional recommendations.
 - [Initial open-source landscape](docs/research/landscape-2026-12-03.md)
 - [GitHub project landscape](docs/research/github-project-landscape-2026-12-03.md)
 - [Source-code architecture audit](docs/research/source-code-architecture-audit-2026-12-03.md)

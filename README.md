@@ -36,6 +36,7 @@ Research and proposed architecture are in progress. No application runtime or fr
 - [Execution boundary deep dive](docs/research/execution-boundary-deep-dive-2026-12-03.md)
 - [Execution boundary, lease recovery and GitHub authority — deep dive 2](docs/research/execution-boundary-deep-dive-2-2026-12-03.md)
 - [Knowledge Factory architecture research](docs/research/knowledge-factory-architecture-research-2026-12-03.md)
+- [Knowledge storage and connector options](docs/research/knowledge-storage-and-connectors-2026-12-03.md)
 
 ### Security
 
@@ -47,6 +48,7 @@ Research and proposed architecture are in progress. No application runtime or fr
 - [ADR 0002 — GitHub App credential model](docs/architecture/decisions/0002-github-app-credential-model.md)
 - [ADR 0003 — Task ownership and fencing](docs/architecture/decisions/0003-task-ownership-and-fencing.md)
 - [ADR 0004 — Hybrid Knowledge Factory](docs/architecture/decisions/0004-hybrid-knowledge-factory.md)
+- [ADR 0005 — PostgreSQL-first knowledge store](docs/architecture/decisions/0005-postgres-first-knowledge-store.md)
 
 ## Decision policy
 

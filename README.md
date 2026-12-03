@@ -50,6 +50,7 @@ Research and proposed architecture are in progress. The `dev` branch now contain
 - [Domain state-transition and concurrency test contract v1](docs/architecture/domain-state-transition-and-concurrency-test-contract-v1.md)
 - [Task domain core v0.1 implementation record](docs/implementation/task-domain-core-v0.1.md)
 - [PostgreSQL principal and tenant proof v0.1](docs/implementation/postgresql-principal-tenant-proof-v0.1.md)
+- [Tenant PostgreSQL transaction helper v0.1](docs/implementation/tenant-postgresql-transaction-helper-v0.1.md)
 - [Approval domain core v0.1 implementation record](docs/implementation/approval-domain-core-v0.1.md)
 - [Execution attempt domain core v0.1 implementation record](docs/implementation/execution-attempt-domain-core-v0.1.md)
 - [TaskExecutionRun domain core v0.1 implementation record](docs/implementation/task-execution-run-domain-core-v0.1.md)
@@ -89,9 +90,11 @@ Research and proposed architecture are in progress. The `dev` branch now contain
 - [Execution attempt core](src/domain/execution-attempt.ts) and [tests](test/execution-attempt.test.mjs)
 - [Task execution run core](src/domain/task-execution-run.ts) and [tests](test/task-execution-run.test.mjs)
 - [PostgreSQL principal/tenant proof schema](db/proof/001-principal-tenant-proof.sql), [assertions](db/proof/003-assertions.sql), and [runner](scripts/test-postgres-proof.sh)
+- [Tenant transaction helper](src/infrastructure/postgres/tenant-transaction.ts), [unit tests](test/tenant-transaction.test.mjs), and [live PostgreSQL tests](test/postgres/tenant-transaction.integration.test.mjs)
+- Exact dependencies pinned in [package.json](package.json) and [package-lock.json](package-lock.json); CI installs with `npm ci`.
 - [Domain core GitHub Actions checks](.github/workflows/domain-core.yml)
 - Runtime pinned in `.nvmrc`; strict TypeScript settings in `tsconfig.json`.
-- Verified by GitHub Actions run #48: strict type-check passed, all 93 domain tests passed, and PostgreSQL 18.7 principal/tenant proof passed.
+- Verified by GitHub Actions run #67: `npm ci`, TypeScript strict check, all 98 unit/domain tests, PostgreSQL 18.7 principal/tenant proof and all 6 live tenant-transaction integration tests passed.
 
 ## Product scope
 

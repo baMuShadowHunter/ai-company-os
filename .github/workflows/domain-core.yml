@@ -10,8 +10,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: domain-core-${{ github.ref }}
-  cancel-in-progress: true
+  group: domain-core-${{ github.workflow }}-${{ github.sha }}
+  cancel-in-progress: false
 
 jobs:
   domain-core:

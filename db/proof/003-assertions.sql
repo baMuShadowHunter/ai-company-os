@@ -232,7 +232,7 @@ COMMIT;
 -- the principal established by the trusted authentication adapter.
 BEGIN;
 SET LOCAL ROLE company_os_identity_runtime;
-DO $
+DO $identity$
 BEGIN
   IF (SELECT count(*) FROM public.principal_memberships) <> 0 THEN
     RAISE EXCEPTION 'identity lookup exposed memberships without principal context';
@@ -250,13 +250,13 @@ BEGIN
     RAISE EXCEPTION 'identity lookup role can modify memberships';
   END IF;
 END;
-$;
+$identity$;
 COMMIT;
 
 BEGIN;
 SET LOCAL ROLE company_os_identity_runtime;
 SET LOCAL app.authenticated_principal_id = '11000000-0000-4000-8000-000000000001';
-DO $
+DO $identity$
 BEGIN
   IF (SELECT count(*) FROM public.principal_memberships) <> 1 THEN
     RAISE EXCEPTION 'identity lookup did not see exactly the verified principal membership';
@@ -283,7 +283,7 @@ BEGIN
     RAISE EXCEPTION 'identity lookup exposed a membership outside the selected organization';
   END IF;
 END;
-$;
+$identity$;
 COMMIT;
 
 SELECT 'PostgreSQL principal/tenant and identity lookup proof assertions passed' AS result;

@@ -39,12 +39,14 @@ Research and proposed architecture are in progress. No application runtime or fr
 - [Knowledge storage and connector options](docs/research/knowledge-storage-and-connectors-2026-12-03.md)
 - [Task lease and recovery source audit](docs/research/task-lease-and-recovery-source-audit-2026-12-03.md)
 - [OpenHands Agent Canvas execution-boundary review](docs/research/openhands-agent-canvas-execution-boundary-2026-12-03.md)
+- [OpenHands runtime source verification](docs/research/openhands-runtime-source-verification-2026-12-03.md)
 - [Domain modeling and authorization research](docs/research/domain-modeling-and-authorization-2026-12-03.md)
 
 ### Architecture model
 
 - [Company OS domain model v1](docs/architecture/domain-model-v1.md)
 - [Core state machines v1](docs/architecture/state-machines-v1.md)
+- [Execution runtime contract v1](docs/architecture/execution-runtime-contract-v1.md)
 
 ### Security
 

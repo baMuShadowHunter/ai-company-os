@@ -187,6 +187,7 @@ function grantMatches(
   now: string,
 ): boolean {
   return (
+    nonBlank(grant.id) &&
     grant.granteePrincipalId === principalId &&
     grant.organizationId === request.organizationId &&
     grant.permission === request.permission &&
@@ -244,10 +245,10 @@ function deny(
     decision: "deny",
     reasonCode,
     organizationId: input.request.organizationId,
-    actorPrincipalId: input.attempt.agentPrincipalId,
-    workerInstanceId: input.worker.id,
-    executionAttemptId: input.attempt.id,
-    generation: input.attempt.generation,
+    actorPrincipalId: nonBlank(input.attempt?.agentPrincipalId) ? input.attempt.agentPrincipalId : "",
+    workerInstanceId: nonBlank(input.worker?.id) ? input.worker.id : "",
+    executionAttemptId: nonBlank(input.attempt?.id) ? input.attempt.id : "",
+    generation: Number.isInteger(input.attempt?.generation) ? input.attempt.generation : 0,
     permission: input.request.permission,
     resourceType: input.request.resourceType,
     resourceId: input.request.resourceId,
@@ -316,6 +317,8 @@ function hasManifestCapability(
 ): boolean {
   return capabilities.some(
     (capability) =>
+      !!capability &&
+      typeof capability === "object" &&
       capability.permission === request.permission &&
       capability.resourceType === request.resourceType &&
       capability.resourceId === request.resourceId &&
@@ -329,6 +332,14 @@ function validateApproval(
   const { approval, approvalAuthority, request, policy, evaluatedAt } = input;
   if (!policy.requiresHumanApproval) return null;
   if (!approval || !approvalAuthority) return "approval_required";
+
+  if (
+    !approvalAuthority.principal ||
+    !approvalAuthority.membership ||
+    !approvalAuthority.grant
+  ) {
+    return "approver_not_authorized";
+  }
 
   const approver = approvalAuthority.principal;
   const membership = approvalAuthority.membership;

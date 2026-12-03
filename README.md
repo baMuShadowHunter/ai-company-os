@@ -42,6 +42,7 @@ Research and proposed architecture are in progress. No application runtime or fr
 - [OpenHands runtime source verification](docs/research/openhands-runtime-source-verification-2026-12-03.md)
 - [Domain modeling and authorization research](docs/research/domain-modeling-and-authorization-2026-12-03.md)
 - [Orchestration engine comparison: LangGraph.js vs Temporal vs DB state machine](docs/research/orchestration-engine-comparison-2026-12-03.md)
+- [First executable stack compatibility research](docs/research/first-executable-stack-compatibility-2026-12-03.md)
 
 ### Architecture model
 - [Database schema blueprint v0.1 — first coding workflow](docs/architecture/database-schema-blueprint-v0.1.md)

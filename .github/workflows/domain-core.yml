@@ -18,6 +18,17 @@ jobs:
     name: Type-check and domain tests
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:18.7
+        env:
+          POSTGRES_DB: ai_company_os
+          POSTGRES_PASSWORD: postgres
+        options: >-
+          --health-cmd "pg_isready -U postgres -d ai_company_os"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -36,3 +47,8 @@ jobs:
 
       - name: Run domain tests
         run: npm test
+
+      - name: Run PostgreSQL principal and tenant proof
+        env:
+          POSTGRES_CONTAINER_ID: ${{ job.services.postgres.id }}
+        run: bash scripts/test-postgres-proof.sh

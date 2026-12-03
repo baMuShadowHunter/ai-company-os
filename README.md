@@ -57,6 +57,7 @@ Research and proposed architecture are in progress. The `dev` branch now contain
 - [Execution attempt domain core v0.1 implementation record](docs/implementation/execution-attempt-domain-core-v0.1.md)
 - [TaskExecutionRun domain core v0.1 implementation record](docs/implementation/task-execution-run-domain-core-v0.1.md)
 - [WorkerInstance alternative-model PostgreSQL proof v0.1](docs/implementation/worker-instance-alternative-model-proof-v0.1.md)
+- [WorkerInstance domain core v0.1 — experimental alternative](docs/implementation/worker-instance-domain-core-v0.1.md)
 
 - [Reliable event delivery and idempotency contract v1](docs/architecture/reliable-event-delivery-and-idempotency-contract-v1.md)
 
@@ -94,6 +95,7 @@ Research and proposed architecture are in progress. The `dev` branch now contain
 - [Approval lifecycle core](src/domain/approval.ts) and [tests](test/approval.test.mjs)
 - [Execution attempt core](src/domain/execution-attempt.ts) and [tests](test/execution-attempt.test.mjs)
 - [Task execution run core](src/domain/task-execution-run.ts) and [tests](test/task-execution-run.test.mjs)
+- [WorkerInstance alternative core](src/domain/worker-instance.ts) and [tests](test/worker-instance.test.mjs) (experimental; does not replace the current ExecutionAttempt prototype)
 - [PostgreSQL principal/tenant proof schema](db/proof/001-principal-tenant-proof.sql), [assertions](db/proof/003-assertions.sql), and [runner](scripts/test-postgres-proof.sh)
 - [WorkerInstance alternative schema proof](db/proof/worker-instance/001-worker-instance-model.sql), [assertions](db/proof/worker-instance/003-assertions.sql), and [runner](scripts/test-worker-instance-proof.sh)
 - [Tenant transaction helper](src/infrastructure/postgres/tenant-transaction.ts), [unit tests](test/tenant-transaction.test.mjs), and [live PostgreSQL tests](test/postgres/tenant-transaction.integration.test.mjs)

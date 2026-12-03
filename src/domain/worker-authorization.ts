@@ -213,6 +213,26 @@ function membershipMatches(
   );
 }
 
+function invalidContextDecision(evaluatedAt: unknown): PolicyDecision {
+  return {
+    decision: "deny",
+    reasonCode: "invalid_context",
+    organizationId: "",
+    actorPrincipalId: "",
+    workerInstanceId: "",
+    executionAttemptId: "",
+    generation: 0,
+    permission: "",
+    resourceType: "",
+    resourceId: "",
+    policyVersion: "",
+    matchedGrantId: null,
+    delegationIds: [],
+    approvalId: null,
+    evaluatedAt: validTimestamp(evaluatedAt) ? evaluatedAt : "",
+  };
+}
+
 function deny(
   input: WorkerActionAuthorizationInput,
   reasonCode: AuthorizationReasonCode,
@@ -315,6 +335,9 @@ function validateApproval(
   const grant = approvalAuthority.grant;
 
   if (
+    !nonBlank(approval.id) ||
+    !nonBlank(approval.requesterPrincipalId) ||
+    !nonBlank(approval.approverPrincipalId) ||
     approval.status !== "approved" ||
     approval.revokedAt !== null ||
     !validTimestamp(approval.expiresAt) ||
@@ -334,6 +357,7 @@ function validateApproval(
   }
 
   if (
+    !nonBlank(approver.id) ||
     approver.kind !== "human" ||
     approver.status !== "active" ||
     approver.organizationId !== request.organizationId ||
@@ -384,10 +408,12 @@ export function evaluateWorkerToolAction(
     input.budget.spent < 0 ||
     !Number.isFinite(input.budget.reserved) ||
     input.budget.reserved < 0 ||
+    typeof input.policy.requiresHumanApproval !== "boolean" ||
+    !input.workerCredential ||
     !Array.isArray(input.delegationChain) ||
     !Array.isArray(input.manifestCapabilities)
   ) {
-    return deny(input, "invalid_context");
+    return invalidContextDecision(input?.evaluatedAt);
   }
 
   const actorId = input.attempt.agentPrincipalId;

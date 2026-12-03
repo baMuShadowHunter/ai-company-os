@@ -1,7 +1,7 @@
 # Worker tool-action authorization core v0.1 — experimental policy evaluator
 
 - Date: 2026-12-03
-- Status: Experimental pure TypeScript evaluator; CI verification pending
+- Status: Experimental pure TypeScript evaluator; verified by GitHub Actions run #117; not production-approved
 - Branch: `dev`
 - Source: `src/domain/worker-authorization.ts`
 - Tests: `test/worker-authorization.test.mjs`
@@ -64,7 +64,9 @@ Exact matching is intentionally restrictive until a separate resource hierarchy 
 
 Tests cover direct grants, actor status, membership revocation, exact resource/environment, grant expiry/revocation, manifest mismatch, credential revocation, budget ceiling, single- and multi-hop delegation, delegation scope/expiry/cost widening, subdelegation, delegation revocation, approval requirement, payload mismatch, approver eligibility, self-approval, policy-version mismatch, consumed approvals and malformed input.
 
-Do not report tests as passing until the latest CI run for the exact source/test commit succeeds.
+GitHub Actions run #117 completed successfully for source/test commit `96714785360a704804f243a670e40007ce6a285b`. Strict TypeScript checking and all 142 unit/domain tests passed. The same run passed the PostgreSQL principal/tenant proof, WorkerInstance alternative-model proof and all six live PostgreSQL transaction-helper integration tests.
+
+Workflow: https://github.com/baMuShadowHunter/ai-company-os/actions/runs/47093203709
 
 ## 7. What remains outside this prototype
 

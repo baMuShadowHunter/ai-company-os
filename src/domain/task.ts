@@ -41,7 +41,8 @@ export interface Task {
   readonly organizationId: string;
   readonly title: string;
   readonly description: string;
-  readonly accountableOwnerPrincipalId: string;
+  readonly createdByPrincipalId: string;
+  readonly accountableOwnerPrincipalId: string | null;
   readonly state: TaskState;
   readonly version: number;
   readonly workCycle: number;
@@ -64,7 +65,8 @@ export interface NewDraftTask {
   readonly organizationId: string;
   readonly title: string;
   readonly description: string;
-  readonly accountableOwnerPrincipalId: string;
+  readonly createdByPrincipalId: string;
+  readonly accountableOwnerPrincipalId?: string | null;
   readonly scope?: ResourceScope | null;
   readonly acceptanceCriteria?: readonly AcceptanceCriterion[];
   readonly createdAt: string;
@@ -77,6 +79,14 @@ export interface TransitionContext {
 }
 
 export type TaskCommand =
+  | {
+      readonly type: "revise_draft";
+      readonly title: string;
+      readonly description: string;
+      readonly accountableOwnerPrincipalId: string | null;
+      readonly scope: ResourceScope | null;
+      readonly acceptanceCriteria: readonly AcceptanceCriterion[];
+    }
   | { readonly type: "mark_ready" }
   | { readonly type: "assign"; readonly assigneePrincipalId: string }
   | { readonly type: "start"; readonly executionRunId: string }
@@ -116,7 +126,6 @@ export type TaskTransitionErrorCode =
   | "unresolved_blockers"
   | "missing_evidence"
   | "incomplete_evidence"
-  | "invalid_review"
   | "reviewer_not_independent"
   | "missing_review_findings"
   | "missing_reason"
@@ -149,12 +158,21 @@ export type TaskTransitionResult =
     };
 
 export function createDraftTask(input: NewDraftTask): Task {
+  if (
+    !nonBlank(input.id) ||
+    !nonBlank(input.organizationId) ||
+    !nonBlank(input.createdByPrincipalId) ||
+    !validTimestamp(input.createdAt)
+  ) {
+    throw new TypeError("Task ID, organization, creator and valid creation timestamp are required.");
+  }
   return {
     id: input.id,
     organizationId: input.organizationId,
     title: input.title,
     description: input.description,
-    accountableOwnerPrincipalId: input.accountableOwnerPrincipalId,
+    createdByPrincipalId: input.createdByPrincipalId,
+    accountableOwnerPrincipalId: input.accountableOwnerPrincipalId ?? null,
     state: "draft",
     version: 0,
     workCycle: 1,
@@ -259,6 +277,19 @@ export function transitionTask(
   let reason = command.type;
 
   switch (command.type) {
+    case "revise_draft": {
+      if (task.state !== "draft") return invalidTransition(task, command);
+      patch = {
+        title: command.title,
+        description: command.description,
+        accountableOwnerPrincipalId: command.accountableOwnerPrincipalId,
+        scope: command.scope ? { ...command.scope } : null,
+        acceptanceCriteria: [...command.acceptanceCriteria],
+      };
+      reason = "Draft details revised.";
+      break;
+    }
+
     case "mark_ready": {
       if (task.state !== "draft") return invalidTransition(task, command);
       if (!nonBlank(task.title) || !nonBlank(task.description)) {

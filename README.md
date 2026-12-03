@@ -41,6 +41,7 @@ Research and proposed architecture are in progress. No application runtime or fr
 - [OpenHands Agent Canvas execution-boundary review](docs/research/openhands-agent-canvas-execution-boundary-2026-12-03.md)
 - [OpenHands runtime source verification](docs/research/openhands-runtime-source-verification-2026-12-03.md)
 - [Domain modeling and authorization research](docs/research/domain-modeling-and-authorization-2026-12-03.md)
+- [Orchestration engine comparison: LangGraph.js vs Temporal vs DB state machine](docs/research/orchestration-engine-comparison-2026-12-03.md)
 
 ### Architecture model
 
@@ -62,6 +63,7 @@ Research and proposed architecture are in progress. No application runtime or fr
 - [ADR 0004 — Hybrid Knowledge Factory](docs/architecture/decisions/0004-hybrid-knowledge-factory.md)
 - [ADR 0005 — PostgreSQL-first knowledge store](docs/architecture/decisions/0005-postgres-first-knowledge-store.md)
 - [ADR 0006 — Bounded contexts and modular control plane](docs/architecture/decisions/0006-bounded-contexts-and-modular-control-plane.md)
+- [ADR 0007 — Separate business workflow authority from agent graph execution](docs/architecture/decisions/0007-separate-business-workflow-and-agent-graph.md)
 
 ## Decision policy
 

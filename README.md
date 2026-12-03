@@ -45,6 +45,8 @@ Research and proposed architecture are in progress. No application runtime or fr
 
 ### Architecture model
 
+- [Reliable event delivery and idempotency contract v1](docs/architecture/reliable-event-delivery-and-idempotency-contract-v1.md)
+
 - [Company OS domain model v1](docs/architecture/domain-model-v1.md)
 - [Logical entity relationship model v1](docs/architecture/logical-entity-relationship-model-v1.md)
 - [Authorization matrix v1](docs/architecture/authorization-matrix-v1.md)

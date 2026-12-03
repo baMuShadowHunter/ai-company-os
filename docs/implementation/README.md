@@ -9,6 +9,7 @@ Evidence-based implementation status for the AI Company OS prototype.
 - [TaskExecutionRun domain core v0.1](task-execution-run-domain-core-v0.1.md)
 - [PostgreSQL principal and tenant proof v0.1](postgresql-principal-tenant-proof-v0.1.md)
 - [PostgreSQL identity membership reader v0.1](postgresql-identity-membership-reader-v0.1.md)
+- [Project domain lifecycle v0.1](project-domain-lifecycle-v0.1.md)
 - [Identity membership lookup proof v0.1](identity-membership-lookup-proof-v0.1.md)
 - [Tenant PostgreSQL transaction helper v0.1](tenant-postgresql-transaction-helper-v0.1.md)
 - [WorkerInstance alternative-model proof v0.1](worker-instance-alternative-model-proof-v0.1.md)

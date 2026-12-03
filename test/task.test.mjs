@@ -13,6 +13,7 @@ function draft(overrides = {}) {
     organizationId: "org-1",
     title: "Implement a bounded task lifecycle",
     description: "First executable domain-core increment.",
+    accountableOwnerPrincipalId: "human-1",
     scope: { resourceType: "project", resourceId: "project-1" },
     acceptanceCriteria: [
       { id: "ac-1", description: "Valid transitions are deterministic." },
@@ -173,7 +174,6 @@ test("submitter cannot independently review their own work", () => {
   const result = transition(submitted, {
     type: "review",
     outcome: "passed",
-    reviewerPrincipalId: "agent-1",
     findings: [],
   }, "agent-1");
   assert.equal(result.ok, false);
@@ -185,7 +185,6 @@ test("reviewer identity must match the authenticated actor context", () => {
   const result = transition(submitted, {
     type: "review",
     outcome: "passed",
-    reviewerPrincipalId: "human-2",
     findings: [],
   }, "human-3");
   assert.equal(result.ok, false);
@@ -197,7 +196,6 @@ test("changes requested returns task to In Progress and records findings", () =>
   const updated = apply(submitted, {
     type: "review",
     outcome: "changes_requested",
-    reviewerPrincipalId: "human-2",
     findings: ["Add a missing edge-case test."],
   }, "human-2");
   assert.equal(updated.state, "in_progress");
@@ -222,7 +220,6 @@ test("independent passing review is the only implemented path to Completed", () 
   const completed = apply(submitted, {
     type: "review",
     outcome: "passed",
-    reviewerPrincipalId: "human-2",
     findings: [],
   }, "human-2");
   assert.equal(completed.state, "completed");

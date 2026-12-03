@@ -274,7 +274,7 @@ export function transitionTask(
   }
 
   let patch: Partial<Task> = {};
-  let reason = command.type;
+  let reason: string = command.type;
 
   switch (command.type) {
     case "revise_draft": {
@@ -295,7 +295,10 @@ export function transitionTask(
       if (!nonBlank(task.title) || !nonBlank(task.description)) {
         return failure("missing_task_details", "A task title and description are required before scheduling.");
       }
-      if (!nonBlank(task.accountableOwnerPrincipalId)) {
+      if (
+        !task.accountableOwnerPrincipalId ||
+        !nonBlank(task.accountableOwnerPrincipalId)
+      ) {
         return failure("missing_accountable_owner", "An accountable owner is required before scheduling.");
       }
       if (!task.scope || !nonBlank(task.scope.resourceType) || !nonBlank(task.scope.resourceId)) {

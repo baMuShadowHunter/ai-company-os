@@ -1,0 +1,107 @@
+import test, { after } from "node:test";
+import assert from "node:assert/strict";
+import pg from "pg";
+import { withTenantTransaction } from "../../src/infrastructure/postgres/tenant-transaction.ts";
+
+const { Pool } = pg;
+const databaseUrl = process.env.DATABASE_URL;
+
+if (!databaseUrl) {
+  throw new Error("DATABASE_URL is required for PostgreSQL integration tests.");
+}
+
+const pool = new Pool({
+  connectionString: databaseUrl,
+  max: 1,
+  connectionTimeoutMillis: 5_000,
+});
+
+after(async () => {
+  await pool.end();
+});
+
+const orgOne = "10000000-0000-4000-8000-000000000001";
+const orgTwo = "20000000-0000-4000-8000-000000000002";
+
+test("application login is not superuser or BYPASSRLS", async () => {
+  const result = await pool.query(
+    "SELECT current_user, rolsuper, rolbypassrls FROM pg_roles WHERE rolname = current_user",
+  );
+  assert.equal(result.rows[0].current_user, "company_os_app_login");
+  assert.equal(result.rows[0].rolsuper, false);
+  assert.equal(result.rows[0].rolbypassrls, false);
+});
+
+test("tenant transaction sees only the selected organization's rows", async () => {
+  const result = await withTenantTransaction(pool, orgOne, async (client) => {
+    const query = await client.query(
+      "SELECT current_setting('app.organization_id', true) AS tenant, count(*)::int AS count FROM public.projects",
+    );
+    return query.rows[0];
+  });
+
+  assert.equal(result.tenant, orgOne);
+  assert.equal(result.count, 1);
+});
+
+test("a second tenant receives only its own project", async () => {
+  const result = await withTenantTransaction(pool, orgTwo, async (client) => {
+    const query = await client.query("SELECT count(*)::int AS count FROM public.projects");
+    return query.rows[0].count;
+  });
+  assert.equal(result, 1);
+});
+
+test("transaction-local tenant context does not leak when the pooled connection is reused", async () => {
+  const tenantPid = await withTenantTransaction(pool, orgOne, async (client) => {
+    const result = await client.query("SELECT pg_backend_pid() AS pid");
+    return result.rows[0].pid;
+  });
+
+  const outsideTransaction = await pool.query(
+    "SELECT pg_backend_pid() AS pid, count(*)::int AS count FROM public.projects",
+  );
+
+  assert.equal(outsideTransaction.rows[0].pid, tenantPid);
+  assert.equal(outsideTransaction.rows[0].count, 0);
+});
+
+test("rollback resets tenant context on the same pooled connection", async () => {
+  const sentinel = new Error("force rollback");
+
+  await assert.rejects(
+    withTenantTransaction(pool, orgOne, async (client) => {
+      await client.query("SELECT count(*) FROM public.projects");
+      throw sentinel;
+    }),
+    (error) => error === sentinel,
+  );
+
+  const outsideTransaction = await pool.query(
+    "SELECT count(*)::int AS count FROM public.projects",
+  );
+  assert.equal(outsideTransaction.rows[0].count, 0);
+});
+
+test("RLS rejects a cross-tenant write through the application login", async () => {
+  await assert.rejects(
+    withTenantTransaction(pool, orgOne, async (client) => {
+      await client.query(
+        "INSERT INTO public.projects (id, organization_id, owner_principal_id, title, created_at) VALUES ($1, $2, $3, $4, $5)",
+        [
+          "85000000-0000-4000-8000-000000000005",
+          orgTwo,
+          "22000000-0000-4000-8000-000000000002",
+          "Must be rejected by RLS",
+          "2026-12-03T10:00:00Z",
+        ],
+      );
+    }),
+    (error) => error.code === "42501",
+  );
+
+  const outsideTransaction = await pool.query(
+    "SELECT count(*)::int AS count FROM public.projects",
+  );
+  assert.equal(outsideTransaction.rows[0].count, 0);
+});

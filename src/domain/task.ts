@@ -1,0 +1,474 @@
+export type TaskState =
+  | "draft"
+  | "ready"
+  | "assigned"
+  | "in_progress"
+  | "blocked"
+  | "review"
+  | "completed"
+  | "failed"
+  | "cancelled";
+
+export interface ResourceScope {
+  readonly resourceType: string;
+  readonly resourceId: string;
+}
+
+export interface AcceptanceCriterion {
+  readonly id: string;
+  readonly description: string;
+}
+
+export interface TaskBlocker {
+  readonly id: string;
+  readonly reason: string;
+}
+
+export interface EvidenceReference {
+  readonly criterionId: string;
+  readonly artifactId: string;
+}
+
+export interface TaskReview {
+  readonly outcome: "passed" | "changes_requested";
+  readonly reviewerPrincipalId: string;
+  readonly findings: readonly string[];
+  readonly reviewedAt: string;
+}
+
+export interface Task {
+  readonly id: string;
+  readonly organizationId: string;
+  readonly title: string;
+  readonly description: string;
+  readonly state: TaskState;
+  readonly version: number;
+  readonly workCycle: number;
+  readonly scope: ResourceScope | null;
+  readonly acceptanceCriteria: readonly AcceptanceCriterion[];
+  readonly assigneePrincipalId: string | null;
+  readonly activeExecutionRunId: string | null;
+  readonly blockers: readonly TaskBlocker[];
+  readonly evidence: readonly EvidenceReference[];
+  readonly submittedByPrincipalId: string | null;
+  readonly review: TaskReview | null;
+  readonly failureReason: string | null;
+  readonly cancellationReason: string | null;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+export interface NewDraftTask {
+  readonly id: string;
+  readonly organizationId: string;
+  readonly title: string;
+  readonly description: string;
+  readonly createdAt: string;
+}
+
+export interface TransitionContext {
+  readonly actorPrincipalId: string;
+  readonly expectedVersion: number;
+  readonly occurredAt: string;
+}
+
+export type TaskCommand =
+  | { readonly type: "mark_ready" }
+  | { readonly type: "assign"; readonly assigneePrincipalId: string }
+  | { readonly type: "start"; readonly executionRunId: string }
+  | {
+      readonly type: "block";
+      readonly reason: string;
+      readonly blockers: readonly TaskBlocker[];
+    }
+  | {
+      readonly type: "resume";
+      readonly resolvedBlockerIds: readonly string[];
+    }
+  | {
+      readonly type: "submit_for_review";
+      readonly evidence: readonly EvidenceReference[];
+    }
+  | {
+      readonly type: "review";
+      readonly outcome: "passed" | "changes_requested";
+      readonly reviewerPrincipalId: string;
+      readonly findings: readonly string[];
+    }
+  | { readonly type: "fail"; readonly reason: string }
+  | { readonly type: "reopen"; readonly reason: string }
+  | { readonly type: "cancel"; readonly reason: string };
+
+export type TaskTransitionErrorCode =
+  | "invalid_context"
+  | "version_conflict"
+  | "invalid_transition"
+  | "missing_scope"
+  | "missing_acceptance_criteria"
+  | "invalid_assignee"
+  | "invalid_execution_run"
+  | "invalid_blockers"
+  | "unresolved_blockers"
+  | "missing_evidence"
+  | "incomplete_evidence"
+  | "invalid_review"
+  | "reviewer_not_independent"
+  | "missing_review_findings"
+  | "missing_reason"
+  | "failed_task_cancellation_undefined";
+
+export interface TaskTransitionEvent {
+  readonly type: "task.transitioned";
+  readonly taskId: string;
+  readonly organizationId: string;
+  readonly from: TaskState;
+  readonly to: TaskState;
+  readonly actorPrincipalId: string;
+  readonly occurredAt: string;
+  readonly previousVersion: number;
+  readonly newVersion: number;
+  readonly workCycle: number;
+  readonly reason: string;
+}
+
+export type TaskTransitionResult =
+  | {
+      readonly ok: true;
+      readonly task: Task;
+      readonly event: TaskTransitionEvent;
+    }
+  | {
+      readonly ok: false;
+      readonly code: TaskTransitionErrorCode;
+      readonly message: string;
+    };
+
+export function createDraftTask(input: NewDraftTask): Task {
+  return {
+    id: input.id,
+    organizationId: input.organizationId,
+    title: input.title,
+    description: input.description,
+    state: "draft",
+    version: 0,
+    workCycle: 1,
+    scope: null,
+    acceptanceCriteria: [],
+    assigneePrincipalId: null,
+    activeExecutionRunId: null,
+    blockers: [],
+    evidence: [],
+    submittedByPrincipalId: null,
+    review: null,
+    failureReason: null,
+    cancellationReason: null,
+    createdAt: input.createdAt,
+    updatedAt: input.createdAt,
+  };
+}
+
+function failure(
+  code: TaskTransitionErrorCode,
+  message: string,
+): TaskTransitionResult {
+  return { ok: false, code, message };
+}
+
+function nonBlank(value: string): boolean {
+  return value.trim().length > 0;
+}
+
+function validTimestamp(value: string): boolean {
+  return nonBlank(value) && Number.isFinite(Date.parse(value));
+}
+
+function validEvidence(
+  evidence: readonly EvidenceReference[],
+  criteria: readonly AcceptanceCriterion[],
+): TaskTransitionErrorCode | null {
+  if (evidence.length === 0) return "missing_evidence";
+
+  const criterionIds = new Set(criteria.map((criterion) => criterion.id));
+  const covered = new Set<string>();
+  const artifactPairs = new Set<string>();
+
+  for (const item of evidence) {
+    if (
+      !nonBlank(item.criterionId) ||
+      !nonBlank(item.artifactId) ||
+      !criterionIds.has(item.criterionId)
+    ) {
+      return "incomplete_evidence";
+    }
+
+    const pair = `${item.criterionId}\u0000${item.artifactId}`;
+    if (artifactPairs.has(pair)) return "incomplete_evidence";
+    artifactPairs.add(pair);
+    covered.add(item.criterionId);
+  }
+
+  return criteria.every((criterion) => covered.has(criterion.id))
+    ? null
+    : "incomplete_evidence";
+}
+
+function invalidTransition(task: Task, command: TaskCommand): TaskTransitionResult {
+  return failure(
+    "invalid_transition",
+    `Command ${command.type} is not valid while task is ${task.state}.`,
+  );
+}
+
+/**
+ * Applies a deterministic business-state transition.
+ *
+ * This function does not authenticate actors, authorize actions, verify external
+ * dependencies, inspect artifacts, persist state, or publish events. Those are
+ * application/infrastructure responsibilities and must be completed before
+ * calling this function. In particular, evidence references must be verified
+ * by the evidence service and reviewer eligibility by the authorization service.
+ */
+export function transitionTask(
+  task: Task,
+  command: TaskCommand,
+  context: TransitionContext,
+): TaskTransitionResult {
+  if (
+    !nonBlank(context.actorPrincipalId) ||
+    !Number.isInteger(context.expectedVersion) ||
+    context.expectedVersion < 0 ||
+    !validTimestamp(context.occurredAt)
+  ) {
+    return failure("invalid_context", "Actor, expected version and valid timestamp are required.");
+  }
+
+  if (context.expectedVersion !== task.version) {
+    return failure(
+      "version_conflict",
+      `Expected version ${context.expectedVersion}; current version is ${task.version}.`,
+    );
+  }
+
+  let patch: Partial<Task> = {};
+  let reason = command.type;
+
+  switch (command.type) {
+    case "mark_ready": {
+      if (task.state !== "draft") return invalidTransition(task, command);
+      if (!task.scope || !nonBlank(task.scope.resourceType) || !nonBlank(task.scope.resourceId)) {
+        return failure("missing_scope", "A concrete resource scope is required before scheduling.");
+      }
+      if (
+        task.acceptanceCriteria.length === 0 ||
+        task.acceptanceCriteria.some(
+          (criterion) => !nonBlank(criterion.id) || !nonBlank(criterion.description),
+        ) ||
+        new Set(task.acceptanceCriteria.map((criterion) => criterion.id)).size !==
+          task.acceptanceCriteria.length
+      ) {
+        return failure(
+          "missing_acceptance_criteria",
+          "At least one uniquely identified acceptance criterion is required.",
+        );
+      }
+      reason = "Acceptance criteria and task scope validated.";
+      patch = { state: "ready" };
+      break;
+    }
+
+    case "assign": {
+      if (task.state !== "ready") return invalidTransition(task, command);
+      if (!nonBlank(command.assigneePrincipalId)) {
+        return failure("invalid_assignee", "A non-empty assignee principal ID is required.");
+      }
+      patch = { state: "assigned", assigneePrincipalId: command.assigneePrincipalId };
+      reason = `Assigned to ${command.assigneePrincipalId}.`;
+      break;
+    }
+
+    case "start": {
+      if (task.state !== "assigned") return invalidTransition(task, command);
+      if (!nonBlank(command.executionRunId)) {
+        return failure("invalid_execution_run", "An admitted execution run ID is required.");
+      }
+      patch = { state: "in_progress", activeExecutionRunId: command.executionRunId };
+      reason = `Execution run ${command.executionRunId} admitted.`;
+      break;
+    }
+
+    case "block": {
+      if (task.state !== "in_progress") return invalidTransition(task, command);
+      if (
+        !nonBlank(command.reason) ||
+        command.blockers.length === 0 ||
+        command.blockers.some(
+          (blocker) => !nonBlank(blocker.id) || !nonBlank(blocker.reason),
+        ) ||
+        new Set(command.blockers.map((blocker) => blocker.id)).size !== command.blockers.length
+      ) {
+        return failure("invalid_blockers", "A blocking reason and unique, identified blockers are required.");
+      }
+      patch = { state: "blocked", blockers: [...command.blockers] };
+      reason = command.reason;
+      break;
+    }
+
+    case "resume": {
+      if (task.state !== "blocked") return invalidTransition(task, command);
+      const currentIds = new Set(task.blockers.map((blocker) => blocker.id));
+      const resolvedIds = new Set(command.resolvedBlockerIds);
+      if (
+        currentIds.size === 0 ||
+        resolvedIds.size !== command.resolvedBlockerIds.length ||
+        [...resolvedIds].some((id) => !currentIds.has(id)) ||
+        [...currentIds].some((id) => !resolvedIds.has(id))
+      ) {
+        return failure(
+          "unresolved_blockers",
+          "Every current blocker must be independently verified as resolved before resuming.",
+        );
+      }
+      patch = { state: "in_progress", blockers: [] };
+      reason = "All declared blockers resolved and execution re-admitted.";
+      break;
+    }
+
+    case "submit_for_review": {
+      if (task.state !== "in_progress") return invalidTransition(task, command);
+      if (!task.activeExecutionRunId) {
+        return failure("invalid_execution_run", "An active execution run is required for review submission.");
+      }
+      const evidenceError = validEvidence(command.evidence, task.acceptanceCriteria);
+      if (evidenceError) {
+        return failure(
+          evidenceError,
+          "Evidence references must cover every acceptance criterion and contain no invalid or duplicate references.",
+        );
+      }
+      patch = {
+        state: "review",
+        evidence: [...command.evidence],
+        submittedByPrincipalId: context.actorPrincipalId,
+        review: null,
+      };
+      reason = "Evidence bundle submitted for independent review.";
+      break;
+    }
+
+    case "review": {
+      if (task.state !== "review") return invalidTransition(task, command);
+      if (
+        !nonBlank(command.reviewerPrincipalId) ||
+        command.reviewerPrincipalId !== context.actorPrincipalId
+      ) {
+        return failure("invalid_review", "The review actor must match the authenticated context actor.");
+      }
+      if (
+        task.submittedByPrincipalId &&
+        command.reviewerPrincipalId === task.submittedByPrincipalId
+      ) {
+        return failure(
+          "reviewer_not_independent",
+          "The submitter cannot independently review their own submission.",
+        );
+      }
+      if (
+        command.outcome === "changes_requested" &&
+        (command.findings.length === 0 || command.findings.some((finding) => !nonBlank(finding)))
+      ) {
+        return failure("missing_review_findings", "Actionable findings are required when requesting changes.");
+      }
+      if (command.outcome === "passed" && task.blockers.length > 0) {
+        return failure("unresolved_blockers", "A task with unresolved blockers cannot be completed.");
+      }
+
+      const review: TaskReview = {
+        outcome: command.outcome,
+        reviewerPrincipalId: command.reviewerPrincipalId,
+        findings: [...command.findings],
+        reviewedAt: context.occurredAt,
+      };
+
+      patch =
+        command.outcome === "passed"
+          ? { state: "completed", review }
+          : { state: "in_progress", review };
+      reason =
+        command.outcome === "passed"
+          ? "Independent review passed."
+          : "Changes requested by independent reviewer.";
+      break;
+    }
+
+    case "fail": {
+      if (task.state !== "in_progress") return invalidTransition(task, command);
+      if (!nonBlank(command.reason)) {
+        return failure("missing_reason", "A failure reason is required.");
+      }
+      patch = { state: "failed", failureReason: command.reason };
+      reason = command.reason;
+      break;
+    }
+
+    case "reopen": {
+      if (task.state !== "failed") return invalidTransition(task, command);
+      if (!nonBlank(command.reason)) {
+        return failure("missing_reason", "A reason is required to reopen a failed task.");
+      }
+      patch = {
+        state: "ready",
+        workCycle: task.workCycle + 1,
+        activeExecutionRunId: null,
+        blockers: [],
+        evidence: [],
+        submittedByPrincipalId: null,
+        review: null,
+        failureReason: null,
+        cancellationReason: null,
+      };
+      reason = `Reopened as work cycle ${task.workCycle + 1}: ${command.reason}`;
+      break;
+    }
+
+    case "cancel": {
+      if (task.state === "completed" || task.state === "cancelled") {
+        return invalidTransition(task, command);
+      }
+      if (task.state === "failed") {
+        return failure(
+          "failed_task_cancellation_undefined",
+          "Cancellation from Failed is intentionally unsupported until its lifecycle semantics are decided.",
+        );
+      }
+      if (!nonBlank(command.reason)) {
+        return failure("missing_reason", "A cancellation reason is required.");
+      }
+      patch = { state: "cancelled", cancellationReason: command.reason };
+      reason = command.reason;
+      break;
+    }
+  }
+
+  const nextTask: Task = {
+    ...task,
+    ...patch,
+    version: task.version + 1,
+    updatedAt: context.occurredAt,
+  };
+
+  const event: TaskTransitionEvent = {
+    type: "task.transitioned",
+    taskId: task.id,
+    organizationId: task.organizationId,
+    from: task.state,
+    to: nextTask.state,
+    actorPrincipalId: context.actorPrincipalId,
+    occurredAt: context.occurredAt,
+    previousVersion: task.version,
+    newVersion: nextTask.version,
+    workCycle: nextTask.workCycle,
+    reason,
+  };
+
+  return { ok: true, task: nextTask, event };
+}

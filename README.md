@@ -106,7 +106,7 @@ Research and proposed architecture are in progress. The `dev` branch now contain
 - Exact dependencies pinned in [package.json](package.json) and [package-lock.json](package-lock.json); CI installs with `npm ci`.
 - [Domain core GitHub Actions checks](.github/workflows/domain-core.yml)
 - Runtime pinned in `.nvmrc`; strict TypeScript settings in `tsconfig.json`.
-- Verified by GitHub Actions run #117: `npm ci`, TypeScript strict check, all 142 unit/domain tests, PostgreSQL 18.7 four-kind principal/tenant proof, WorkerInstance alternative-model proof including negative binding checks, and all 6 live tenant-transaction integration tests passed. The two identity models remain competing prototypes; ADR 0010 is still proposed.
+- Verified by GitHub Actions run #128: `npm ci`, TypeScript strict check, all 142 unit/domain tests, PostgreSQL 18.7 four-kind principal/tenant proof, WorkerInstance alternative-model proof, atomic authorization transaction proof with three concurrency races, and all 6 live tenant-transaction integration tests passed. The two identity models remain competing prototypes; ADR 0010 is still proposed.
 
 ## Product scope
 

@@ -43,7 +43,6 @@ Research and proposed architecture are in progress. The `dev` branch now contain
 - [Domain modeling and authorization research](docs/research/domain-modeling-and-authorization-2026-12-03.md)
 - [Orchestration engine comparison: LangGraph.js vs Temporal vs DB state machine](docs/research/orchestration-engine-comparison-2026-12-03.md)
 - [First executable stack compatibility research](docs/research/first-executable-stack-compatibility-2026-12-03.md)
-- [First executable stack compatibility research](docs/research/first-executable-stack-compatibility-2026-12-03.md)
 
 ### Architecture model
 - [Database schema blueprint v0.1 — first coding workflow](docs/architecture/database-schema-blueprint-v0.1.md)
@@ -61,6 +60,7 @@ Research and proposed architecture are in progress. The `dev` branch now contain
 - [Logical entity relationship model v1](docs/architecture/logical-entity-relationship-model-v1.md)
 - [Authorization matrix v1](docs/architecture/authorization-matrix-v1.md)
 - [PostgreSQL tenant isolation and RLS contract v1](docs/architecture/postgresql-tenant-isolation-rls-contract-v1.md)
+- [PostgreSQL application access contract v1](docs/architecture/postgresql-application-access-contract-v1.md)
 - [Knowledge connector contract v1](docs/architecture/knowledge-connector-contract-v1.md)
 - [Control-plane and execution API contracts v1](docs/architecture/control-plane-execution-api-contract-v1.md)
 - [Core state machines v1](docs/architecture/state-machines-v1.md)
@@ -79,20 +79,19 @@ Research and proposed architecture are in progress. The `dev` branch now contain
 - [ADR 0005 — PostgreSQL-first knowledge store](docs/architecture/decisions/0005-postgres-first-knowledge-store.md)
 - [ADR 0006 — Bounded contexts and modular control plane](docs/architecture/decisions/0006-bounded-contexts-and-modular-control-plane.md)
 - [ADR 0007 — Separate business workflow authority from agent graph execution](docs/architecture/decisions/0007-separate-business-workflow-and-agent-graph.md)
+- [ADR 0008 — PostgreSQL transactional outbox and inbox](docs/architecture/decisions/0008-postgresql-transactional-outbox-and-inbox.md)
+- [ADR 0009 — Direct PostgreSQL access and SQL-first schema](docs/architecture/decisions/0009-direct-postgresql-access-and-sql-first-schema.md)
 
 ## Initial executable prototype
 
-- [Task domain core](src/domain/task.ts)
-- [Task lifecycle tests](test/task.test.mjs)
-- [Approval lifecycle core](src/domain/approval.ts)
-- [Approval lifecycle tests](test/approval.test.mjs)
-- [Execution attempt lifecycle core](src/domain/execution-attempt.ts)
-- [Execution attempt lifecycle tests](test/execution-attempt.test.mjs)
-- [Task execution run lifecycle core](src/domain/task-execution-run.ts)
-- [Task execution run lifecycle tests](test/task-execution-run.test.mjs)
+- [Task domain core](src/domain/task.ts) and [tests](test/task.test.mjs)
+- [Approval lifecycle core](src/domain/approval.ts) and [tests](test/approval.test.mjs)
+- [Execution attempt core](src/domain/execution-attempt.ts) and [tests](test/execution-attempt.test.mjs)
+- [Task execution run core](src/domain/task-execution-run.ts) and [tests](test/task-execution-run.test.mjs)
+- [PostgreSQL principal/tenant proof schema](db/proof/001-principal-tenant-proof.sql), [assertions](db/proof/003-assertions.sql), and [runner](scripts/test-postgres-proof.sh)
 - [Domain core GitHub Actions checks](.github/workflows/domain-core.yml)
 - Runtime pinned in `.nvmrc`; strict TypeScript settings in `tsconfig.json`.
-- Verified by GitHub Actions run #30 on source/test commit `66c25bc703348e62a2c34e0554a3600084eeaa6c`: strict type-check passed and 93 combined task/approval/execution-attempt/execution-run tests passed.
+- Verified by GitHub Actions run #48: strict type-check passed, all 93 domain tests passed, and PostgreSQL 18.7 principal/tenant proof passed.
 
 ## Product scope
 

@@ -38,6 +38,7 @@ Research and proposed architecture are in progress. No application runtime or fr
 - [Knowledge Factory architecture research](docs/research/knowledge-factory-architecture-research-2026-12-03.md)
 - [Knowledge storage and connector options](docs/research/knowledge-storage-and-connectors-2026-12-03.md)
 - [Task lease and recovery source audit](docs/research/task-lease-and-recovery-source-audit-2026-12-03.md)
+- [OpenHands Agent Canvas execution-boundary review](docs/research/openhands-agent-canvas-execution-boundary-2026-12-03.md)
 
 ### Security
 

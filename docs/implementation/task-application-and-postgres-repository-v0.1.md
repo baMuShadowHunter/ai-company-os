@@ -30,7 +30,7 @@
 
 ## Verification boundary
 
-The application service has focused unit tests for tenant/creator derivation, deny-before-read/write, resource authorization, valid transitions, stale versions, compare-and-swap misses, execution admission permission, and review gating. PostgreSQL repository behavior is covered by the existing disposable schema proof only for schema-level tenant constraints and version fencing; the new adapter has not yet been exercised against a live PostgreSQL instance in this change. CI is the authoritative verification once this commit runs.
+The application service has focused unit tests for tenant/creator derivation, deny-before-read/write, resource authorization, valid transitions, stale versions, compare-and-swap misses, execution admission permission, and review gating. A dedicated PostgreSQL integration suite now exercises repository create/read, tenant isolation, compare-and-swap updates, active-membership/project checks and transaction rollback for invalid acceptance-criteria replacement. The suite runs through the existing `test:postgres` command after the disposable schema proof. CI is the authoritative verification for this suite.
 
 ## Next integration gate
 

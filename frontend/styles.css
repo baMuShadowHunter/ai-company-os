@@ -27,3 +27,16 @@
 .auth-message{font-size:12px;line-height:1.55;color:#c5d2e5}.auth-message.error{color:#ffb4b6}
 .auth-message.success,.auth-verified{color:#83e3bd}.auth-session .auth-verified{padding:10px 12px;border:1px solid #285a4b;border-radius:8px;background:#102a25}
 @media(max-width:700px){.auth-form{grid-template-columns:1fr}.auth-form button{grid-column:auto}}
+
+.cloud-data-panel{margin-top:14px;padding:15px;border:1px solid #31425b;border-radius:12px;background:#0d1829}
+.cloud-data-heading{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.cloud-data-heading h3{margin:0;font:700 15px Manrope;color:var(--text)}
+.cloud-data-heading p,.cloud-data-footnote{margin:5px 0 0;color:var(--muted);font-size:11px;line-height:1.5}
+.cloud-data-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.cloud-data-grid>div{min-width:0;padding:12px;border:1px solid var(--line);border-radius:9px;background:#111b2d}
+.cloud-data-grid h4{margin:0 0 9px;font-size:12px}
+.cloud-data-grid ul{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.cloud-data-grid li{display:grid;gap:3px;padding-bottom:8px;border-bottom:1px solid var(--line);font-size:12px;overflow-wrap:anywhere}
+.cloud-data-grid li:last-child{padding-bottom:0;border:0}
+.cloud-data-grid li span,.cloud-data-grid p{color:var(--muted);font-size:11px}
+@media(max-width:700px){.cloud-data-grid{grid-template-columns:1fr}.cloud-data-heading{align-items:flex-start}}

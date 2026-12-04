@@ -199,6 +199,14 @@ test("Supabase sign-in verifies organization without uploading browser-local rec
  }}));
  await page.route("**/api/v1/identity/organizations",async route=>{expect(route.request().headers().authorization).toBe("Bearer browser-test-access-token");await route.fulfill({json:{organizations:[{organizationId,slug:"personal-company",displayName:"Personal Company",status:"active"}]}});});
  await page.route("**/api/v1/identity/context",async route=>{const h=route.request().headers();expect(h.authorization).toBe("Bearer browser-test-access-token");expect(h["x-organization-id"]).toBe(organizationId);await route.fulfill({json:{principalId:"10000000-0000-4000-8000-000000000001",principalKind:"human",organizationId}});});
+ await page.route(/\/api\/v1\/projects\?limit=50$/,async route=>{
+  const h=route.request().headers();expect(route.request().method()).toBe("GET");expect(h.authorization).toBe("Bearer browser-test-access-token");expect(h["x-organization-id"]).toBe(organizationId);
+  await route.fulfill({json:{ok:true,page:{items:[{id:"cloud-project-1",key:"cloud-demo",name:"Cloud-only project",status:"active"}],total:1,limit:50,offset:0}}});
+ });
+ await page.route(/\/api\/v1\/tasks\?limit=50$/,async route=>{
+  const h=route.request().headers();expect(route.request().method()).toBe("GET");expect(h.authorization).toBe("Bearer browser-test-access-token");expect(h["x-organization-id"]).toBe(organizationId);
+  await route.fulfill({json:{ok:true,page:{items:[{id:"cloud-task-1",projectId:"cloud-project-1",title:"Cloud-only task",state:"ready"}],total:1,limit:50,offset:0}}});
+ });
  await page.route(authUrl+"/auth/v1/logout**",route=>route.fulfill({status:204,body:""}));
  await page.getByRole("button",{name:"Connect account"}).click();
  await page.getByLabel("Email address").fill("founder@example.com");
@@ -208,6 +216,9 @@ test("Supabase sign-in verifies organization without uploading browser-local rec
  await expect(page.getByText("founder@example.com")).toBeVisible();
  await expect(page.getByLabel("Organization")).toHaveValue(organizationId);
  await expect(page.getByText(/Organization membership verified for Personal Company/)).toBeVisible();
+ await expect(page.getByRole("heading",{name:"Cloud workspace · read-only"})).toBeVisible();
+ await expect(page.getByText("Cloud-only project",{exact:true})).toBeVisible();
+ await expect(page.getByText("Cloud-only task",{exact:true})).toBeVisible();
  const local=await page.evaluate(()=>JSON.parse(localStorage.getItem("company-os.local.v1")||"{}"));
  expect(local.projects.map(project=>project.name)).toContain("Keep browser-local data");
  expect(local.tasks).toEqual([]);

@@ -127,3 +127,11 @@ Open a project from the portfolio to see its saved project fields, linked task r
 - Pending CEO decision rows provide a direct route to the decision register.
 - Actions use existing project/task/decision records and existing navigation handlers; no new domain fields or workflow states were introduced.
 - These shortcuts operate on browser-local data and do not imply backend synchronization or AI-generated prioritization.
+
+
+## Task status integrity boundary — 2026-12-04
+
+- The local task status controls allow draft work to move through the available planning/working states, while retaining the existing task-contract requirement before `in_progress`.
+- The controls do not allow a user to newly set `review` or `done`. A filled task contract is not evidence, and this local workspace does not yet provide evidence registration, verification or independent reviewer authorization.
+- Existing imported or previously saved `review`/`done` records remain readable and filterable; this guard does not rewrite historical records or claim that they were independently verified.
+- The status control is still browser-local workflow guidance, not server-side authorization or a substitute for the future authenticated task lifecycle API.

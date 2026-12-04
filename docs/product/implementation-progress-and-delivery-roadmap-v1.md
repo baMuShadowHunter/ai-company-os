@@ -405,3 +405,11 @@ This is the acceptance target for the full vision. The phases above are the deli
 - Actions reuse existing local record IDs and existing navigation/modal handlers; no new domain semantics were introduced.
 - Regression coverage asserts that each overview collection exposes the corresponding action and an accessible label.
 - This improves navigation in the browser-local workspace only; it does not connect the UI to the backend or add AI execution.
+
+
+### Local task status integrity guard — 2026-12-04
+
+- Corrected a workflow-integrity gap: the browser-local task status controls previously allowed `review` and `done` when a task contract was complete, despite having no evidence registry or independent-review flow.
+- New status changes to `review` and `done` are now blocked with an explicit explanation; existing imported/saved records remain visible and unchanged.
+- The `in_progress` contract-completeness guard remains in place. This is a local UI safeguard only; the same invariant must be enforced by the authenticated API.
+- No backend state mapping, evidence model, reviewer policy or historical status semantics were invented.

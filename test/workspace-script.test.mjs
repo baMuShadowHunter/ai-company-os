@@ -161,3 +161,13 @@ test("founder overview rows open the exact project and task and route pending de
   assert.match(html, /aria-label="Open task /);
   assert.match(html, /aria-label="Review decision /);
 });
+
+
+test("local task status controls cannot claim review or completion without evidence and independent review", async () => {
+  const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  assert.equal((html.match(/value="review" disabled/g) || []).length, 2);
+  assert.equal((html.match(/value="done" disabled/g) || []).length, 2);
+  assert.match(html, /if\(el\.value==="review"\|\|el\.value==="done"\)/);
+  assert.match(html, /Evidence verification and independent review must be implemented first/);
+  assert.match(html, /if\(el\.value==="in_progress"&&!taskContractComplete\(t\)\)/);
+});

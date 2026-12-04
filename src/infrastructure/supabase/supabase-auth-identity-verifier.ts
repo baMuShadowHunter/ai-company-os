@@ -7,7 +7,7 @@ export interface SupabaseAuthIdentityVerifierOptions {
  readonly supabaseUrl: string; readonly publishableKey: string; readonly pool: Pick<Pool,"connect">; readonly fetchImplementation?: typeof fetch;
 }
 export class InvalidSupabaseAuthConfigurationError extends Error {
- constructor(){ super("Supabase Auth URL and publishable key are required."); this.name="InvalidSupabaseAuthConfigurationError"; }
+ constructor(){ super("Invalid Supabase Auth configuration: URL and publishable key are required."); this.name="InvalidSupabaseAuthConfigurationError"; }
 }
 function baseUrl(value:string):URL {
  let url:URL; try{url=new URL(value);}catch{throw new InvalidSupabaseAuthConfigurationError();}

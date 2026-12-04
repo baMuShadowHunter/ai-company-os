@@ -38,3 +38,7 @@ These records distinguish implemented prototypes from production-approved capabi
 - [Supabase private Storage foundation v0.1](supabase-private-storage-foundation-v0.1.md) — private artifact bucket with fail-closed access pending authenticated resource authorization.
 - [Supabase Storage adapter v0.1](supabase-storage-adapter-v0.1.md) — server-only private object adapter with no-overwrite uploads and short-lived signed downloads.
 - [Supabase Auth and canonical identity foundation v0.1](supabase-auth-identity-foundation-v0.1.md) — explicit Auth-user mapping, canonical principals, tenant memberships, RLS and a server-side token verifier; Founder provisioning and runtime wiring remain gated.
+
+- [Supabase production workforce and AI hiring schema v0.1](workforce-hiring-pipeline-v0.1.md) — department/workforce persistence, tenant RLS, idempotent AI hiring requisitions and append-only events.
+- [Founder identity bootstrap — Personal Company](founder-identity-bootstrap-v0.1.md) — verified Founder Auth mapping, active membership, Founder profile and planned HR & Talent Manager.
+- [AI workforce hiring pipeline v0.1](workforce-hiring-pipeline-v0.1.md) — gap assessment, existing-capability check, role charter validation, CEO approval and candidate activation lifecycle.

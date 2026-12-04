@@ -69,7 +69,7 @@ AI roles are configurable workforce capabilities, not a claim that autonomous ag
 6. Use least-privilege credentials, isolated execution environments, and human approval for high-impact actions.
 7. Never claim a task, test, deployment, or external action succeeded without verifiable evidence.
 
-## Research and architecture status
+## Delivery status\n\nSee [implementation progress and delivery roadmap v1](docs/product/implementation-progress-and-delivery-roadmap-v1.md) for the verified snapshot, completed foundations, missing capabilities, phased delivery gates and full Company OS acceptance flow.\n\n## Research and architecture status
 
 Research and proposed architecture are in progress. The `dev` branch contains domain and application prototypes, identity/organization context foundations, PostgreSQL proofs and project persistence work. These are bounded proofs, not a complete operating company product. No production-ready authentication provider, complete authorization engine, full project/task API, agent workforce runtime, workflow engine, Knowledge Factory or deployment stack has been completed. ADRs remain proposals unless explicitly marked otherwise.
 

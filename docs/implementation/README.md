@@ -1,4 +1,4 @@
-# Implementation records
+# Implementation records\n\nFor the cross-cutting product status and phase gates, see [implementation progress and delivery roadmap](../product/implementation-progress-and-delivery-roadmap-v1.md).
 
 Evidence-based implementation status for the AI Company OS prototype.
 

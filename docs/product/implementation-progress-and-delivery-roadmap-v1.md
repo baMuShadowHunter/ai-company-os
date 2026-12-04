@@ -1,0 +1,304 @@
+# AI Company OS — implementation progress and delivery roadmap v1
+
+- Snapshot date: 2026-12-04
+- Branch: `dev`
+- Product owner: Founder / CEO
+- Product mode: owner-operated personal Company OS
+- Status: living delivery baseline; update this document when implementation evidence changes
+
+## 1. Executive status
+
+**The product direction and several important foundations are documented and tested. The complete AI Company OS is not yet built.**
+
+The repository currently contains three different maturity levels which must not be confused:
+
+1. **Local founder workspace:** a usable browser-local prototype for projects, tasks, workforce profiles, planning briefs, decisions and exports. It is not connected to the backend and stores data in browser local storage.
+2. **Backend/domain foundations:** several deterministic TypeScript domain modules, identity-context and project application prototypes, PostgreSQL transaction/authorization/tenant proofs, and automated tests. These are bounded components, not a complete secured production application.
+3. **Product architecture and research:** detailed product, security, Knowledge Factory, orchestration, runtime and workflow contracts. Proposed designs are not implemented capabilities.
+
+No AI employee currently plans, delegates or executes work autonomously inside the product. The role profiles are not connected to model-backed workers. There is no production authentication/session provider, complete authorization service, end-to-end task API, execution broker, Knowledge Factory, live app connector or production deployment.
+
+## 2. Verified repository baseline
+
+| Item | Verified state |
+|---|---|
+| Repository | `baMuShadowHunter/ai-company-os` |
+| Active work branch | `dev` |
+| Snapshot commit | `2fc43b40c86fedee0425cc46734dd92d1afc216d` |
+| `main` | Separate and unchanged at `e8a78930ffed79917500b2696680278989f8fffbf` |
+| Latest GitHub Actions run for snapshot | Run #47268352721 — completed successfully |
+| CI scope | Type-check, API/domain checks and configured PostgreSQL proofs in that workflow |
+| Frontend persistence | Browser local storage only |
+| Backend persistence | Project repository/proofs and transaction helpers exist; no complete task persistence/API |
+| AI execution | Not implemented |
+| Knowledge Factory | Architecture/research only; not implemented |
+
+CI success means the checks in that workflow passed for the exact commit. It does not mean the whole product is production-ready.
+
+## 3. What is implemented today
+
+### 3.1 Product definition and operating model
+
+- Owner-operated personal Company OS scope, rather than assuming a public multi-tenant SaaS.
+- Portfolio spanning existing products, new products, internal initiatives, research, marketing/growth, content/editing and operations.
+- CEO control, configurable executive/manager/specialist/reviewer responsibilities.
+- Core lifecycle: capture → understand → plan → approve → execute → verify → report → learn.
+- Human approval boundaries and evidence-backed completion principles.
+- Separate business workflow authority from agent graph execution.
+- Hybrid Knowledge Factory direction: central historical knowledge plus live reads from authoritative systems.
+
+### 3.2 Local founder workspace
+
+- Portfolio/project creation and editing.
+- Task creation, editing, assignment fields, status and priority tracking.
+- Workforce role profiles, reporting lines and professional role-charter fields.
+- Role-charter completeness visibility.
+- Founder-authored planning briefs with manual approval/rejection and task creation.
+- CEO decision register with manual rationale and outcome.
+- JSON export/import and local browser persistence.
+- Task contracts requiring expected deliverable, acceptance criteria and evidence requirements for tasks created/edited through the form.
+- Compatibility marker for older tasks without task contracts.
+
+**Limit:** this is a local UI prototype. It does not invoke AI managers, enforce authorization, persist to the backend or verify submitted evidence. A contract marked complete means its fields are present, not that work is complete.
+
+### 3.3 Backend/domain and database foundations
+
+- Fastify health/readiness API foundation.
+- Organization identity-context contracts and fail-closed context guard.
+- Project domain and project application/repository prototype.
+- Task domain state machine with versioned transitions, acceptance criteria, evidence references, independent-review rule and lifecycle tests.
+- Approval-request domain core.
+- Execution-attempt and TaskExecutionRun domain cores with attempt/generation and retry-budget rules.
+- Worker identity/authorization domain prototypes.
+- PostgreSQL tenant transaction helper and proofs for principal/tenant relationships, identity membership lookup, WorkerInstance alternative model and authorization transactions.
+- Strict TypeScript and automated unit/integration proof workflows.
+
+**Limit:** pure domain transitions and database proofs do not constitute a complete authenticated, authorized, persisted task service. The task lifecycle does not yet have a complete application service, repository, HTTP API, evidence service or end-to-end UI integration.
+
+### 3.4 Research and architecture
+
+- Open-source landscape and source-code audits.
+- Platform stack and orchestration comparisons.
+- Identity, worker credentials, execution boundaries and recovery research.
+- Loop Engineering, agent graph, business dependency graph and knowledge/context graph distinctions.
+- Knowledge Factory storage, connectors, provenance, ACL and freshness contracts.
+- Threat model, authorization matrix, RLS and audit/outbox contracts.
+
+**Limit:** architecture records and ADRs marked proposed are decisions to validate, not deployed infrastructure or selected production dependencies.
+
+## 4. Does the implementation follow the original vision?
+
+The product direction still matches the intended model:
+
+**CEO / Founder → AI executives → department managers → specialist employees → evidence-backed deliverables → independent review → manager report → CEO decisions.**
+
+It also retains the other core requirements:
+- one OS for existing products and products built from scratch;
+- engineering, research, design, marketing, content/editing, finance and operations;
+- reusable role charters rather than shallow AI personas;
+- persistent company and project knowledge with source provenance;
+- Loop Engineering for bounded observe/decide/act/verify/replan cycles;
+- Graph Engineering for agent coordination and business dependencies;
+- explicit human approval for consequential actions;
+- secure integrations and auditable external actions.
+
+**But only the foundations and prototypes are present. The full operating flow is not yet executable end to end.** In particular, no real AI manager currently receives a CEO request, constructs a plan from company knowledge, delegates to running specialist agents, gathers artifacts, obtains independent review and submits a verified report.
+
+## 5. Delivery roadmap and completion gates
+
+Build one end-to-end vertical slice first, then generalize it. Do not build every department, integration or visual-office feature before the shared lifecycle works.
+
+### Phase 0 — Product baseline and traceability
+
+**Status: substantially documented; this roadmap adds the consolidated progress ledger.**
+
+Exit criteria:
+- Original product promise and non-goals are explicit.
+- Every major capability has an implementation status and evidence.
+- Proposed architecture is distinguishable from working code.
+- A single vertical slice and its acceptance gates are identified.
+
+### Phase 1 — Secure control-plane foundation
+
+**Status: partial.**
+
+Remaining work:
+- Select and implement a real authentication/session provider and account recovery boundary.
+- Complete server-side organization membership and authorization policy evaluation.
+- Complete production database migrations and tenant-safe schema for the selected slice.
+- Build transaction boundaries that atomically persist aggregate state, audit events and outbox records.
+- Implement project and task application services/repositories with concurrency control.
+- Expose versioned HTTP routes with schemas, stable errors and authenticated request context.
+- Add authorization-denial, cross-tenant, concurrency and rollback tests.
+
+Exit gate:
+- A real signed-in owner can create/read/update a project and create/read/update a task through the API.
+- Tenant context is derived from verified server-side identity/membership, not trusted request input.
+- Unauthorized and cross-tenant access is denied.
+- Task/project changes, history and outbox records are durable and transactionally consistent.
+- The UI uses the API rather than browser local storage as its canonical store.
+
+### Phase 2 — Work lifecycle, evidence and review
+
+**Status: domain prototypes exist; application/persistence/UI integration is incomplete.**
+
+Remaining work:
+- Align the task contract across UI and backend: expected deliverable, acceptance criteria, evidence policy, owner, scope and dependencies.
+- Persist task transitions with expected-version checks and immutable history.
+- Implement artifact/evidence registration, storage references, hashes/provenance and access checks.
+- Verify evidence against every acceptance criterion before review.
+- Enforce independent reviewer eligibility and separation from the submitter.
+- Implement changes-requested/rework, reopen, cancellation and manual/non-agent work semantics.
+- Build review queue, reviewer checklist and manager closeout report.
+
+Exit gate:
+- A human can run a non-AI task from draft through assignment, evidence submission, independent review and completion.
+- A task cannot be marked verified/completed by a status dropdown or unsupported self-report.
+- Every completed task has a review outcome and retrievable evidence.
+
+### Phase 3 — AI workforce identity and manager-led orchestration
+
+**Status: role definitions and architecture research exist; runtime not implemented.**
+
+Remaining work:
+- Turn role charters into versioned, executable role specifications.
+- Define durable AI employee identity separately from temporary runtime worker identity.
+- Add skill/tool manifests, knowledge scopes, model/provider policy, budget and decision rights.
+- Implement manager intake, clarification, context gathering, plan generation and task decomposition.
+- Persist manager plans, dependencies, delegation records and approval requirements.
+- Implement bounded specialist assignment and manager quality review.
+- Maintain task/run/attempt state independently from agent graph/checkpoint state.
+
+Exit gate:
+- A CEO request can be converted into a manager-owned plan.
+- The manager proposes scoped specialist tasks with deliverables, acceptance criteria, dependencies, estimates, risks and permissions.
+- Founder approval is required at configured gates.
+- Every specialist output is traceable to a task, role version, execution run and evidence package.
+- No model can expand its own permissions or mark its own output independently approved.
+
+### Phase 4 — Safe execution runtime and Loop Engineering
+
+**Status: contracts, domain prototypes and source research exist; runtime/broker not implemented.**
+
+Remaining work:
+- Select the smallest suitable orchestration/runtime combination after a representative proof-of-concept.
+- Implement isolated worker execution, short-lived credentials and a capability/action broker.
+- Add step/time/token/tool/cost budgets, cancellation and timeouts.
+- Implement attempt leases, generation fencing, duplicate delivery protection and crash recovery.
+- Capture tool requests, receipts, state deltas, logs and artifacts.
+- Enforce idempotency and reconciliation for external side effects.
+- Add replay/restart, stale-worker, duplicate-event and permission-revocation tests.
+
+Exit gate:
+- A bounded task can be executed by an isolated worker and safely resumed after interruption.
+- Stale or revoked workers cannot perform actions.
+- Every external action is re-authorized at action time and has a durable receipt.
+- Loops stop on verified success, budget exhaustion, policy denial, repeated failure or escalation—not on model self-confidence.
+
+### Phase 5 — Hybrid Knowledge Factory and Memory Engineering
+
+**Status: architecture and research only; implementation not started.**
+
+Remaining work:
+- Implement source registry, connector installation/scopes and canonical source-object/version records.
+- Add ingestion runs, checkpoints, incremental sync, deletion/revocation handling and provenance.
+- Add permission-aware retrieval, source citations and freshness metadata.
+- Separate company, department, project, task and private working-memory scopes.
+- Implement live read-only adapters for volatile status from source-of-truth apps.
+- Add approved decision/outcome learning and memory correction/expiry rules.
+- Evaluate lexical/vector retrieval only as a derived index, not canonical truth.
+
+Exit gate:
+- A manager can retrieve relevant approved historical knowledge with citations and permissions.
+- Current operational status is fetched live from its authoritative source.
+- Revoked content is no longer retrievable within a documented SLA.
+- New products, projects, departments, courses or batches can be added through configuration/scopes rather than hardcoded prompts.
+
+### Phase 6 — Workflow adapters and company-wide capability coverage
+
+**Status: capability requirements documented; integrations/adapters not implemented.**
+
+Deliver adapters incrementally based on real usage:
+- Engineering: GitHub issues/branches/PRs, test receipts and release workflows.
+- Research: source gathering, citation verification and research reports.
+- Product/design: briefs, specifications, prototypes, assets and review.
+- Marketing/growth: positioning, campaigns, publishing approvals and analytics.
+- Content/media: copy, source assets, edit instructions, outputs and review.
+- Finance/operations: read-only reporting and controlled workflows first; spending or irreversible actions require explicit approval.
+
+Exit gate:
+- The same task, evidence, review and approval lifecycle works for at least one code workflow and one non-code workflow.
+- Connectors are scoped, revocable, observable and tested; the OS does not pretend external data is synchronized when it is not.
+
+### Phase 7 — CEO command centre, reporting and organizational learning
+
+**Status: local prototype exists; live data and automated reports are incomplete.**
+
+Remaining work:
+- Portfolio health, cross-project blockers, dependencies, deadlines and capacity.
+- Approval inbox with exact action/version/payload, policy basis, expiry and consequences.
+- Manager reports with outcomes, deliverables, evidence, costs, risks, blockers and CEO decisions.
+- Audit explorer, execution timeline and cost/usage controls.
+- Company-wide search and decision history.
+- Durable backups, restore drills, observability, incident controls and deployment operations.
+
+Exit gate:
+- CEO can understand what happened, what is verified, what is blocked, what it cost and what needs a decision without relying on agent claims.
+- Backup/restore, security review and operational runbooks are tested.
+
+### Phase 8 — Virtual office and advanced autonomy
+
+**Status: deferred by design.**
+
+Only after the core platform is trustworthy:
+- Visual organization/virtual office, presence and workspace navigation.
+- More advanced cross-manager coordination and recurring workflows.
+- Carefully expanded autonomy within measured budgets and permissions.
+- Additional integrations and optional productization only if the owner later wants it.
+
+## 6. What we should build next
+
+The next engineering milestone is **Phase 1: the persisted task application slice**, not more decorative dashboard UI and not a model/agent integration yet.
+
+Recommended sequence:
+1. Reconcile the existing task domain with the UI task contract and settle the minimal task schema.
+2. Define repository/unit-of-work ports and PostgreSQL task persistence.
+3. Implement task application use cases that authenticate context, authorize commands, perform version-checked transitions and persist audit/outbox records atomically.
+4. Add HTTP routes and integration tests for create, read, revise, assign, start, block, submit, review and completion.
+5. Connect the local workspace to the API only after the API security boundary is real.
+
+The existing pure Task and TaskExecutionRun state machines should be reused and strengthened; do not replace them with model-generated workflow state.
+
+## 7. Open product decisions to resolve before enabling autonomous execution
+
+These are genuine design questions already surfaced by the domain work:
+- Which principal types can be accountable owners: human only, AI manager, or team?
+- Which principal types may independently review which classes of work?
+- How are manual/non-agent tasks distinguished from AI-executed tasks?
+- Does rework remain in the same execution run or create a new run?
+- Which evidence policies apply to code, research, design, content, marketing and operations?
+- What exact scope and budget may managers delegate, and how is delegation depth bounded?
+- Which source systems are first for Knowledge Factory, and what permissions/freshness APIs do they expose?
+
+Do not silently choose these answers in code. Record a decision with evidence and owner approval when it materially changes behavior.
+
+## 8. Definition of "the Company OS is working"
+
+The product is not considered a functioning AI company operating system merely because it has role cards, a chat box or a dashboard.
+
+At minimum, it must demonstrate this complete, repeatable flow:
+
+1. CEO submits a real goal with constraints.
+2. The correct manager receives it with authorized company/project context.
+3. The manager produces a plan with outcomes, specialist roles, dependencies, risks, costs and approvals.
+4. CEO approves or revises the plan where required.
+5. Specialists receive explicit task contracts and bounded capabilities.
+6. Workers execute through isolated, auditable tools.
+7. The system captures actual deliverables and verifiable evidence.
+8. An independent reviewer evaluates the evidence against criteria.
+9. The manager submits a truthful completion report and unresolved decisions.
+10. CEO accepts, requests changes or authorizes consequential next actions.
+11. Approved decisions and durable knowledge are recorded with provenance.
+12. The workflow can survive interruption, retry safely and be audited later.
+
+This is the acceptance target for the full vision. The phases above are the delivery path toward it; no phase should be reported complete without its exit evidence.

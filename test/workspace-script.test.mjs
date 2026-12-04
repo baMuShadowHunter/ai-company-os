@@ -10,3 +10,13 @@ test("founder workspace inline JavaScript parses successfully", async () => {
   assert.ok(start >= 0 && end > start, "expected one inline workspace script");
   assert.doesNotThrow(() => new Script(html.slice(start + 8, end), { filename: "public/index.html" }));
 });
+
+test("task editor defines a verifiable task contract and marks legacy tasks", async () => {
+  const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  assert.match(html, /name="deliverable" required/);
+  assert.match(html, /name="acceptanceCriteria" required/);
+  assert.match(html, /name="evidenceRequired" required/);
+  assert.match(html, /function taskContractComplete\(t\)/);
+  assert.match(html, /acceptanceCriteria:criteria/);
+  assert.match(html, /Contract needed/);
+});

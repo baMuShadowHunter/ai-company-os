@@ -20,7 +20,9 @@ Open `http://127.0.0.1:4317`. Keep the terminal open while using the workspace. 
 
 - Founder overview with portfolio, open-task, review and workforce counts.
 - Project creation and portfolio view for existing products, new products, internal initiatives, marketing/growth, content/editing, research, operations and other work.
-- Task creation with project, department, assignee profile, priority, due date and description.
+- Task creation with project, department, assignee profile, priority, due date and description. New manually created or edited tasks require a concrete expected deliverable, at least one acceptance criterion (one per line) and a stated evidence requirement.
+- Task list shows whether a task has a complete task contract and displays its expected deliverable. Search also covers deliverables and acceptance criteria.
+- Tasks created earlier from approved planning briefs remain readable and are marked `Contract needed` until edited; this compatibility marker does not itself prevent status changes or prove review.
 - Task editing, status updates, due-date visibility and filters.
 - Project editing, including project status and ownership details.
 - Initial role profiles for the owner/CEO, CTO, CFO, COO, CMO, product, engineering, design, content/editing and research responsibilities.

@@ -36,6 +36,7 @@ export default function App() {
   const [view, setView] = useState<View>("overview");
   const [workspace, setWorkspace] = useState(() => readInitial());
   const [notice, setNotice] = useState("");
+  const [restorePreview, setRestorePreview] = useState<{ fileName: string; state: WorkspaceState } | null>(null);
   const [formKind, setFormKind] = useState<FormKind | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [projectSearch, setProjectSearch] = useState("");
@@ -202,15 +203,26 @@ export default function App() {
     if (!file) return;
     try {
       const next = validateBackup(JSON.parse(await file.text()) as unknown);
+      setRestorePreview({ fileName: file.name, state: next });
+      setNotice("Backup validated. Review its contents before restoring; your current workspace has not changed.");
+    } catch (error) { setNotice(error instanceof Error ? error.message : "The backup could not be read."); }
+    finally { input.value = ""; }
+  };
+  const confirmRestore = () => {
+    if (!restorePreview) return;
+    try {
       if (workspace.recovery && workspace.recovery.raw !== null) {
         download("company-os-raw-recovery-" + today + ".txt", workspace.recovery.raw, "text/plain");
       } else if (!workspace.recovery) {
         download("company-os-pre-restore-safety-" + today + ".json", backupEnvelope(state));
       }
-      window.localStorage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(next));
-      setWorkspace({ state: next, recovery: null }); setNotice("Backup restored. The previous data safety copy was downloaded.");
-    } catch (error) { setNotice(error instanceof Error ? error.message : "The backup could not be restored."); }
-    finally { input.value = ""; }
+      window.localStorage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(restorePreview.state));
+      setWorkspace({ state: restorePreview.state, recovery: null });
+      setRestorePreview(null);
+      setNotice("Backup restored. The previous data safety copy was downloaded.");
+    } catch (error) {
+      setNotice("Restore failed; the current workspace remains available. " + (error instanceof Error ? error.message : ""));
+    }
   };
   const resetRecovery = () => {
     if (!workspace.recovery || !window.confirm("Permanently clear this browser's saved Company OS value and start a new empty workspace? Export the original value first if it is available. This cannot be undone.")) return;
@@ -241,6 +253,20 @@ export default function App() {
             <button className="button primary" onClick={() => { setView("tasks"); openForm("task"); }}>＋ Capture work</button></div>
         </header>
         {notice && <div className="notice" role="status"><span>{notice}</span><button onClick={() => setNotice("")} aria-label="Dismiss notice">×</button></div>}
+        {restorePreview && <section className="panel restore-preview" role="region" aria-labelledby="restore-preview-title">
+          <div className="panel-heading"><div><span className="eyebrow">BACKUP RESTORE PREVIEW</span><h2 id="restore-preview-title">Review before replacing this workspace</h2>
+            <p>{restorePreview.fileName} · No saved data has been changed yet.</p></div></div>
+          <div className="signal-list">
+            <Signal label="Projects in backup" value={restorePreview.state.projects.length} />
+            <Signal label="Tasks in backup" value={restorePreview.state.tasks.length} />
+            <Signal label="Workforce profiles" value={restorePreview.state.people.length} />
+            <Signal label="CEO decisions" value={restorePreview.state.decisions.length} />
+            <Signal label="Planning briefs" value={restorePreview.state.plans.length} />
+          </div>
+          <p className="provenance">Restoring replaces the records in this browser with the backup contents. A safety copy of the current workspace will be downloaded first.</p>
+          <div className="inline-actions"><button className="button secondary" onClick={() => setRestorePreview(null)}>Cancel restore</button>
+            <button className="button primary" onClick={confirmRestore}>Confirm restore</button></div>
+        </section>}
         {workspace.recovery && <section className="recovery-panel" role="alert"><div><span className="eyebrow warning-text">ACTION REQUIRED</span><h2>Saved workspace data needs recovery</h2>
           <p>The original value has not been overwritten. Export it as raw text if available, or import a known-good Company OS backup. Normal editing is paused until recovery is complete.</p><small>{workspace.recovery.kind}: {workspace.recovery.message}</small></div>
           <div className="recovery-actions"><button className="button secondary" onClick={exportBackup}>Export original value</button><button className="button secondary" onClick={() => importRef.current?.click()}>Import valid backup</button><button className="button danger" onClick={resetRecovery}>Reset browser workspace</button></div>

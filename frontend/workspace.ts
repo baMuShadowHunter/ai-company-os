@@ -26,6 +26,24 @@ export interface WorkspaceState {
   decisions: Array<Record<string, unknown>>;
   plans: Array<Record<string, unknown>>;
 }
+
+export interface WorkspaceRecordCounts {
+  projects: number;
+  tasks: number;
+  people: number;
+  decisions: number;
+  plans: number;
+}
+export function summarizeWorkspace(state: WorkspaceState): WorkspaceRecordCounts {
+  return {
+    projects: state.projects.length,
+    tasks: state.tasks.length,
+    people: state.people.length,
+    decisions: state.decisions.length,
+    plans: state.plans.length,
+  };
+}
+
 export interface StorageRecovery {
   kind: "unavailable" | "malformed-json" | "invalid-shape" | "invalid-collection";
   raw: string | null;

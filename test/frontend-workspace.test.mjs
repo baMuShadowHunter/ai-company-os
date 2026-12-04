@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { readWorkspace, validateBackup, WORKSPACE_STORAGE_KEY } from "../frontend/workspace.ts";
+import { readWorkspace, summarizeWorkspace, validateBackup, WORKSPACE_STORAGE_KEY } from "../frontend/workspace.ts";
 
 function memoryStorage(initial = null) {
   let value = initial;
@@ -78,4 +78,18 @@ test("React workspace provides searchable portfolio views and a provenance-label
   assert.match(app, /const exportDailyBrief = \(\) =>/);
   assert.match(app, /not an AI-generated assessment or proof that work was performed/);
   assert.match(app, /company-os-daily-brief-/);
+});
+
+
+test("backup restore preview reports the exact record counts without changing the active workspace", () => {
+  const state = {
+    projects: [{ id: "p1", name: "Project", key: "project" }],
+    tasks: [{ id: "t1", title: "Task", projectId: "p1" }, { id: "t2", title: "Task 2", projectId: "p1" }],
+    people: [{ id: "ceo", name: "Founder" }],
+    decisions: [{ id: "d1", title: "Decision" }],
+    plans: [],
+  };
+  assert.deepEqual(summarizeWorkspace(state), {
+    projects: 1, tasks: 2, people: 1, decisions: 1, plans: 0,
+  });
 });

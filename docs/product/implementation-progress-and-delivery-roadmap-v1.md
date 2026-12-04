@@ -15,14 +15,14 @@
 - A React + TypeScript + Vite workspace is introduced at `/app/`; the legacy UI remains at `/`.
 - The React slice covers Overview, Today, Projects, Tasks, AI Workforce, CEO Decisions and Plans & Reviews, including searchable/filterable project/task lists, daily brief export, project/task editing, guarded task status changes, role charter editing, decision outcomes and manager planning briefs.
 - Project and task creation/editing use the existing `company-os.local.v1` browser key. Task capture requires a deliverable, acceptance criteria and evidence requirement; planning approval creates unassigned task drafts that still need a complete task contract.
-- Import/export retains `company-os-backup-v1`; malformed local data is surfaced for recovery rather than silently overwritten.
+- Import/export retains `company-os-backup-v1`; restore validates the selected backup and previews record counts before an explicit replacement confirmation. A safety backup is downloaded before writing the restore.
 - The React UI is local-only. It does not yet use authenticated project/task APIs, Supabase cloud sync, Gemini or AI employee execution.
 - Production frontend build is now a CI requirement. See `docs/product/frontend-migration-progress.md` and ADR 0014.
 
 ## Current technology baseline
 
-- **Frontend now:** one `public/index.html` file (HTML/CSS/vanilla JS), localStorage persistence; 82 KB / 367 lines at the inspected revision. This is a prototype, not the intended long-term component architecture.
-- **Frontend direction:** React + TypeScript + Vite accepted in ADR 0013. The first parallel migration slice now exists at `/app/`; the legacy UI remains at `/` while feature parity and backup compatibility are completed.
+- **Frontend now:** React 19 + TypeScript + Vite at `/app/`, with the legacy HTML/CSS/vanilla-JS workspace retained at `/`. The React pilot has the seven Founder views, localStorage persistence, CRUD flows, filters, task-contract gates, planning/decision workflows, daily brief export and backup import/export. Browser-level interaction QA remains outstanding.
+- **Frontend direction:** React + TypeScript + Vite is implemented for the first Founder workspace slice under ADR 0013/0014. The legacy UI remains at `/` during migration; React is the active pilot, not yet a fully browser-QA-verified replacement.
 - **Backend:** Node.js 26+, strict TypeScript 5.9, Fastify 5.
 - **Database/auth:** Supabase PostgreSQL 17 and Supabase Auth; schema and server-side adapters exist, but the app still requires local runtime configuration and end-to-end verification.
 - **AI:** Gemini Developer API role-design adapter exists. A consumer Gemini subscription does not itself configure a server API key or prove live API access.

@@ -28,7 +28,7 @@ More details: [Local founder workspace guide](docs/guides/local-founder-workspac
 
 | Layer | Current implementation | Maturity |
 |---|---|---|
-| Browser UI | HTML, CSS and vanilla JavaScript in `public/index.html` | Local prototype; migration to React + TypeScript + Vite is accepted in [ADR 0013](docs/architecture/decisions/0013-typescript-react-frontend-with-vite.md) but not implemented yet |
+| Browser UI | React 19 + TypeScript + Vite at `/app/`; legacy HTML/CSS/vanilla JS remains at `/` during migration | First React founder-workspace slice is implemented and local-only; see [ADR 0014](docs/architecture/decisions/0014-react-frontend-pilot.md) |
 | Runtime | Node.js 26.14+ | Implemented |
 | Backend language | TypeScript 5.9, strict mode | Implemented |
 | HTTP API | Fastify 5 | Implemented |
@@ -38,7 +38,7 @@ More details: [Local founder workspace guide](docs/guides/local-founder-workspac
 | AI provider | Gemini Developer API | Workforce role-design adapter; API key/model configuration and a live request are not yet verified |
 | Tests | Node.js test runner, JavaScript `.mjs` tests, PostgreSQL integration proofs | Implemented; CI is the authoritative check |
 
-**Why GitHub shows JavaScript:** the frontend is currently one HTML file with embedded JavaScript, and automated tests use `.mjs`. The backend and application/domain layers are TypeScript `.ts`. The frontend migration decision is recorded; it has not been silently treated as completed.
+**Why GitHub may show JavaScript:** automated tests use `.mjs`, and the legacy workspace at `/` remains HTML/CSS/vanilla JavaScript while the React + TypeScript app at `/app/` is the active frontend pilot. Backend and application/domain layers are TypeScript `.ts`. The React migration is underway, not complete across every surface.
 
 ## Product direction
 

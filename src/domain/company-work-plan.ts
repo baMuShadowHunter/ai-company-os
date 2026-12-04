@@ -227,7 +227,7 @@ export function validateCompanyWorkPlan(
       }
 
       const specialist = profiles.get(raw.assignedSpecialistProfileId);
-      if (!profileIsAvailable(specialist, ["specialist"])) {
+      if (!specialist || specialist.status !== "active" || specialist.level !== "specialist") {
         addIssue("specialist_not_available", path + ".assignedSpecialistProfileId", "The assigned employee must be an active specialist.");
       } else if (!specialist.capabilities.includes(raw.requiredCapability)) {
         addIssue("specialist_capability_missing", path + ".requiredCapability", "The assigned specialist does not declare the required capability.");

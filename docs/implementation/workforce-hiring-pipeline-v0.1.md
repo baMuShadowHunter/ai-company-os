@@ -22,7 +22,7 @@ A requisition may be rejected or cancelled with a recorded reason. Each transiti
 
 ## Approval and activation boundaries
 
-- A new AI employee requisition requires a separate human approval permission.
+- A new AI employee requisition requires a separate human approval permission. Persisted RBAC grants this only to the Founder & CEO role; HR and department-manager roles cannot approve or reject hiring.
 - An AI manager cannot approve its own hiring request.
 - A candidate must be an AI workforce profile in the same organization and department, cover the requested capabilities, and have a canonical agent principal.
 - A candidate profile must be planned before it can be marked ready to activate.
@@ -34,6 +34,7 @@ A requisition may be rejected or cancelled with a recorded reason. Each transiti
 
 - Domain lifecycle and validation.
 - Manager-only gap assessment application service.
+- Persisted organization role/permission foundation and a PostgreSQL hiring authorization adapter; the adapter is not yet wired to the HTTP routes.
 - Existing capability matching, with explicit capacity-review caveat.
 - Model-generated charter validation.
 - Idempotent requisition lookup.

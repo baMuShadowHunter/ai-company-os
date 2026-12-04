@@ -42,6 +42,7 @@ export function createOrganizationContextGuard(
 
   return async (request, reply): Promise<void> => {
     request.organizationContext = null;
+    reply.header("cache-control", "no-store");
 
     const requestedOrganizationId = request.headers["x-organization-id"];
     if (

@@ -6,7 +6,7 @@
 - Product mode: owner-operated personal Company OS
 - Status: living delivery baseline; update this document when implementation evidence changes
 
-> **Verified update — 2026-12-04, later commits supersede earlier snapshot rows below where noted:** The current backend includes authenticated project and task create/read/transition routes plus tenant-scoped project/task collection listing endpoints. The API collection routes enforce bounded pagination and permission checks. The earlier snapshot's statements that there are no authenticated project/task HTTP routes are stale. The browser workspace remains a separate localStorage-only prototype and is not yet connected to these APIs. The current stack and frontend decision are recorded in the README and ADR 0013.
+ > **Verified update — 2026-12-04:** The current React Founder workspace is browser-local by default and has automated Chromium/WCAG coverage. An optional Supabase sign-in panel, public client-config endpoint and server-verified organization identity flow are implemented. Browser tests mock Supabase/Auth responses; live sign-in and database API access remain pending local `DATABASE_URL` configuration. Project/task cloud CRUD and sync are not yet wired into React. See ADR 0013–0016.
 
 > **Workspace data-safety update — 2026-12-04:** The local browser workspace now reads persisted data through a separately tested storage adapter. Malformed JSON, invalid collection shapes and browser storage read failures enter a recovery state instead of silently loading empty collections. Normal writes and normal backup export are blocked while recovery is active; the original raw value can be exported where readable, a known-good JSON backup can be imported, or the owner can explicitly reset that browser workspace. Automated tests cover new, valid, malformed, invalid-shape and storage-unavailable cases. The UI remains localStorage-only; this change does not add cloud sync or agent execution.
 
@@ -24,9 +24,9 @@
 - **Frontend now:** React 19 + TypeScript + Vite at `/app/`, with the legacy HTML/CSS/vanilla-JS workspace retained at `/`. The React pilot has the seven Founder views, localStorage persistence, CRUD flows, filters, task-contract gates, planning/decision workflows, daily brief export and backup import/export. Seven Chromium browser tests now cover navigation, project/task persistence, backup restore safety, mobile layout, workforce charter creation, CEO decision approval and manager-plan approval boundaries. Automated axe checks pass on all seven primary views in CI run #266.
 - **Frontend direction:** React + TypeScript + Vite is implemented for the first Founder workspace slice under ADR 0013/0014. The legacy UI remains at `/` during migration; React is the active pilot, with browser verification documented in [ADR 0015](../architecture/decisions/0015-browser-interaction-and-accessibility-verification.md).
 - **Backend:** Node.js 26+, strict TypeScript 5.9, Fastify 5.
-- **Database/auth:** Supabase PostgreSQL 17 and Supabase Auth; schema and server-side adapters exist, but the app still requires local runtime configuration and end-to-end verification.
+- **Database/auth:** Supabase PostgreSQL 17 and Supabase Auth. The React app now has optional Supabase password sign-in, session restoration, bearer-token API calls, active organization discovery and verified organization context. CI tests mock the Supabase network and PostgreSQL adapter; live account/database verification still requires the local restricted `DATABASE_URL`.
 - **AI:** Gemini Developer API role-design adapter exists. A consumer Gemini subscription does not itself configure a server API key or prove live API access.
-- **Current cloud API slice:** authenticated project/task create, get, transition and collection listing endpoints exist in the backend composition. Listing supports bounded limit/offset pagination and task project filtering. The browser UI has no sign-in/session integration or cloud synchronization yet.
+- **Current cloud API slice:** authenticated project/task create, get, transition and collection listing endpoints exist in the backend composition. Listing supports bounded limit/offset pagination and task project filtering. The React UI can sign in and verify identity/membership, but it does not yet call project/task cloud APIs or synchronize local data.
 - **Task listing SQL:** GitHub Actions exposed a remaining bind-parameter defect in the task collection query: the generated `LIMIT`/`OFFSET` positions were numeric literals rather than `$n` placeholders. The query now emits parameter placeholders based on whether the optional project filter is present. PostgreSQL integration tests exercise both filtered and unfiltered listing; the correction is verified by successful PostgreSQL integration tests in GitHub Actions run #47336539069.
 
 ## 1. Executive status
@@ -519,3 +519,14 @@ This is the acceptance target for the full vision. The phases above are the deli
 - Added tenant-scoped reads and project-scoped proposal listing, plus append-only actor-attributed history.
 - PostgreSQL integration coverage includes tenant isolation, project/manager validation, risk-gate integrity and duplicate identity.
 - This does not yet implement CEO approve/reject transitions, task conversion, authenticated HTTP routes, production authorization or model provider integration.
+
+
+## Supabase Auth integration status — 2026-12-04
+
+- Added optional React sign-in/sign-out using `@supabase/supabase-js`; the SDK persists and refreshes the browser session.
+- Added `GET /api/v1/client-config`, exposing only the Supabase URL and publishable key. Supabase Auth can be configured independently from the database connection.
+- Added authenticated `GET /api/v1/identity/organizations` using a verified bearer token and the restricted `company_identity_reader` role; organization selection remains untrusted until `GET /api/v1/identity/context` verifies current membership.
+- Added cache-control `no-store` to authenticated API responses. Sign-in/sign-out errors fail visibly without claiming success.
+- CI run #268 passed TypeScript, build, API/domain tests, browser sign-in flow with mocked Supabase responses, and PostgreSQL proofs.
+- Live sign-in against the AICompany project and live database identity lookup have not yet been verified. `DATABASE_URL` remains a local secret the owner must configure using the restricted `company_os_backend` login.
+- No browser-local records are uploaded, merged, or overwritten. Project/task cloud CRUD, sync/conflict handling, Gemini runtime calls and AI employee execution remain future milestones.

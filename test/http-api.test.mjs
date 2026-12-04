@@ -51,6 +51,7 @@ test("identity context route verifies a bearer token and authoritative membershi
  try{
   const response=await app.inject({method:"GET",url:"/api/v1/identity/context",headers:{"authorization":"Bearer valid-token","x-organization-id":"20000000-0000-4000-8000-000000000002"}});
   assert.equal(response.statusCode,200);
+  assert.equal(response.headers["cache-control"],"no-store");
   assert.deepEqual(response.json(),{principalId:"10000000-0000-4000-8000-000000000001",principalKind:"human",organizationId:"20000000-0000-4000-8000-000000000002"});
  }finally{await app.close();}
 });
@@ -113,7 +114,7 @@ test("identity organizations lists memberships for the verified principal",async
   authentication:{async verifyCredential(c){assert.equal(c.value,"valid-token");return{principalId:"10000000-0000-4000-8000-000000000001",kind:"human",status:"active"};}},
   memberships:{async findForPrincipalInOrganization(){return[];},async listForPrincipal(id){assert.equal(id,"10000000-0000-4000-8000-000000000001");return[{organizationId:"20000000-0000-4000-8000-000000000002",slug:"personal-company",displayName:"Personal Company",status:"active"}];}},
  }});
- try{const r=await app.inject({method:"GET",url:"/api/v1/identity/organizations",headers:{authorization:"Bearer valid-token"}});assert.equal(r.statusCode,200);assert.deepEqual(r.json(),{organizations:[{organizationId:"20000000-0000-4000-8000-000000000002",slug:"personal-company",displayName:"Personal Company",status:"active"}]});}finally{await app.close();}
+ try{const r=await app.inject({method:"GET",url:"/api/v1/identity/organizations",headers:{authorization:"Bearer valid-token"}});assert.equal(r.statusCode,200);assert.equal(r.headers["cache-control"],"no-store");assert.deepEqual(r.json(),{organizations:[{organizationId:"20000000-0000-4000-8000-000000000002",slug:"personal-company",displayName:"Personal Company",status:"active"}]});}finally{await app.close();}
 });
 test("identity organizations rejects missing credentials and reports identity-store outages",async()=>{
  const app=buildApiApp({async checkReadiness(){return true;},organizationContext:{

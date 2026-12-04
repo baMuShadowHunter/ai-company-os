@@ -26,8 +26,22 @@ export function CloudAccountPanel({onClose}:{onClose:()=>void}){
    .catch(error=>{if(active){setVerifiedContext(null);setMessage(error instanceof Error?error.message:"Organization membership could not be verified.");setMessageKind("error");}});
   return()=>{active=false;};
  },[session,selectedOrganizationId]);
- const signIn=async(event:FormEvent<HTMLFormElement>)=>{event.preventDefault();if(!client)return;setBusy(true);setMessage("");setMessageKind("info");const{error}=await client.auth.signInWithPassword({email:email.trim(),password});setBusy(false);if(error){setMessage("Sign-in failed. Check your email and password, then try again.");setMessageKind("error");return;}setPassword("");};
- const signOut=async()=>{if(!client)return;setBusy(true);const{error}=await client.auth.signOut();setBusy(false);if(error){setMessage("Sign-out could not be completed. Your current session may still be active.");setMessageKind("error");return;}setMessage("You are signed out. Your browser-local workspace data was not changed.");setMessageKind("success");};
+ const signIn=async(event:FormEvent<HTMLFormElement>)=>{
+  event.preventDefault();if(!client)return;setBusy(true);setMessage("");setMessageKind("info");
+  try{const{error}=await client.auth.signInWithPassword({email:email.trim(),password});
+   if(error){setMessage("Sign-in failed. Check your email and password, then try again.");setMessageKind("error");return;}
+   setPassword("");
+  }catch{setMessage("The Supabase sign-in service could not be reached. Try again.");setMessageKind("error");}
+  finally{setBusy(false);}
+ };
+ const signOut=async()=>{
+  if(!client)return;setBusy(true);
+  try{const{error}=await client.auth.signOut();
+   if(error){setMessage("Sign-out could not be completed. Your current session may still be active.");setMessageKind("error");return;}
+   setMessage("You are signed out. Your browser-local workspace data was not changed.");setMessageKind("success");
+  }catch{setMessage("The Supabase sign-out service could not be reached. Your session may still be active.");setMessageKind("error");}
+  finally{setBusy(false);}
+ };
  return <section className="panel auth-panel" aria-labelledby="cloud-account-title">
   <div className="panel-heading"><div><span className="eyebrow">ACCOUNT CONNECTION</span><h2 id="cloud-account-title">Cloud account</h2><p>Sign-in verifies your identity; it does not synchronize your workspace.</p></div><button className="button secondary compact" type="button" onClick={onClose} aria-label="Close cloud account panel">Close</button></div>
   <p className="auth-boundary">Your projects, tasks, decisions and backups remain in this browser. Nothing is uploaded, merged or replaced by signing in.</p>

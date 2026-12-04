@@ -105,6 +105,7 @@ export function buildApiApp(dependencies: ApiDependencies): FastifyInstance {
   if (dependencies.organizationContext) {
     const identityGuard = createOrganizationContextGuard(app, dependencies.organizationContext);
     app.get("/api/v1/identity/organizations", async (request, reply) => {
+      reply.header("cache-control", "no-store");
       const credential=readBearerCredential(request.headers.authorization);
       try{
         const verified=await resolveCredentialPrincipal(credential,dependencies.organizationContext!.authentication);

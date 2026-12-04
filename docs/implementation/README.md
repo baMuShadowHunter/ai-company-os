@@ -36,3 +36,4 @@ These records distinguish implemented prototypes from production-approved capabi
 
 - [Durable manager work-plan proposals v0.1](durable-manager-work-plan-proposals-v0.1.md) — tenant-scoped proposal persistence, active manager validation and CEO-review history.
 - [Supabase private Storage foundation v0.1](supabase-private-storage-foundation-v0.1.md) — private artifact bucket with fail-closed access pending authenticated resource authorization.
+- [Supabase Storage adapter v0.1](supabase-storage-adapter-v0.1.md) — server-only private object adapter with no-overwrite uploads and short-lived signed downloads.

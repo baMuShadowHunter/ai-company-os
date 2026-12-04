@@ -44,3 +44,5 @@ These records distinguish implemented prototypes from production-approved capabi
 - [AI workforce hiring pipeline v0.1](workforce-hiring-pipeline-v0.1.md) — gap assessment, existing-capability check, role charter validation, CEO approval and candidate activation lifecycle.
 
 - [Local Supabase runtime setup v0.1](../guides/local-supabase-runtime-setup-v0.1.md) — restricted backend login, optional environment configuration and authenticated identity-context endpoint.
+
+- [Organization RBAC foundation v0.1](organization-rbac-foundation-v0.1.md) — permission catalog, role templates, Founder CEO assignment and deny-by-default authorization foundation.

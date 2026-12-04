@@ -39,6 +39,7 @@ export interface TaskReview {
 export interface Task {
   readonly id: string;
   readonly organizationId: string;
+  readonly projectId: string;
   readonly title: string;
   readonly description: string;
   readonly createdByPrincipalId: string;
@@ -63,6 +64,7 @@ export interface Task {
 export interface NewDraftTask {
   readonly id: string;
   readonly organizationId: string;
+  readonly projectId: string;
   readonly title: string;
   readonly description: string;
   readonly createdByPrincipalId: string;
@@ -165,14 +167,16 @@ export function createDraftTask(input: NewDraftTask): Task {
   if (
     !nonBlank(input.id) ||
     !nonBlank(input.organizationId) ||
+    !nonBlank(input.projectId) ||
     !nonBlank(input.createdByPrincipalId) ||
     !validTimestamp(input.createdAt)
   ) {
-    throw new TypeError("Task ID, organization, creator and valid creation timestamp are required.");
+    throw new TypeError("Task ID, organization, project, creator and valid creation timestamp are required.");
   }
   return {
     id: input.id,
     organizationId: input.organizationId,
+    projectId: input.projectId,
     title: input.title,
     description: input.description,
     createdByPrincipalId: input.createdByPrincipalId,

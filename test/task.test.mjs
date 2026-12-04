@@ -11,6 +11,7 @@ function draft(overrides = {}) {
   return createDraftTask({
     id: "task-1",
     organizationId: "org-1",
+    projectId: "project-1",
     title: "Implement a bounded task lifecycle",
     description: "First executable domain-core increment.",
     createdByPrincipalId: "human-1",
@@ -57,12 +58,21 @@ function reviewTask() {
   }, "agent-1");
 }
 
-test("draft task starts with version zero and no execution state", () => {
+test("draft task starts with version zero and remains bound to its project", () => {
   const task = draft();
+  assert.equal(task.projectId, "project-1");
   assert.equal(task.state, "draft");
   assert.equal(task.version, 0);
   assert.equal(task.workCycle, 1);
   assert.equal(task.activeExecutionRunId, null);
+});
+
+
+test("draft creation requires an owning project", () => {
+  assert.throws(
+    () => draft({ projectId: "" }),
+    /project/,
+  );
 });
 
 test("draft details can be revised before scheduling", () => {

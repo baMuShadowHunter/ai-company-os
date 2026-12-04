@@ -37,7 +37,7 @@ Implemented commands:
 - cancel
 
 Implemented invariants:
-- Task ID, organization and creator are required at draft creation.
+- Task ID, organization, owning project and creator are required at draft creation. The project is an explicit aggregate relationship; resource scope remains a separate execution/resource boundary.
 - Draft scheduling requires title, description, accountable owner, concrete resource scope and uniquely identified acceptance criteria.
 - State transitions require an expected aggregate version; stale versions are rejected.
 - Each accepted transition increments the version once and emits an attributable domain-event value.
@@ -55,7 +55,11 @@ Implemented invariants:
 - Unknown command types, malformed context and malformed command payloads are rejected rather than silently advancing the version.
 - Source task objects are not mutated by the pure transition function.
 
-## 2. What this code deliberately does not do
+## 2. Project relationship alignment
+
+The task aggregate now carries a required `projectId`, matching the product's project-to-task ownership model and the logical database blueprint. `scope` remains distinct: it describes the concrete resource boundary for execution/authorization and must not be overloaded as the parent-project foreign key. Project existence and same-organization ownership still require application/repository enforcement.
+
+## 3. What this code deliberately does not do
 
 This is a domain function, not a complete application or security boundary.
 
@@ -74,13 +78,13 @@ It does not:
 
 The application layer must authenticate and authorize before invoking the domain function. Database persistence must later perform the version comparison and state write atomically. A caller must never be able to invoke this function directly with fabricated policy facts and thereby bypass authorization.
 
-## 3. Test coverage authored
+## 4. Test coverage authored
 
 The test file covers draft validation and revision, accountable owner, valid and invalid transitions, optimistic-version conflict behavior at the pure-function boundary, assignment, execution admission, blocking/resume, evidence mapping, duplicate evidence, reviewer independence, changes requested, successful review, failed-task reopen, cancellation and non-mutation.
 
 GitHub Actions run #15 completed successfully for source/test commit `8a91ef1e36450943e8f8cc571a4d33ed63c8966e`: Node.js 26.14.0 setup passed, TypeScript 7.0.2 strict type-check passed, and all 27 Node test cases passed. The suite includes runtime malformed-command and unknown-review-outcome rejection. Later documentation-only commits do not change the source, tests, package scripts, TypeScript configuration or workflow.
 
-## 4. Runtime/test setup
+## 5. Runtime/test setup
 
 - `.nvmrc` pins Node.js 26.14.0.
 - `package.json` provides `npm test`, `npm run typecheck` and `npm run check`.
@@ -90,7 +94,7 @@ GitHub Actions run #15 completed successfully for source/test commit `8a91ef1e36
 
 No database, API framework, ORM, workflow engine, coding agent runtime or deployment stack is included.
 
-## 5. Known semantic decisions still open
+## 6. Known semantic decisions still open
 
 1. Does a task's accountable owner have to be a human, or may an AI manager/team own accountability?
 2. Can a Failed task be cancelled, or is reopen the only permitted transition out of Failed?
@@ -102,7 +106,7 @@ No database, API framework, ORM, workflow engine, coding agent runtime or deploy
 
 The current code makes the narrow choices visible; it does not silently claim these questions are settled for the whole product.
 
-## 6. Next implementation gate
+## 7. Next implementation gate
 
 Before adding persistence:
 1. Run type-check and tests on Node 26.14.0 for the exact source commit.

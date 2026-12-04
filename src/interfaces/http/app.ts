@@ -50,7 +50,7 @@ export function buildApiApp(dependencies: ApiDependencies): FastifyInstance {
   if (!dependencies || typeof dependencies.checkReadiness !== "function") throw new TypeError("A readiness dependency is required.");
   const app = Fastify({ logger: false, requestIdHeader: false, genReqId: () => randomUUID() });
   app.setErrorHandler((error, request, reply) => {
-    const validationFailed = typeof error === "object" && error !== null && "validation" in error && Array.isArray((error as { readonly validation?: unknown }).validation);
+    const validationFailed = typeof error === "object" && error !== null && ("code" in error && (error as { readonly code?: unknown }).code === "FST_ERR_VALIDATION" || "validation" in error && Array.isArray((error as { readonly validation?: unknown }).validation));
     const statusCode = validationFailed ? 400 : 500;
     return reply.code(statusCode).send({ error: { code: validationFailed ? "VALIDATION_ERROR" : "INTERNAL_ERROR", message: validationFailed ? "Request validation failed." : "An unexpected error occurred.", requestId: request.id } });
   });

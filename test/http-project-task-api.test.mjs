@@ -42,7 +42,7 @@ test("project creation requires verified identity and derives tenant from contex
   });
   try {
     const unauthenticated = await app.inject({
-      method: "POST", url: "/api/v1/projects",
+      method: "POST", url: "/api/v1/projects", headers: { "x-organization-id": organizationId },
       payload: { key: "ai-company-os", name: "AI Company OS", ownerPrincipalId: principalId },
     });
     assert.equal(unauthenticated.statusCode, 401);

@@ -173,3 +173,15 @@ test("local task status controls cannot claim review or completion without evide
   assert.match(html, /Evidence verification and independent review must be implemented first/);
   assert.match(html, /if\(el\.value==="in_progress"&&!taskContractComplete\(t\)\)/);
 });
+
+
+test("workforce profiles define explicit levels and machine-readable capabilities", async () => {
+  const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  assert.match(html, /name="roleLevel"/);
+  assert.match(html, /name="capabilities"/);
+  assert.match(html, /function profileRoleLevel\(p\)/);
+  assert.match(html, /function profileCapabilities\(p\)/);
+  assert.match(html, /profileCapabilities\(p\)\.length>0/);
+  assert.match(html, /Capabilities must use lowercase letters, numbers and hyphens/);
+  assert.match(html, /Declared machine-readable capabilities/);
+});

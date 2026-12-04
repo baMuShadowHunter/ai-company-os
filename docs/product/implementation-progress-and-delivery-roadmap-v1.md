@@ -434,3 +434,12 @@ This is the acceptance target for the full vision. The phases above are the deli
 - Invalid model output is rejected by the company-plan validator; provider errors or invalid plans do not save a draft.
 - Valid proposals are saved through a repository port in `awaiting_ceo_review`; no task is auto-created, no tool permission is granted and no worker is started.
 - Unit tests use in-memory ports. Production authorization, identity provider, workforce directory, plan persistence, model adapter and HTTP route remain unimplemented.
+
+
+### Workforce role routing metadata — 2026-12-04
+
+- Extended local workforce profiles with explicit executive/manager/specialist levels and machine-readable capability IDs.
+- Capability IDs are entered by the founder; they are not inferred from job titles or free-text expertise.
+- Role-charter readiness now also requires at least one declared capability.
+- Existing local profiles remain readable and derive a compatible level from their previous manager flag/name until edited.
+- Capability declarations are routing metadata only. They do not activate agents, authenticate principals, grant tools or establish authorization.

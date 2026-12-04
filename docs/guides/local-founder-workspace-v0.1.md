@@ -30,7 +30,7 @@ Open `http://127.0.0.1:4317`. Keep the terminal open while using the workspace. 
 - Project editing, including project status and ownership details.
 - Initial role profiles for the owner/CEO, CTO, CFO, COO, CMO, product, engineering, design, content/editing and research responsibilities.
 - Add custom workforce role profiles.
-- Edit role profiles, define manager/executive versus specialist level, and assign an optional `reports to` relationship. Reporting-line changes are checked to prevent cycles.
+- Edit role profiles, define manager/executive versus specialist level, and assign an optional `reports to` relationship. Reporting-line changes are checked to prevent cycles.\n- Define an explicit executive, manager or specialist level and machine-readable capability IDs (one lowercase hyphenated ID per line). Existing legacy profiles retain a derived level until edited; capabilities are not inferred. Capability tags are routing metadata, not tool permissions. A role charter is complete only when its narrative fields and at least one capability are defined.
 - Define a professional role charter with mission, expertise, competency limits, expected deliverables, quality standards, decision rights and success measures. The workspace marks a charter incomplete until these fields are populated.
 - Open each workforce profile's role-charter details to inspect its professional scope.
 - View department coverage derived from configured workforce profiles; departments are not yet independent records.

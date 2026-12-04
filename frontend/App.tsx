@@ -364,7 +364,7 @@ function PersonRow({ person, onEdit }: { person: PersonRecord; onEdit: () => voi
   const initials = person.name.split(/\s+/).map((part) => part[0]).slice(0, 2).join("").toUpperCase();
   return <div className="record-row person-row"><div className="avatar">{initials}</div><div className="record-main"><strong>{person.name}</strong><p>{text(person.title)} · {text(person.department, "Unassigned")} · {text(person.responsibility, "Role charter not yet completed.")}</p>
     <div className="tag-list"><span className="tag">{level}</span><span className="tag">{text(person.kind, "AI role")}</span>{(person.capabilities ?? []).slice(0, 4).map((capability) => <span className="tag" key={capability}>{capability}</span>)}</div>
-  </div><span className="status">{statusName(person.status)}</span><button className="button secondary compact" onClick={onEdit} aria-label={"Edit role charter for " + person.name}>Edit charter</button></div>;
+  </div><span className="status">{statusName(person.status)}</span><button className="button secondary compact" onClick={onEdit} aria-label={"Edit charter for " + person.name}>Edit charter</button></div>;
 }
 function DecisionRow({ item, onChange }: { item: DecisionRecord; onChange: (status: "approved" | "rejected" | "deferred") => void }) {
   return <div className="record-row"><div className="record-main"><strong>{item.title}</strong><p>{text(item.context, "No context supplied.")}</p><p><b>Recommendation:</b> {text(item.recommendation)}</p>{item.outcome && <p><b>Outcome:</b> {item.outcome}</p>}</div>
@@ -373,7 +373,7 @@ function DecisionRow({ item, onChange }: { item: DecisionRecord; onChange: (stat
 }
 function PlanRow({ plan, managerName, projectName, onApprove }: { plan: PlanRecord; managerName: string; projectName: string; onApprove: () => void }) {
   return <div className="record-row"><div className="record-main"><strong>{plan.title}</strong><p>{text(plan.objective, "No objective supplied.")}</p><p>{projectName} · Accountable manager: {managerName} · {plan.proposedTasks?.length ?? 0} proposed tasks</p></div>
-    <span className="status">{statusName(plan.status)}</span>{plan.status === "draft" && <button className="button secondary compact" onClick={onApprove} aria-label={"Approve plan " + plan.title + " and create task drafts"}>Approve & create drafts</button>}
+    <span className="status">{statusName(plan.status)}</span>{plan.status === "draft" && <button className="button secondary compact" onClick={onApprove} aria-label={"Approve & create drafts for plan " + plan.title}>Approve & create drafts</button>}
   </div>;
 }
 

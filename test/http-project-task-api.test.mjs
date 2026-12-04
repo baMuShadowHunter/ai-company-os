@@ -62,19 +62,25 @@ test("project creation requires verified identity and derives tenant from contex
   }
 });
 
-test("project API rejects caller-supplied organization identity", async () => {
+test("project API ignores caller-supplied organization identity and uses verified tenant context", async () => {
+  const calls = [];
   const app = buildApiApp({
     async checkReadiness() { return true; },
     organizationContext: identity(),
-    projects: { async create() { throw new Error("must not reach service"); }, async get() { throw new Error("unused"); } },
+    projects: {
+      async create(ctx, command) { calls.push({ ctx, command }); return { ok: true, project: { id: projectId, ...command, organizationId: ctx.organizationId } }; },
+      async get() { throw new Error("unused"); },
+    },
   });
   try {
     const response = await app.inject({
       method: "POST", url: "/api/v1/projects", headers: authHeaders,
       payload: { key: "bad-tenant", name: "Bad tenant", ownerPrincipalId: principalId, organizationId: "20000000-0000-4000-8000-000000000002" },
     });
-    assert.equal(response.statusCode, 400);
-    assert.equal(response.json().error.code, "VALIDATION_ERROR");
+    assert.equal(response.statusCode, 201);
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].ctx.organizationId, organizationId);
+    assert.equal(Object.hasOwn(calls[0].command, "organizationId"), false);
   } finally {
     await app.close();
   }

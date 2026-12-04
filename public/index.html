@@ -90,7 +90,7 @@ var state=load();
 function save(){localStorage.setItem(KEY,JSON.stringify(state));render();}
 function id(){return (crypto&&crypto.randomUUID)?crypto.randomUUID():"id-"+Date.now()+"-"+Math.random().toString(16).slice(2);}
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
-function sortTasks(items){var rank={Critical:0,High:1,Medium:2,Low:3};return items.slice().sort(function(a,b){var priority=(rank[a.priority]??4)-(rank[b.priority]??4);if(priority!==0)return priority;if(a.dueDate&&b.dueDate)return a.dueDate.localeCompare(b.dueDate);if(a.dueDate)return -1;if(b.dueDate)return 1;return String(a.createdAt||"").localeCompare(String(b.createdAt||"");});}
+function sortTasks(items){var rank={Critical:0,High:1,Medium:2,Low:3};return items.slice().sort(function(a,b){var priority=(rank[a.priority]??4)-(rank[b.priority]??4);if(priority!==0)return priority;if(a.dueDate&&b.dueDate)return a.dueDate.localeCompare(b.dueDate);if(a.dueDate)return -1;if(b.dueDate)return 1;return String(a.createdAt||"").localeCompare(String(b.createdAt||""));});}
 function projectName(pid){var p=state.projects.find(function(x){return x.id===pid;});return p?p.name:"No project";}
 function statusLabel(s){return ({active:"Active",planning:"Planning",paused:"Paused",completed:"Completed",todo:"To do",in_progress:"In progress",review:"In review",done:"Done",blocked:"Blocked"})[s]||s;}
 function badgeClass(s){return s==="active"||s==="done"||s==="completed"?"green":s==="review"||s==="planning"||s==="in_progress"?"amber":s==="blocked"||s==="paused"?"red":"";}

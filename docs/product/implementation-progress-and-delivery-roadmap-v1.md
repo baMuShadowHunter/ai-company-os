@@ -18,7 +18,7 @@
 - **Database/auth:** Supabase PostgreSQL 17 and Supabase Auth; schema and server-side adapters exist, but the app still requires local runtime configuration and end-to-end verification.
 - **AI:** Gemini Developer API role-design adapter exists. A consumer Gemini subscription does not itself configure a server API key or prove live API access.
 - **Current cloud API slice:** authenticated project/task create, get, transition and collection listing endpoints exist in the backend composition. Listing supports bounded limit/offset pagination and task project filtering. The browser UI has no sign-in/session integration or cloud synchronization yet.
-- **Latest source fix:** task listing SQL pagination placeholders were corrected in commit `e157995`. The most recent completed CI run was for its parent `950fece` and failed before this correction. No CI run is currently recorded for `e157995`; do not mark the correction verified until CI or an equivalent PostgreSQL test confirms it.
+- **Task listing SQL:** GitHub Actions exposed a remaining bind-parameter defect in the task collection query: the generated `LIMIT`/`OFFSET` positions were numeric literals rather than `$n` placeholders. The query now emits parameter placeholders based on whether the optional project filter is present. PostgreSQL integration tests exercise both filtered and unfiltered listing; validation is pending the current CI run.
 
 ## 1. Executive status
 

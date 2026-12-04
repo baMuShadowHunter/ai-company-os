@@ -131,6 +131,7 @@ See [implementation records](docs/implementation/README.md) for the exact scope 
 - [Manager planning application service v0.1](docs/implementation/manager-planning-service-v0.1.md) — authorized, provider-neutral manager proposal flow that pauses for CEO review.
 - [Workforce profile domain core v0.1](docs/implementation/workforce-profile-domain-core-v0.1.md) — versioned role/profile lifecycle separate from principal identity.
 - [Workforce profile application service v0.1](docs/implementation/workforce-profile-application-service-v0.1.md) — authorized role management, principal assignment and reporting-line validation.
+- [Workforce profile PostgreSQL persistence proof v0.1](docs/implementation/workforce-profile-postgresql-persistence-proof-v0.1.md) — tenant-isolated workforce positions and charter history.
 
 ## Decision policy
 

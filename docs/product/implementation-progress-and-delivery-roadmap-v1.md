@@ -462,3 +462,12 @@ This is the acceptance target for the full vision. The phases above are the deli
 - Principal assignment requires an active canonical principal whose kind matches the human/AI position.
 - Updates use expected-version compare-and-swap through a repository port.
 - Tests use in-memory adapters; production identity verification, authorization evaluator, PostgreSQL workforce persistence, audit/outbox and HTTP routes remain unimplemented.
+
+
+### Workforce profile persistence schema proof — 2026-12-04
+
+- Added a disposable PostgreSQL proof schema for workforce profiles and charter-version history.
+- Composite organization-scoped foreign keys bind reporting lines and assigned principal memberships to the same tenant.
+- Both tables FORCE RLS and are tested under two tenant contexts.
+- The schema records charter history with an attributable organization member.
+- This is not a production migration or repository adapter. Active membership and manager hierarchy invariants still require application-transaction enforcement; no workforce HTTP API or AI runtime is claimed.

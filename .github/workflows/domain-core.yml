@@ -72,6 +72,12 @@ jobs:
       - name: Run domain and HTTP API tests
         run: npm test
 
+      - name: Install Chromium for browser verification
+        run: npx playwright install --with-deps chromium
+
+      - name: Run browser interaction and accessibility tests
+        run: npm run test:e2e
+
       - name: Run PostgreSQL principal and tenant proof
         env:
           POSTGRES_CONTAINER_ID: ${{ job.services.postgres.id }}

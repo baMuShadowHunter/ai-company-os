@@ -183,3 +183,9 @@ The existing workspace remains available at `/` while the React + TypeScript + V
 - Both UIs share the existing `company-os.local.v1` browser data and `company-os-backup-v1` backup format.
 
 The React slice is still local-only. Supabase sync, authenticated API integration, Gemini and AI employee execution are not live. See [frontend migration progress](docs/product/frontend-migration-progress.md) and [ADR 0014](docs/architecture/decisions/0014-react-frontend-pilot.md).
+
+
+### Browser verification
+
+- `npm run test:e2e` runs Chromium end-to-end checks against the production Vite preview, covering project/task creation, local persistence, backup restore confirmation, responsive layout and automated WCAG accessibility rules.
+- The browser suite is part of the single GitHub Actions validation run for each substantial application batch. It does not connect Supabase or Gemini.

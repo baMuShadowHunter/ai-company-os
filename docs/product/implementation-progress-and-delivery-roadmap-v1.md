@@ -22,7 +22,7 @@
 ## Current technology baseline
 
 - **Frontend now:** React 19 + TypeScript + Vite at `/app/`, with the legacy HTML/CSS/vanilla-JS workspace retained at `/`. The React pilot has the seven Founder views, localStorage persistence, CRUD flows, filters, task-contract gates, planning/decision workflows, daily brief export and backup import/export. Browser-level interaction QA remains outstanding.
-- **Frontend direction:** React + TypeScript + Vite is implemented for the first Founder workspace slice under ADR 0013/0014. The legacy UI remains at `/` during migration; React is the active pilot, not yet a fully browser-QA-verified replacement.
+- **Frontend direction:** React + TypeScript + Vite is implemented for the first Founder workspace slice under ADR 0013/0014. The legacy UI remains at `/` during migration; React is the active pilot, with Chromium interaction and axe accessibility checks wired into CI.
 - **Backend:** Node.js 26+, strict TypeScript 5.9, Fastify 5.
 - **Database/auth:** Supabase PostgreSQL 17 and Supabase Auth; schema and server-side adapters exist, but the app still requires local runtime configuration and end-to-end verification.
 - **AI:** Gemini Developer API role-design adapter exists. A consumer Gemini subscription does not itself configure a server API key or prove live API access.

@@ -395,3 +395,13 @@ This is the acceptance target for the full vision. The phases above are the deli
 - Improved task modal keyboard behavior with dialog semantics, initial focus, Escape close, focus containment and focus return.
 - Added a persistent global task-capture action.
 - This is an incremental accessibility/usability improvement to the existing browser-local prototype. It is not a completed WCAG audit, screen-reader validation or API-backed application.
+
+
+### Founder overview action paths — 2026-12-04
+
+- Added direct project-opening actions to portfolio and flagged-project rows.
+- Added direct task-opening actions to priority-work rows.
+- Added direct navigation from pending decision rows to the CEO decision register.
+- Actions reuse existing local record IDs and existing navigation/modal handlers; no new domain semantics were introduced.
+- Regression coverage asserts that each overview collection exposes the corresponding action and an accessible label.
+- This improves navigation in the browser-local workspace only; it does not connect the UI to the backend or add AI execution.

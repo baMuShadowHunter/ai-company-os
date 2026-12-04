@@ -117,3 +117,13 @@ Open a project from the portfolio to see its saved project fields, linked task r
 - The task modal has dialog semantics, focuses its first field, closes with Escape, traps Tab/Shift+Tab focus and returns focus to its opener.
 - Added a persistent global Capture work action.
 - These changes improve keyboard navigation in the existing local HTML workspace. They do not replace a full accessibility audit, screen-reader testing, or a future component-system implementation.
+
+
+## Actionable Founder overview — 2026-12-04
+
+- Project portfolio rows now open the exact project record.
+- Priority work rows open the exact task editor.
+- Projects flagged by the local work-health calculation can be opened directly from the attention list.
+- Pending CEO decision rows provide a direct route to the decision register.
+- Actions use existing project/task/decision records and existing navigation handlers; no new domain fields or workflow states were introduced.
+- These shortcuts operate on browser-local data and do not imply backend synchronization or AI-generated prioritization.

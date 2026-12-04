@@ -149,3 +149,15 @@ test("founder workspace exposes a global task-capture action", async () => {
   const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
   assert.match(html, /data-action="new-task">＋ Capture work/);
 });
+
+
+test("founder overview rows open the exact project and task and route pending decisions to review", async () => {
+  const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  assert.match(html, /overviewProjects[\s\S]*?data-open-project=/);
+  assert.match(html, /overviewTasks[\s\S]*?data-edit-task=/);
+  assert.match(html, /portfolioAttentionProjects[\s\S]*?data-open-project=/);
+  assert.match(html, /portfolioPendingDecisions[\s\S]*?data-go="decisions"/);
+  assert.match(html, /aria-label="Open project /);
+  assert.match(html, /aria-label="Open task /);
+  assert.match(html, /aria-label="Review decision /);
+});

@@ -92,3 +92,8 @@ Project cards now calculate a transparent, local-data-only work-health summary. 
 ## Founder portfolio and decision snapshot
 
 The Founder overview now includes a company-wide attention roll-up for overdue tasks, blocked work, items awaiting review, incomplete task contracts, unassigned open tasks and pending CEO decisions. It also lists active projects with one or more tracked health flags and the oldest pending decisions first. All values are calculated from the current browser-local records; the workspace does not infer project forecasts, create recommendations or claim that an unflagged project is on schedule.
+
+
+## Project detail view
+
+Open a project from the portfolio to see its saved project fields, linked task records, deterministic task-health counts and planning briefs associated through the existing `projectId`. The view does not create or infer milestones, budgets, timelines, dependencies or project goals that are not currently stored. Use the existing project editor to update the fields already supported, and create tasks from the detail view with the selected project prefilled.

@@ -104,6 +104,19 @@ test("founder overview rolls up portfolio risks and pending CEO decisions", asyn
   assert.match(html, /No flagged active projects/);
 });
 
+test("project detail view shows only existing project, task and planning records", async () => {
+  const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  assert.match(html, /id="view-project-detail"/);
+  assert.match(html, /data-open-project=/);
+  assert.match(html, /function renderProjectDetail\(\)/);
+  assert.match(html, /state\.tasks\.filter\(function\(t\)\{return t\.projectId===project\.id;\}\)/);
+  assert.match(html, /state\.plans\.filter\(function\(p\)\{return p\.projectId===project\.id;\}\)/);
+  assert.match(html, /projectDetailNewTask/);
+  assert.match(html, /Project tasks/);
+  assert.match(html, /Planning briefs/);
+  assert.match(html, /not a delivery forecast/);
+});
+
 test("project portfolio cards expose deterministic work-health signals from local tasks", async () => {
   const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
   assert.match(html, /function projectHealth\(project\)/);

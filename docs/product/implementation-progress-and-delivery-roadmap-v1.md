@@ -357,3 +357,11 @@ This is the acceptance target for the full vision. The phases above are the deli
 - Added a company-wide overview roll-up for overdue tasks, blocked work, tasks awaiting review, incomplete task contracts, unassigned open tasks and pending CEO decisions.
 - Added a ranked list of active projects with recorded work-health flags and a short pending-decision inbox.
 - The roll-up is deterministic and uses the current browser-local state. It does not generate AI judgments, forecasts or recommendations, and an empty queue means only that no matching records were found.
+
+
+### Project detail view — 2026-12-04
+
+- Added a project detail view backed by existing local project, task and planning-brief records.
+- Shows the current project fields, linked tasks, task-health breakdown and associated planning briefs.
+- Supports opening a linked task, editing the project and creating a task with the project preselected.
+- No milestone entity or milestone workflow was added: the current project model and founder workspace do not define milestone fields, completion rules, ownership or date semantics. Milestone design remains an explicit follow-up decision rather than an invented data model.

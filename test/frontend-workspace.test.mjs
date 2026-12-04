@@ -75,7 +75,7 @@ test("React workspace provides searchable portfolio views and a provenance-label
   assert.match(app, /aria-label="Filter tasks by project"/);
   assert.match(app, /aria-label="Filter tasks by status"/);
   assert.match(app, /aria-label="Search workforce"/);
-  assert.match(app, /function exportDailyBrief\(\)/);
+  assert.match(app, /const exportDailyBrief = \(\) =>/);
   assert.match(app, /not an AI-generated assessment or proof that work was performed/);
   assert.match(app, /company-os-daily-brief-/);
 });

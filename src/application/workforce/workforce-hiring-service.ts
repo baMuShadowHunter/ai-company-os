@@ -17,7 +17,8 @@ function record(v:unknown):v is Record<string,unknown>{return !!v&&typeof v==="o
 function roleLevel(v:unknown):v is WorkforceProfileRoleLevel{return v==="executive"||v==="manager"||v==="specialist";}
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export class WorkforceHiringService{
- constructor(private readonly dependencies:WorkforceHiringDependencies){}
+ private readonly dependencies:WorkforceHiringDependencies;
+ constructor(dependencies:WorkforceHiringDependencies){this.dependencies=dependencies;}
  private allowed(context:OrganizationContext,permission:WorkforceHiringPermission,resourceId?:string):Promise<boolean>{return this.dependencies.authorization.isAllowed({actorPrincipalId:context.principalId,organizationId:context.organizationId,permission,...(resourceId?{resourceId}:{})});}
  async assessGap(context:OrganizationContext,command:AssessWorkforceGapCommand):Promise<WorkforceHiringResult>{
   if(!command||!nonBlank(command.taskTitle)||command.taskTitle.trim().length>200||typeof command.taskDescription!=="string"||command.taskDescription.length>20000||!nonBlank(command.departmentId)||!nonBlank(command.businessReason)||command.businessReason.length>4000||!Array.isArray(command.requiredCapabilities)||command.requiredCapabilities.length===0||command.requiredCapabilities.length>20||(command.sourceTaskId!==undefined&&command.sourceTaskId!==null&&!UUID.test(command.sourceTaskId))||(command.idempotencyKey!==undefined&&command.idempotencyKey!==null&&(!nonBlank(command.idempotencyKey)||command.idempotencyKey.length>160)))return{ok:false,code:"invalid_input",message:"A task, department, business reason and 1–20 required capabilities are required."};

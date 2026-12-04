@@ -40,6 +40,7 @@ A requisition may be rejected or cancelled with a recorded reason. Each transiti
 - CEO approval/rejection gate and candidate readiness checks.
 - Tenant-scoped PostgreSQL requisition repository.
 - RLS-protected department, workforce-profile, charter-history and requisition tables.
+- Explicit removal of default table privileges from `anon`, `authenticated` and `service_role`; only scoped non-login backend roles retain intended table grants.
 - Append-only requisition event history.
 
 ## Not yet live

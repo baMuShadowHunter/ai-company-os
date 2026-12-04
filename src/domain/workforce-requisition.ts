@@ -20,7 +20,7 @@ export function transitionWorkforceRequisition(current:WorkforceRequisition,comm
  if(!current||typeof current!=="object"||!command||typeof command!=="object"||!context||!nonBlank(context.actorPrincipalId)||!Number.isInteger(context.expectedVersion)||context.expectedVersion<0||!validTime(context.occurredAt))return fail("invalid_context","A requisition, command, actor, expected version and valid timestamp are required.");
  if(context.expectedVersion!==current.version)return fail("version_conflict","The requisition changed; reload it before applying this decision.");
  if(current.status==="filled"||current.status==="rejected"||current.status==="cancelled")return fail("invalid_transition","A terminal requisition cannot be changed.");
- let next:WorkforceRequisition=current;let reason=command.type;
+ let next:WorkforceRequisition=current;let reason:string=command.type;
  switch(command.type){
  case "submit_for_ceo_review":if(current.status!=="draft")return fail("invalid_transition","Only a draft requisition can be submitted for CEO review.");next={...current,status:"awaiting_ceo_review"};reason="Role gap and proposed charter submitted for CEO review.";break;
  case "approve":if(current.status!=="awaiting_ceo_review")return fail("invalid_transition","Only a requisition awaiting CEO review can be approved.");next={...current,status:"approved",decidedByPrincipalId:context.actorPrincipalId,decisionReason:"Approved by CEO-authorized principal."};reason="AI employee requisition approved.";break;

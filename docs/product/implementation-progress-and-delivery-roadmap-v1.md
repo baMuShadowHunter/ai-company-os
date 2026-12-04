@@ -453,3 +453,12 @@ This is the acceptance target for the full vision. The phases above are the deli
 - Charter revision requires suspension and increments its version; suspension/retirement require reasons; retirement is terminal.
 - The pure domain rejects self-reporting, but cross-profile reporting-line validation, principal verification, authorization and persistence remain application/infrastructure responsibilities.
 - Added focused lifecycle tests. No production workforce database, identity provider, authorization grant or executing AI agent is claimed.
+
+
+### Workforce profile application service — 2026-12-04
+
+- Added application use cases for profile creation, exact-resource reads and versioned lifecycle transitions.
+- The service checks the proposed permission vocabulary before access, validates reporting managers and traverses the directory to reject reporting-line cycles.
+- Principal assignment requires an active canonical principal whose kind matches the human/AI position.
+- Updates use expected-version compare-and-swap through a repository port.
+- Tests use in-memory adapters; production identity verification, authorization evaluator, PostgreSQL workforce persistence, audit/outbox and HTTP routes remain unimplemented.

@@ -528,7 +528,7 @@ This is the acceptance target for the full vision. The phases above are the deli
 - Added authenticated `GET /api/v1/identity/organizations` using a verified bearer token and the restricted `company_identity_reader` role; organization selection remains untrusted until `GET /api/v1/identity/context` verifies current membership.
 - Added cache-control `no-store` to authenticated API responses. Sign-in/sign-out errors fail visibly without claiming success.
 - CI run #268 passed TypeScript, build, API/domain tests, browser sign-in flow with mocked Supabase responses, and PostgreSQL proofs.
-- Live sign-in against the AICompany project and live database identity lookup have not yet been verified. `DATABASE_URL` remains a local secret the owner must configure using the restricted `company_os_backend` login.
+- Live sign-in against the AICompany project and live database identity lookup have not yet been verified. The `company_os_backend` login is correctly role-scoped but currently has no password; the owner must set it securely and configure local `DATABASE_URL`.
 - No browser-local records are uploaded, merged, or overwritten. Project/task cloud CRUD, sync/conflict handling, Gemini runtime calls and AI employee execution remain future milestones.
 
 

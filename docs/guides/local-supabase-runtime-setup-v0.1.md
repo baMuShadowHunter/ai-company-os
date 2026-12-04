@@ -15,9 +15,34 @@ A dedicated `company_os_backend` login exists in the AICompany database. It has 
 - `company_identity_reader` — Auth verification and current organization membership lookups.
 - `company_os_runtime` — tenant-scoped application repositories.
 
-Set `DATABASE_URL` in the local `.env` using the restricted `company_os_backend` login and TLS (`sslmode=require` or stronger). Set its password through a secure local/Supabase workflow; do not paste it into ChatGPT, source code, GitHub, or issue logs. Never use the `postgres` or `service_role` credential.
+Set `DATABASE_URL` in the local `.env` using the restricted `company_os_backend` login and TLS (`sslmode=require` or stronger). The role currently has no password set; follow the secure terminal steps below. Do not paste it into ChatGPT, source code, GitHub, or issue logs. Never use the `postgres` or `service_role` credential.
 
 All three runtime values are required before authenticated organization/API routes become available: `DATABASE_URL`, `SUPABASE_URL`, and `SUPABASE_PUBLISHABLE_KEY`. Supabase URL + publishable key without DATABASE_URL enables sign-in only and does not claim database APIs are connected. In that state, the panel will explain that organization membership and database API access are unavailable until the restricted connection is configured.
+
+## Current database credential prerequisite
+
+The AICompany project was checked on 2026-12-04. The `company_os_backend` role exists, has LOGIN and NOINHERIT, and is a member of `company_identity_reader` and `company_os_runtime`. Its database password is **not set yet**. This is why live authenticated database access cannot be verified yet.
+
+Set the password from a trusted terminal using an administrative connection string copied from the Supabase Dashboard (Connect → Session pooler). Do not put the admin password in source code or a chat:
+
+```sh
+psql "<ADMIN_SESSION_POOLER_CONNECTION_STRING>"
+```
+
+At the `psql` prompt, use its password command. It prompts for the new password without echoing it or placing the cleartext password in SQL history:
+
+```sql
+\\password company_os_backend
+\\q
+```
+
+Then copy the Session Pooler host/port from the Dashboard and set the application connection string in the local `.env`:
+
+```dotenv
+DATABASE_URL=postgresql://company_os_backend.maibjtwdqsjxpprpdcma:<URL_ENCODED_PASSWORD>@<SESSION_POOLER_HOST>:5432/postgres?sslmode=require
+```
+
+Replace the placeholders locally. URL-encode special characters in the password. Keep `.env` private (on macOS/Linux, `chmod 600 .env`); never commit it or send the connection string to ChatGPT. If the existing administrative database password is unknown, reset it in the Supabase Dashboard before using the admin connection.
 
 ## Start and verify
 

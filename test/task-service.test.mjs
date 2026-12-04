@@ -40,6 +40,10 @@ function setup({ allowed = true, initial = null, save = true } = {}) {
         stored = task;
         return task;
       },
+      async list(orgId, page) {
+        calls.lists.push({ orgId, page });
+        return { items: stored ? [stored] : [], total: stored ? 1 : 0, limit: page.limit, offset: page.offset };
+      },
     },
     ids: { next: () => taskId },
     clock: { now: () => now },

@@ -38,6 +38,10 @@ function setup({ allowed = true, existing = project } = {}) {
         calls.lookups.push({ organizationId, projectId });
         return existing;
       },
+      async list(organizationId, page) {
+        calls.lists.push({ organizationId, page });
+        return { items: [project], total: 1, limit: page.limit, offset: page.offset };
+      },
     },
     ids: { next: () => project.id },
     clock: { now: () => project.createdAt },

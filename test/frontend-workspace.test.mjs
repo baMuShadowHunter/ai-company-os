@@ -48,7 +48,7 @@ test("React Founder workspace exposes the editable operating workflows and hones
   for (const form of ["ProjectForm", "TaskForm", "PersonForm", "DecisionForm", "PlanForm"]) assert.match(app, new RegExp("function " + form + "\\("));
   assert.match(app, /hasReportingCycle\(person, state\.people\)/);
   assert.match(app, /Approve & create drafts/);
-  assert.match(app, /Evidence submission and independent review are not connected yet/);
+  assert.match(operations, /Evidence submission and independent review are not connected yet/);
   assert.match(operations, /executionReadiness: "needs_contract"/);
   assert.match(operations, /accountableManagerProfileId: manager\.id/);
 });

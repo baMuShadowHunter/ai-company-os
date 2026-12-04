@@ -59,6 +59,8 @@ export interface CompanyWorkPlanDraft {
 
 export interface CompanyWorkPlanRepository {
   createDraft(draft: CompanyWorkPlanDraft): Promise<CompanyWorkPlanDraft>;
+  findById(organizationId: string, planId: string): Promise<CompanyWorkPlanDraft | null>;
+  listForProject(organizationId: string, projectId: string): Promise<readonly CompanyWorkPlanDraft[]>;
 }
 
 export interface ManagerPlanningIdGenerator { next(): string; }

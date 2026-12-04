@@ -1,6 +1,6 @@
 # Manager planning application service v0.1
 
-- Status: implemented provider-neutral application orchestration boundary; no production model adapter or plan persistence adapter is connected
+- Status: provider-neutral application orchestration and tenant-scoped PostgreSQL plan persistence are implemented; production model adapter, authorization evaluator and HTTP route remain absent
 - Permission vocabulary: `workflow.plan` from the proposed authorization catalog
 - Scope: an authorized human/AI manager proposes a project-scoped multi-department work plan for CEO review
 
@@ -27,7 +27,7 @@
 ## Next integration gates
 
 1. Implement durable workforce profiles with principal mapping, department, reporting line, role level, machine-readable capabilities and versioned charter.
-2. Implement plan persistence with immutable versions, CEO decision linkage, project scope and dependency edges.
+2. Add CEO decision linkage and explicit plan revision/approval transitions on top of the persisted proposal repository.
 3. Implement the production authorization evaluator and real authentication provider before exposing an HTTP route.
 4. Add a selected provider adapter with structured-output enforcement, timeouts, token/cost budgets and redacted traces.
 5. Connect approved plans to task drafts in one transaction; keep execution dispatch behind the worker broker.

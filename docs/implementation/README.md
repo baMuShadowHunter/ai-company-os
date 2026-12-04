@@ -33,3 +33,5 @@ These records distinguish implemented prototypes from production-approved capabi
 - [Workforce profile PostgreSQL persistence v0.2](workforce-profile-postgresql-persistence-proof-v0.1.md) — tenant-scoped repository adapter, charter history and concurrency tests.
 
 - [Department directory PostgreSQL implementation v0.1](department-directory-postgresql-v0.1.md) — tenant-scoped department hierarchy, manager eligibility and actor-attributed history.
+
+- [Durable manager work-plan proposals v0.1](durable-manager-work-plan-proposals-v0.1.md) — tenant-scoped proposal persistence, active manager validation and CEO-review history.

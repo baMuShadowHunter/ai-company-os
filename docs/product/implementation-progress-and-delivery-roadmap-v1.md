@@ -492,3 +492,14 @@ This is the acceptance target for the full vision. The phases above are the deli
 - Seeded Executive plus Engineering, Research, Product, Design, Marketing, Content & Media, Finance and Operations. CEO leads the Executive department; other manager slots intentionally remain unassigned until real profiles are created.
 - Added a composite foreign key from workforce profiles to the department directory and PostgreSQL integration coverage.
 - No department manager, executive reporting line or agent was invented. HTTP routes, production authorization evaluator and live AI workforce runtime remain future work.
+
+
+### Durable manager plan proposals — 2026-12-04
+
+- Added a PostgreSQL repository for validated manager-proposed multi-department work plans.
+- Proposal persistence rechecks active project, active proposing principal and the exact active executive/manager profile assigned to that principal.
+- The persisted envelope keeps organization, project, manager, proposing principal, original CEO goal and awaiting-CEO-review state server-controlled.
+- High-risk items must retain their explicit CEO approval flag; invalid identity envelopes are rejected.
+- Added tenant-scoped reads and project-scoped proposal listing, plus append-only actor-attributed history.
+- PostgreSQL integration coverage includes tenant isolation, project/manager validation, risk-gate integrity and duplicate identity.
+- This does not yet implement CEO approve/reject transitions, task conversion, authenticated HTTP routes, production authorization or model provider integration.

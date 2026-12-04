@@ -38,6 +38,12 @@ export default function App() {
   const [notice, setNotice] = useState("");
   const [formKind, setFormKind] = useState<FormKind | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [projectSearch, setProjectSearch] = useState("");
+  const [projectStatusFilter, setProjectStatusFilter] = useState("all");
+  const [taskSearch, setTaskSearch] = useState("");
+  const [taskProjectFilter, setTaskProjectFilter] = useState("all");
+  const [taskStatusFilter, setTaskStatusFilter] = useState("all");
+  const [peopleSearch, setPeopleSearch] = useState("");
   const importRef = useRef<HTMLInputElement>(null);
   const state = workspace.state;
   const today = todayKey();
@@ -55,6 +61,23 @@ export default function App() {
   const heading = NAV.find((item) => item.id === view)?.label ?? "Overview";
   const projectById = (id: string) => state.projects.find((project) => project.id === id);
   const projectName = (id: string) => projectById(id)?.name ?? "No project";
+  const filteredProjects = useMemo(() => state.projects.filter((project) => {
+    const query = projectSearch.trim().toLowerCase();
+    const matchesQuery = !query || [project.name, project.key, project.description].some((value) => String(value ?? "").toLowerCase().includes(query));
+    return matchesQuery && (projectStatusFilter === "all" || project.status === projectStatusFilter);
+  }), [state.projects, projectSearch, projectStatusFilter]);
+  const filteredTasks = useMemo(() => sortedTasks.filter((task) => {
+    const query = taskSearch.trim().toLowerCase();
+    const matchesQuery = !query || [task.title, task.description, task.deliverable, state.projects.find((project) => project.id === task.projectId)?.name]
+      .some((value) => String(value ?? "").toLowerCase().includes(query));
+    return matchesQuery && (taskProjectFilter === "all" || task.projectId === taskProjectFilter) &&
+      (taskStatusFilter === "all" || task.status === taskStatusFilter);
+  }), [sortedTasks, taskSearch, taskProjectFilter, taskStatusFilter, state.projects]);
+  const filteredPeople = useMemo(() => state.people.filter((person) => {
+    const query = peopleSearch.trim().toLowerCase();
+    return !query || [person.name, person.title, person.department, person.responsibility, ...(person.capabilities ?? [])]
+      .some((value) => String(value ?? "").toLowerCase().includes(query));
+  }), [state.people, peopleSearch]);
 
   const save = (next: WorkspaceState): boolean => {
     if (workspace.recovery) { setNotice("Storage recovery is active. Import a valid backup or explicitly reset this browser workspace before editing."); return false; }
@@ -138,6 +161,41 @@ export default function App() {
     }
     download("company-os-backup-" + today + ".json", backupEnvelope(state));
   };
+  const exportDailyBrief = () => {
+    const groups = [
+      { title: "Overdue", items: overdue },
+      { title: "Due today", items: dueToday },
+      { title: "Awaiting review", items: openTasks.filter((task) => task.status === "review") },
+      { title: "Blocked", items: blocked },
+      { title: "Unscheduled", items: openTasks.filter((task) => !task.dueDate) },
+    ];
+    const clean = (value: unknown) => String(value ?? "").replace(/\\r?\\n/g, " ").trim();
+    const taskLine = (task: TaskRecord) => {
+      const lines = ["- [ ] **" + clean(task.title) + "** — " + clean(projectName(task.projectId)) + " | " +
+        clean(task.department || "Unassigned") + " | " + clean(task.assignee || "Unassigned") + " | " +
+        clean(task.priority || "No priority") + " | " + (task.dueDate || "No due date")];
+      if (task.accountableManagerProfileId) lines.push("  - Accountable manager: " + clean(state.people.find((person) => person.id === task.accountableManagerProfileId)?.name));
+      if (task.deliverable) lines.push("  - Deliverable: " + clean(task.deliverable));
+      if (task.acceptanceCriteria?.length) lines.push("  - Acceptance: " + task.acceptanceCriteria.map(clean).join("; "));
+      if (task.evidenceRequired) lines.push("  - Evidence required: " + clean(task.evidenceRequired));
+      if (task.description) lines.push("  - Context: " + clean(task.description));
+      return lines.join("\\n");
+    };
+    const total = groups.reduce((sum, group) => sum + group.items.length, 0);
+    const lines = [
+      "# Founder daily brief — " + today, "",
+      "Generated from records saved in this browser workspace. This is a deterministic status export, not an AI-generated assessment or proof that work was performed.", "",
+      "## Snapshot", "",
+      "- Active projects: " + activeProjects.length,
+      "- Open tasks: " + openTasks.length,
+      "- Overdue: " + overdue.length,
+      "- Due today: " + dueToday.length,
+      "- Blocked: " + blocked.length,
+      "- Items in listed queues (may overlap): " + total,
+    ];
+    groups.forEach((group) => lines.push("", "## " + group.title, "", group.items.length ? group.items.map(taskLine).join("\\n") : "- None"));
+    download("company-os-daily-brief-" + today + ".md", lines.join("\\n") + "\\n", "text/markdown;charset=utf-8");
+  };
   const importBackup = async (event: FormEvent<HTMLInputElement>) => {
     const input = event.currentTarget;
     const file = input.files?.[0];
@@ -205,26 +263,32 @@ export default function App() {
           </section>
         </section>}
 
-        {view === "today" && <section className="view-content"><div className="welcome-row"><div><p className="eyebrow">DAILY OPERATING QUEUE · {today}</p><h2>Today’s priorities</h2><p className="subheading">Sorted from due dates and statuses saved in this browser.</p></div><button className="button primary" onClick={() => { setView("tasks"); openForm("task"); }}>＋ Capture work</button></div>
+        {view === "today" && <section className="view-content"><div className="welcome-row"><div><p className="eyebrow">DAILY OPERATING QUEUE · {today}</p><h2>Today’s priorities</h2><p className="subheading">Sorted from due dates and statuses saved in this browser.</p></div><div className="inline-actions"><button className="button secondary" onClick={exportDailyBrief}>Export daily brief</button><button className="button primary" onClick={() => { setView("tasks"); openForm("task"); }}>＋ Capture work</button></div></div>
           <div className="metric-grid three"><Metric label="Overdue" value={overdue.length} detail="Needs attention" tone="warning" /><Metric label="Due today" value={dueToday.length} detail="Scheduled for today" /><Metric label="Blocked" value={blocked.length} detail="Requires a decision" /></div>
           <section className="panel"><div className="panel-heading"><div><h3>Open task queue</h3><p>{openTasks.length} unfinished task records</p></div></div>{openTasks.length ? <TaskTable tasks={sortedTasks.filter((task) => task.status !== "done")} projectName={projectName} onEdit={(id) => { setView("tasks"); openForm("task", id); }} onStatusChange={changeTaskStatus} /> : <Empty title="Your queue is clear" detail="No open tasks are recorded in this workspace." />}</section>
         </section>}
 
         {view === "projects" && <section className="view-content"><div className="welcome-row"><div><p className="eyebrow">PORTFOLIO</p><h2>Projects</h2><p className="subheading">Keep every product, initiative and internal project visible.</p></div><button className="button primary" onClick={() => openForm("project")}>＋ New project</button></div>
           {formKind === "project" && <ProjectForm key={editingProject?.id ?? "new-project"} initial={editingProject} onSave={saveProject} onCancel={closeForm} />}
-          <section className="panel">{state.projects.length ? <div className="record-list">{state.projects.map((project) => <ProjectRow key={project.id} project={project} taskCount={state.tasks.filter((task) => task.projectId === project.id).length} onEdit={() => openForm("project", project.id)} />)}</div> : <Empty title="No projects created" detail="Start with one project. You can add tasks after it exists." action="Create project" onClick={() => openForm("project")} />}</section>
+          <div className="filter-bar"><label>Search projects<input aria-label="Search projects" value={projectSearch} onChange={(event) => setProjectSearch(event.target.value)} placeholder="Name, key or description" /></label>
+            <label>Status<select aria-label="Filter projects by status" value={projectStatusFilter} onChange={(event) => setProjectStatusFilter(event.target.value)}><option value="all">All statuses</option><option value="planning">Planning</option><option value="active">Active</option><option value="paused">Paused</option><option value="completed">Completed</option></select></label></div>
+          <section className="panel">{filteredProjects.length ? <div className="record-list">{filteredProjects.map((project) => <ProjectRow key={project.id} project={project} taskCount={state.tasks.filter((task) => task.projectId === project.id).length} onEdit={() => openForm("project", project.id)} />)}</div> : <Empty title={state.projects.length ? "No matching projects" : "No projects created"} detail={state.projects.length ? "Change the search or status filter." : "Start with one project. You can add tasks after it exists."} action={state.projects.length ? undefined : "Create project"} onClick={state.projects.length ? undefined : () => openForm("project")} />}</section>
         </section>}
 
         {view === "tasks" && <section className="view-content"><div className="welcome-row"><div><p className="eyebrow">EXECUTION REGISTER</p><h2>Tasks</h2><p className="subheading">Every task needs a deliverable, acceptance criteria and evidence.</p></div><button className="button primary" onClick={() => openForm("task")} disabled={state.projects.length === 0}>＋ New task</button></div>
           {state.projects.length === 0 && <div className="inline-hint">Create a project first. Tasks must belong to a project.</div>}
           {formKind === "task" && <TaskForm key={editingTask?.id ?? "new-task"} initial={editingTask} projects={state.projects} onSave={saveTask} onCancel={closeForm} />}
-          <section className="panel">{state.tasks.length ? <TaskTable tasks={sortedTasks} projectName={projectName} onEdit={(id) => openForm("task", id)} onStatusChange={changeTaskStatus} /> : <Empty title="No tasks recorded" detail="Capture work with clear acceptance criteria and evidence." />}</section>
+          <div className="filter-bar task-filters"><label>Search tasks<input aria-label="Search tasks" value={taskSearch} onChange={(event) => setTaskSearch(event.target.value)} placeholder="Title, project or deliverable" /></label>
+            <label>Project<select aria-label="Filter tasks by project" value={taskProjectFilter} onChange={(event) => setTaskProjectFilter(event.target.value)}><option value="all">All projects</option>{state.projects.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}</select></label>
+            <label>Status<select aria-label="Filter tasks by status" value={taskStatusFilter} onChange={(event) => setTaskStatusFilter(event.target.value)}><option value="all">All statuses</option><option value="todo">To do</option><option value="in_progress">In progress</option><option value="blocked">Blocked</option><option value="review">In review</option><option value="done">Done</option></select></label></div>
+          <section className="panel">{filteredTasks.length ? <TaskTable tasks={filteredTasks} projectName={projectName} onEdit={(id) => openForm("task", id)} onStatusChange={changeTaskStatus} /> : <Empty title={state.tasks.length ? "No matching tasks" : "No tasks recorded"} detail={state.tasks.length ? "Change the search or filters." : "Capture work with clear acceptance criteria and evidence."} />}</section>
         </section>}
 
         {view === "workforce" && <section className="view-content"><div className="welcome-row"><div><p className="eyebrow">ORGANIZATION</p><h2>AI Workforce</h2><p className="subheading">Role profiles and planned capacity. A profile is not proof that an AI agent is active.</p></div><button className="button primary" onClick={() => openForm("person")}>＋ Add role profile</button></div>
           <div className="notice neutral"><span>AI employees are not yet connected to an execution runtime. Planned profiles describe intended roles only.</span></div>
           {formKind === "person" && <PersonForm key={editingPerson?.id ?? "new-person"} initial={editingPerson} people={state.people} onSave={savePerson} onCancel={closeForm} />}
-          <section className="panel"><div className="record-list">{state.people.map((person) => <PersonRow key={person.id} person={person} onEdit={() => openForm("person", person.id)} />)}</div></section>
+          <div className="filter-bar"><label>Search workforce<input aria-label="Search workforce" value={peopleSearch} onChange={(event) => setPeopleSearch(event.target.value)} placeholder="Name, role, department or capability" /></label></div>
+          <section className="panel"><div className="record-list">{filteredPeople.length ? filteredPeople.map((person) => <PersonRow key={person.id} person={person} onEdit={() => openForm("person", person.id)} />) : <Empty title="No matching profiles" detail="Try another name, role, department or capability." />}</div></section>
         </section>}
 
         {view === "decisions" && <section className="view-content"><div className="welcome-row"><div><p className="eyebrow">FOUNDER AUTHORITY</p><h2>CEO Decisions</h2><p className="subheading">Decisions recorded for founder review.</p></div><button className="button primary" onClick={() => openForm("decision")}>＋ Record decision</button></div>

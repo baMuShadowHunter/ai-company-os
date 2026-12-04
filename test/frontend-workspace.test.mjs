@@ -65,3 +65,17 @@ test("Vite development keeps the React and legacy workspaces on one browser orig
   assert.equal(packageJson.scripts["dev:api"], "node --env-file-if-exists=.env scripts/start-api-dev.mjs");
   assert.match(apiRunner, /process\.env\.PORT \|\|= "4318"/);
 });
+
+
+test("React workspace provides searchable portfolio views and a provenance-labelled daily brief", async () => {
+  const app = await readFile(new URL("../frontend/App.tsx", import.meta.url), "utf8");
+  assert.match(app, /aria-label="Search projects"/);
+  assert.match(app, /aria-label="Filter projects by status"/);
+  assert.match(app, /aria-label="Search tasks"/);
+  assert.match(app, /aria-label="Filter tasks by project"/);
+  assert.match(app, /aria-label="Filter tasks by status"/);
+  assert.match(app, /aria-label="Search workforce"/);
+  assert.match(app, /function exportDailyBrief\(\)/);
+  assert.match(app, /not an AI-generated assessment or proof that work was performed/);
+  assert.match(app, /company-os-daily-brief-/);
+});

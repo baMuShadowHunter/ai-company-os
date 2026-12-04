@@ -153,7 +153,7 @@ export class PostgresTaskRepository implements TaskRepositoryPort {
       const countParams = page.projectId ? [organizationId, page.projectId] : [organizationId];
       const count = await client.query<{ total: string }>(`SELECT COUNT(*)::text AS total FROM public.tasks WHERE organization_id = $1::uuid${filter}`, countParams);
       const rows = await client.query<TaskRow>(`SELECT ${taskColumns} FROM public.tasks WHERE organization_id = $1::uuid${filter}
-        ORDER BY created_at DESC, id DESC LIMIT ${countParams.length + 1} OFFSET ${countParams.length + 2}`,
+        ORDER BY created_at DESC, id DESC LIMIT $${countParams.length + 1} OFFSET $${countParams.length + 2}`,
         [...countParams, page.limit, page.offset]);
       const ids = rows.rows.map((row) => row.id);
       const criteria = ids.length ? await client.query<CriterionRow & { taskId: string }>(`SELECT task_id AS "taskId", criterion_id AS id, description

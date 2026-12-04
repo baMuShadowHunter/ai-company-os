@@ -175,3 +175,44 @@ test("CEO decision and manager plan approvals preserve explicit boundaries", asy
     });
   }
 });
+
+
+test("cloud account remains optional when Supabase Auth is not configured",async({page})=>{
+ await page.route("**/api/v1/client-config",route=>route.fulfill({json:{authConfigured:false}}));
+ await page.getByRole("button",{name:"Connect account"}).click();
+ await expect(page.getByRole("heading",{name:"Cloud account"})).toBeVisible();
+ await expect(page.getByText(/Supabase sign-in is not configured/)).toBeVisible();
+ await expect(page.getByText(/Nothing is uploaded, merged or replaced/)).toBeVisible();
+ await expect(page.getByRole("heading",{name:"Overview"})).toBeVisible();
+});
+test("Supabase sign-in verifies organization without uploading browser-local records",async({page})=>{
+ await page.getByRole("navigation",{name:"Workspace navigation"}).getByRole("button",{name:"Projects"}).click();
+ await page.getByRole("button",{name:/New project/}).click();
+ await page.getByLabel("Project name").fill("Keep browser-local data");
+ await page.getByLabel("Project key").fill("keep-browser-local");
+ await page.getByRole("button",{name:"Save project"}).click();
+ const authUrl="https://auth-test.supabase.co",organizationId="20000000-0000-4000-8000-000000000002";
+ await page.route("**/api/v1/client-config",route=>route.fulfill({json:{authConfigured:true,supabaseUrl:authUrl,supabasePublishableKey:"sb_publishable_browser_test"}}));
+ await page.route(authUrl+"/auth/v1/token?grant_type=password",route=>route.fulfill({json:{
+  access_token:"browser-test-access-token",token_type:"bearer",expires_in:3600,refresh_token:"browser-test-refresh-token",
+  user:{id:"10000000-0000-4000-8000-000000000001",aud:"authenticated",role:"authenticated",email:"founder@example.com",email_confirmed_at:"2026-12-01T00:00:00.000Z",app_metadata:{provider:"email",providers:["email"]},user_metadata:{},created_at:"2026-12-01T00:00:00.000Z",updated_at:"2026-12-01T00:00:00.000Z"}
+ }}));
+ await page.route("**/api/v1/identity/organizations",async route=>{expect(route.request().headers().authorization).toBe("Bearer browser-test-access-token");await route.fulfill({json:{organizations:[{organizationId,slug:"personal-company",displayName:"Personal Company",status:"active"}]}});});
+ await page.route("**/api/v1/identity/context",async route=>{const h=route.request().headers();expect(h.authorization).toBe("Bearer browser-test-access-token");expect(h["x-organization-id"]).toBe(organizationId);await route.fulfill({json:{principalId:"10000000-0000-4000-8000-000000000001",principalKind:"human",organizationId}});});
+ await page.route(authUrl+"/auth/v1/logout**",route=>route.fulfill({status:204,body:""}));
+ await page.getByRole("button",{name:"Connect account"}).click();
+ await page.getByLabel("Email address").fill("founder@example.com");
+ await page.getByLabel("Password").fill("browser-test-password");
+ await page.getByRole("button",{name:"Sign in"}).click();
+ await expect(page.getByText("Signed in as")).toBeVisible();
+ await expect(page.getByText("founder@example.com")).toBeVisible();
+ await expect(page.getByLabel("Organization")).toHaveValue(organizationId);
+ await expect(page.getByText(/Organization membership verified for Personal Company/)).toBeVisible();
+ const local=await page.evaluate(()=>JSON.parse(localStorage.getItem("company-os.local.v1")||"{}"));
+ expect(local.projects.map(project=>project.name)).toContain("Keep browser-local data");
+ expect(local.tasks).toEqual([]);
+ await page.getByRole("button",{name:"Sign out"}).click();
+ await expect(page.getByRole("button",{name:"Sign in"})).toBeVisible();
+ const after=await page.evaluate(()=>JSON.parse(localStorage.getItem("company-os.local.v1")||"{}"));
+ expect(after.projects.map(project=>project.name)).toContain("Keep browser-local data");
+});

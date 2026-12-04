@@ -23,8 +23,9 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) throw new TypeError("PO
 if (host !== "127.0.0.1" && host !== "::1" && host !== "localhost") throw new Error("The local-first server only binds to loopback addresses.");
 
 const runtimeConfig = readCompanyOsRuntimeConfig(process.env);
-const pool = runtimeConfig ? new Pool({ connectionString: runtimeConfig.databaseUrl, max: 5, connectionTimeoutMillis: 5000, idleTimeoutMillis: 30000, keepAlive: true }) : null;
-const organizationContext = runtimeConfig && pool ? {
+const pool = runtimeConfig?.databaseUrl ? new Pool({ connectionString: runtimeConfig.databaseUrl, max: 5, connectionTimeoutMillis: 5000, idleTimeoutMillis: 30000, keepAlive: true }) : null;
+const supabaseClientConfig = runtimeConfig?.supabaseUrl && runtimeConfig.supabasePublishableKey ? { url: runtimeConfig.supabaseUrl, publishableKey: runtimeConfig.supabasePublishableKey } : undefined;
+const organizationContext = runtimeConfig?.supabaseUrl && runtimeConfig.supabasePublishableKey && pool ? {
   authentication: new SupabaseAuthIdentityVerifier({ supabaseUrl: runtimeConfig.supabaseUrl, publishableKey: runtimeConfig.supabasePublishableKey, pool }),
   memberships: new PostgresOrganizationMembershipReader(pool),
 } : undefined;
@@ -63,13 +64,15 @@ if (runtimeConfig && pool) {
 }
 const app = buildApiApp({
   checkReadiness: async () => { if (!pool) return true; const result = await pool.query("SELECT 1"); return result.rowCount === 1; },
+  ...(supabaseClientConfig ? { supabaseClientConfig } : {}),
   ...(organizationContext ? { organizationContext } : {}),
   ...(workforceHiring ? { workforceHiring, geminiConfigured: !!(runtimeConfig?.geminiApiKey && runtimeConfig?.geminiModel) } : {}),
   ...(projects ? { projects } : {}),
   ...(tasks ? { tasks } : {}),
 });
 await app.listen({ port, host });
-process.stdout.write(`Company OS is available at http://${host}:${port} (${runtimeConfig ? "Supabase identity configured" : "local-only mode"})\n`);
+const mode=organizationContext?"Supabase identity and database configured":supabaseClientConfig?"Supabase sign-in configured; database API not connected":"local-only mode";
+process.stdout.write(`Company OS is available at http://${host}:${port} (${mode})\n`);
 let shuttingDown = false;
 async function shutdown() { if (shuttingDown) return; shuttingDown = true; await app.close(); await pool?.end(); }
 process.once("SIGINT", () => { void shutdown(); });

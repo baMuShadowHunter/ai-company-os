@@ -189,3 +189,11 @@ The React slice is still local-only. Supabase sync, authenticated API integratio
 
 - `npm run test:e2e` runs Chromium end-to-end checks against the production Vite preview, covering workspace navigation, project/task creation and persistence, backup restore confirmation, workforce charter creation, CEO decision approval, manager-plan approval boundaries, mobile layout and automated WCAG 2.1 AA rules across all seven primary views.
 - The browser suite is part of the single GitHub Actions validation run for each substantial application batch. The current seven-test suite passed in CI run #266. These automated checks are not a full manual accessibility audit or real-device matrix. The suite does not connect Supabase or Gemini.
+
+
+### Supabase sign-in boundary
+
+- The React workspace has an optional **Connect account** panel using the Supabase browser SDK, the public publishable key and password sign-in for the existing Founder account.
+- The SDK persists and refreshes the browser Auth session. The API verifies bearer tokens with Supabase Auth, then resolves the canonical principal and current organization membership server-side.
+- Signing in does not upload, merge or replace browser-local records. Cloud project/task API usage and synchronization remain separate, explicit milestones.
+- `.env.example` contains public Supabase configuration only. The restricted `DATABASE_URL` remains blank and must be set securely on the user's machine before organization membership and authenticated database APIs can work.

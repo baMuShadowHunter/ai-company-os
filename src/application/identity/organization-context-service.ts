@@ -30,11 +30,10 @@ export interface IdentityAuthenticationPort {
  * Implementations must not accept an organization ID supplied by the client
  * as proof of membership.
  */
+export interface OrganizationMembershipSummary { readonly organizationId: string; readonly slug: string; readonly displayName: string; readonly status: "active" | "suspended" | "revoked"; }
 export interface OrganizationMembershipReader {
-  findForPrincipalInOrganization(
-    principalId: string,
-    organizationId: string,
-  ): Promise<readonly VerifiedMembership[]>;
+  findForPrincipalInOrganization(principalId: string, organizationId: string): Promise<readonly VerifiedMembership[]>;
+  listForPrincipal(principalId: string): Promise<readonly OrganizationMembershipSummary[]>;
 }
 
 export type CredentialContextError =
@@ -66,40 +65,13 @@ export interface OrganizationContextDependencies {
  * fail closed with a generic server error; they are not converted to "not
  * authenticated", which would hide outages and produce misleading audit data.
  */
-export async function resolveCredentialOrganizationContext(
-  credential: AuthenticationCredential | null,
-  requestedOrganizationId: string,
-  dependencies: OrganizationContextDependencies,
-): Promise<CredentialContextResult> {
-  if (
-    !credential ||
-    (credential.mechanism !== "bearer" && credential.mechanism !== "session") ||
-    typeof credential.value !== "string" ||
-    credential.value.trim().length === 0
-  ) {
-    return { ok: false, code: "authentication_required" };
-  }
-
-  const principal = await dependencies.authentication.verifyCredential(credential);
-  if (!principal) {
-    return { ok: false, code: "authentication_required" };
-  }
-
-  if (principal.status !== "active") {
-    return { ok: false, code: "principal_inactive" };
-  }
-
-  const memberships = await dependencies.memberships.findForPrincipalInOrganization(
-    principal.principalId,
-    requestedOrganizationId,
-  );
-
-  return resolveOrganizationContext(
-    {
-      verification: "server_verified",
-      principal,
-      memberships,
-    },
-    requestedOrganizationId,
-  );
+export type CredentialPrincipalResult = { readonly ok: true; readonly principal: VerifiedPrincipal } | { readonly ok: false; readonly code: "authentication_required" | "principal_inactive" };
+export async function resolveCredentialPrincipal(credential: AuthenticationCredential | null, authentication: IdentityAuthenticationPort): Promise<CredentialPrincipalResult> {
+ if(!credential||(credential.mechanism!=="bearer"&&credential.mechanism!=="session")||typeof credential.value!=="string"||!credential.value.trim())return{ok:false,code:"authentication_required"};
+ const principal=await authentication.verifyCredential(credential);if(!principal)return{ok:false,code:"authentication_required"};if(principal.status!=="active")return{ok:false,code:"principal_inactive"};return{ok:true,principal};
+}
+export async function resolveCredentialOrganizationContext(credential: AuthenticationCredential | null, requestedOrganizationId: string, dependencies: OrganizationContextDependencies): Promise<CredentialContextResult> {
+ const verified=await resolveCredentialPrincipal(credential,dependencies.authentication);if(!verified.ok)return verified;
+ const memberships=await dependencies.memberships.findForPrincipalInOrganization(verified.principal.principalId,requestedOrganizationId);
+ return resolveOrganizationContext({verification:"server_verified",principal:verified.principal,memberships},requestedOrganizationId);
 }

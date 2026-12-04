@@ -43,7 +43,10 @@ test("local founder workspace is served from the application root", async () => 
 test("identity context route verifies a bearer token and authoritative membership", async () => {
  const app=buildApiApp({async checkReadiness(){return true;},organizationContext:{
   authentication:{async verifyCredential(credential){assert.equal(credential.mechanism,"bearer");assert.equal(credential.value,"valid-token");return{principalId:"10000000-0000-4000-8000-000000000001",kind:"human",status:"active"};}},
-  memberships:{async findForPrincipalInOrganization(principalId,organizationId){return[{principalId,organizationId,status:"active"}];}},
+  memberships:{
+   async findForPrincipalInOrganization(principalId,organizationId){return[{principalId,organizationId,status:"active"}];},
+   async listForPrincipal(){return[{organizationId:"20000000-0000-4000-8000-000000000002",slug:"personal-company",displayName:"Personal Company",status:"active"}];},
+  },
  }});
  try{
   const response=await app.inject({method:"GET",url:"/api/v1/identity/context",headers:{"authorization":"Bearer valid-token","x-organization-id":"20000000-0000-4000-8000-000000000002"}});
@@ -94,4 +97,28 @@ test("serves the built React Founder workspace under /app without replacing the 
   } finally {
     await app.close();
   }
+});
+
+
+test("public client config exposes only the Supabase URL and publishable key",async()=>{
+ const app=buildApiApp({async checkReadiness(){return true;},supabaseClientConfig:{url:"https://example.supabase.co",publishableKey:"sb_publishable_test"}});
+ try{const r=await app.inject({method:"GET",url:"/api/v1/client-config"});assert.equal(r.statusCode,200);assert.equal(r.headers["cache-control"],"no-store");assert.deepEqual(r.json(),{authConfigured:true,supabaseUrl:"https://example.supabase.co",supabasePublishableKey:"sb_publishable_test"});}finally{await app.close();}
+});
+test("client config stays disabled in local-only mode",async()=>{
+ const app=buildApiApp({async checkReadiness(){return true;}});
+ try{const r=await app.inject({method:"GET",url:"/api/v1/client-config"});assert.deepEqual(r.json(),{authConfigured:false});}finally{await app.close();}
+});
+test("identity organizations lists memberships for the verified principal",async()=>{
+ const app=buildApiApp({async checkReadiness(){return true;},organizationContext:{
+  authentication:{async verifyCredential(c){assert.equal(c.value,"valid-token");return{principalId:"10000000-0000-4000-8000-000000000001",kind:"human",status:"active"};}},
+  memberships:{async findForPrincipalInOrganization(){return[];},async listForPrincipal(id){assert.equal(id,"10000000-0000-4000-8000-000000000001");return[{organizationId:"20000000-0000-4000-8000-000000000002",slug:"personal-company",displayName:"Personal Company",status:"active"}];}},
+ }});
+ try{const r=await app.inject({method:"GET",url:"/api/v1/identity/organizations",headers:{authorization:"Bearer valid-token"}});assert.equal(r.statusCode,200);assert.deepEqual(r.json(),{organizations:[{organizationId:"20000000-0000-4000-8000-000000000002",slug:"personal-company",displayName:"Personal Company",status:"active"}]});}finally{await app.close();}
+});
+test("identity organizations rejects missing credentials and reports identity-store outages",async()=>{
+ const app=buildApiApp({async checkReadiness(){return true;},organizationContext:{
+  authentication:{async verifyCredential(){return{principalId:"10000000-0000-4000-8000-000000000001",kind:"human",status:"active"};}},
+  memberships:{async findForPrincipalInOrganization(){return[];},async listForPrincipal(){throw new Error("database unavailable");}},
+ }});
+ try{const missing=await app.inject({method:"GET",url:"/api/v1/identity/organizations"});assert.equal(missing.statusCode,401);const outage=await app.inject({method:"GET",url:"/api/v1/identity/organizations",headers:{authorization:"Bearer token"}});assert.equal(outage.statusCode,503);assert.equal(outage.json().error.code,"IDENTITY_LOOKUP_UNAVAILABLE");}finally{await app.close();}
 });

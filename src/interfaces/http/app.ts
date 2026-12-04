@@ -10,10 +10,12 @@ import type { WorkforceRequisitionCommand } from "../../domain/workforce-requisi
 import type { ProjectService } from "../../application/projects/project-service.ts";
 import type { TaskService } from "../../application/tasks/task-service.ts";
 import type { TaskCommand } from "../../domain/task.ts";
-import { createOrganizationContextGuard } from "./organization-context-guard.ts";
+import { createOrganizationContextGuard, readBearerCredential } from "./organization-context-guard.ts";
+import { resolveCredentialPrincipal } from "../../application/identity/organization-context-service.ts";
 
 export interface ApiDependencies {
   readonly checkReadiness: () => Promise<boolean>;
+  readonly supabaseClientConfig?: { readonly url: string; readonly publishableKey: string };
   readonly organizationContext?: OrganizationContextDependencies;
   readonly workforceHiring?: WorkforceHiringService;
   readonly geminiConfigured?: boolean;
@@ -90,13 +92,30 @@ export function buildApiApp(dependencies: ApiDependencies): FastifyInstance {
     });
   }
   app.get("/workspace-storage.js", async (_request, reply) => { const source = await readFile(new URL("../../../public/workspace-storage.js", import.meta.url), "utf8"); return reply.type("text/javascript; charset=utf-8").send(source); });
+  app.get("/api/v1/client-config", async (_request, reply) => {
+    reply.header("cache-control", "no-store");
+    if (!dependencies.supabaseClientConfig) return { authConfigured: false as const };
+    return { authConfigured: true as const, supabaseUrl: dependencies.supabaseClientConfig.url, supabasePublishableKey: dependencies.supabaseClientConfig.publishableKey };
+  });
   app.get("/health/live", { schema: { response: { 200: healthResponseSchema } } }, async () => ({ status: "ok" as const }));
   app.get("/health/ready", { schema: { response: { 200: healthResponseSchema, 503: healthResponseSchema } } }, async (_request, reply) => {
     try { const ready = await dependencies.checkReadiness(); if (!ready) return reply.code(503).send({ status: "not_ready" as const }); return { status: "ready" as const }; }
     catch { return reply.code(503).send({ status: "not_ready" as const }); }
   });
+  if (!dependencies.organizationContext) {
+    app.get("/api/v1/identity/organizations", async (request,reply)=>reply.code(503).send({error:{code:"IDENTITY_NOT_CONFIGURED",message:"Supabase identity and database configuration are required.",requestId:request.id}}));
+    app.get("/api/v1/identity/context", async (request,reply)=>reply.code(503).send({error:{code:"IDENTITY_NOT_CONFIGURED",message:"Supabase identity and database configuration are required.",requestId:request.id}}));
+  }
   if (dependencies.organizationContext) {
     const identityGuard = createOrganizationContextGuard(app, dependencies.organizationContext);
+    app.get("/api/v1/identity/organizations", async (request, reply) => {
+      const credential=readBearerCredential(request.headers.authorization);
+      try{
+        const verified=await resolveCredentialPrincipal(credential,dependencies.organizationContext!.authentication);
+        if(!verified.ok){const forbidden=verified.code==="principal_inactive";return reply.code(forbidden?403:401).send({error:{code:forbidden?"FORBIDDEN":"AUTHENTICATION_REQUIRED",message:forbidden?"The principal is not active.":"A valid authentication credential is required.",requestId:request.id}});}
+        return{organizations:await dependencies.organizationContext!.memberships.listForPrincipal(verified.principal.principalId)};
+      }catch{return reply.code(503).send({error:{code:"IDENTITY_LOOKUP_UNAVAILABLE",message:"Organization identity is temporarily unavailable.",requestId:request.id}});}
+    });
     app.get("/api/v1/identity/context", { preHandler: identityGuard }, async (request, reply) => {
       const context = request.organizationContext;
       if (!context) return reply.code(500).send({ error: { code: "IDENTITY_CONTEXT_MISSING", message: "Authenticated organization context was not established.", requestId: request.id } });

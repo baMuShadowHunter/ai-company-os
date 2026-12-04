@@ -12,7 +12,7 @@ declare module "fastify" {
   }
 }
 
-function bearerCredential(
+export function readBearerCredential(
   authorization: string | string[] | undefined,
 ): AuthenticationCredential | null {
   if (typeof authorization !== "string") return null;
@@ -58,7 +58,7 @@ export function createOrganizationContextGuard(
       return;
     }
 
-    const credential = bearerCredential(request.headers.authorization);
+    const credential = readBearerCredential(request.headers.authorization);
     try {
       const result = await resolveCredentialOrganizationContext(
         credential,

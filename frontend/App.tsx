@@ -4,6 +4,7 @@ import {
   type PersonRecord, type ProjectRecord, type TaskRecord, type WorkspaceState,
 } from "./workspace";
 import { canTransitionLocalTask, createTaskDraftsFromPlan, hasReportingCycle, isManagerProfile } from "./workspace-operations";
+import { CloudAccountPanel } from "./CloudAccountPanel";
 
 type View = "overview" | "today" | "projects" | "tasks" | "workforce" | "decisions" | "plans";
 type FormKind = "project" | "task" | "person" | "decision" | "plan";
@@ -36,6 +37,7 @@ export default function App() {
   const [view, setView] = useState<View>("overview");
   const [workspace, setWorkspace] = useState(() => readInitial());
   const [notice, setNotice] = useState("");
+  const [cloudAccountOpen, setCloudAccountOpen] = useState(false);
   const [restorePreview, setRestorePreview] = useState<{ fileName: string; state: WorkspaceState } | null>(null);
   const [formKind, setFormKind] = useState<FormKind | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -249,10 +251,11 @@ export default function App() {
       </aside>
       <main className="main-area">
         <header className="topbar"><div><div className="eyebrow">FOUNDER / CEO</div><h1>{heading}</h1></div>
-          <div className="top-actions"><span className="local-pill"><span className="state-dot" /> Local only</span><button className="button secondary" onClick={exportBackup}>Backup</button>
+          <div className="top-actions"><span className="local-pill"><span className="state-dot" /> Local data</span><button className="button secondary" onClick={() => setCloudAccountOpen((open) => !open)} aria-expanded={cloudAccountOpen}>Connect account</button><button className="button secondary" onClick={exportBackup}>Backup</button>
             <button className="button primary" onClick={() => { setView("tasks"); openForm("task"); }}>＋ Capture work</button></div>
         </header>
         {notice && <div className="notice" role="status"><span>{notice}</span><button onClick={() => setNotice("")} aria-label="Dismiss notice">×</button></div>}
+        {cloudAccountOpen && <CloudAccountPanel onClose={() => setCloudAccountOpen(false)} />}
         {restorePreview && <section className="panel restore-preview" role="region" aria-labelledby="restore-preview-title">
           <div className="panel-heading"><div><span className="eyebrow">BACKUP RESTORE PREVIEW</span><h2 id="restore-preview-title">Review before replacing this workspace</h2>
             <p>{restorePreview.fileName} · No saved data has been changed yet.</p></div></div>

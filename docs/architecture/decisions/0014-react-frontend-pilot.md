@@ -30,6 +30,6 @@ The React pilot is explicitly local-only. It does not call the authenticated API
 
 ## First-slice scope
 
-Included: responsive workspace shell, navigation, local portfolio metrics, date-aware task queue, project creation, task capture with deliverable/acceptance/evidence requirements, workforce profile visibility, decisions/plans visibility, import/export and damaged-storage recovery.
+Included: responsive workspace shell, navigation, local portfolio metrics, date-aware task queue, project create/edit, task create/edit and guarded status changes, role profile/charter create/edit with reporting-cycle checks, CEO decision recording/outcomes, manager planning briefs and CEO-approved task-draft creation, import/export and damaged-storage recovery.
 
-Not included: edit/delete flows, cloud sync, authenticated API integration, agent execution, approvals, evidence submission, notifications or full parity with the legacy UI.
+Not included: deletion flows, cloud sync, authenticated API integration, AI employee execution, evidence submission, independent review, notifications or full parity with the legacy UI. CEO approval of a local planning brief only creates unassigned task drafts; it does not authorize or execute external work.

@@ -17,7 +17,7 @@ on:
       - '.github/workflows/**'
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: domain-core-${{ github.workflow }}-${{ github.sha }}
@@ -92,6 +92,19 @@ jobs:
           DATABASE_URL: postgresql://company_os_app_login:runtime-test-password@127.0.0.1:5432/ai_company_os
           IDENTITY_DATABASE_URL: postgresql://company_os_identity_login:identity-test-password@127.0.0.1:5432/ai_company_os
         run: npm run test:postgres
+
+      - name: Commit generated package lock on dev
+        if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
+        run: |
+          if git diff --quiet -- package-lock.json; then
+            echo "Package lock is already current."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add package-lock.json
+            git commit -m "chore: sync package lockfile"
+            git push origin HEAD:dev
+          fi
 
       - name: Preserve generated lockfile for repository commit
         uses: actions/upload-artifact@v6

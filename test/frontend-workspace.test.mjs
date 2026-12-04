@@ -40,3 +40,15 @@ test("backup validator accepts the existing format and rejects invalid records",
   assert.equal(validateBackup(valid).projects[0].name, "Project");
   assert.throws(() => validateBackup({ ...valid, data: { ...valid.data, projects: [{ id: "p", name: "", key: "project" }] } }), /Invalid projects record/);
 });
+
+
+test("React Founder workspace exposes the editable operating workflows and honest execution gates", async () => {
+  const app = await readFile(new URL("../frontend/App.tsx", import.meta.url), "utf8");
+  const operations = await readFile(new URL("../frontend/workspace-operations.ts", import.meta.url), "utf8");
+  for (const form of ["ProjectForm", "TaskForm", "PersonForm", "DecisionForm", "PlanForm"]) assert.match(app, new RegExp("function " + form + "\\("));
+  assert.match(app, /hasReportingCycle\(person, state\.people\)/);
+  assert.match(app, /Approve & create drafts/);
+  assert.match(app, /Evidence submission and independent review are not connected yet/);
+  assert.match(operations, /executionReadiness: "needs_contract"/);
+  assert.match(operations, /accountableManagerProfileId: manager\.id/);
+});

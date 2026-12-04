@@ -13,8 +13,8 @@
 ## React frontend migration — first slice
 
 - A React + TypeScript + Vite workspace is introduced at `/app/`; the legacy UI remains at `/`.
-- The first slice covers Overview, Today, Projects, Tasks, AI Workforce, CEO Decisions and Plans & Reviews.
-- Project creation and task capture use the existing `company-os.local.v1` browser key. Task capture requires a deliverable, acceptance criteria and evidence requirement.
+- The React slice covers Overview, Today, Projects, Tasks, AI Workforce, CEO Decisions and Plans & Reviews, including project/task editing, guarded task status changes, role charter editing, decision outcomes and manager planning briefs.
+- Project and task creation/editing use the existing `company-os.local.v1` browser key. Task capture requires a deliverable, acceptance criteria and evidence requirement; planning approval creates unassigned task drafts that still need a complete task contract.
 - Import/export retains `company-os-backup-v1`; malformed local data is surfaced for recovery rather than silently overwritten.
 - The React UI is local-only. It does not yet use authenticated project/task APIs, Supabase cloud sync, Gemini or AI employee execution.
 - Production frontend build is now a CI requirement. See `docs/product/frontend-migration-progress.md` and ADR 0014.

@@ -46,12 +46,14 @@ Replace the placeholders locally. URL-encode special characters in the password.
 
 ## Start and verify
 
-For local development, run Vite and the API in separate terminals:
+For local development, start both processes with one command:
 
 ```sh
-npm run dev
-npm run dev:api
+npm ci
+npm run dev:workspace
 ```
+
+Open `http://127.0.0.1:4317/app/`. The launcher starts Vite on port 4317 and the API on port 4318; Ctrl+C stops both. `npm run dev` still starts only the browser-local Vite workspace.
 
 Use `http://127.0.0.1:4317/app/` for the React workspace. For a production-style local run, use `npm run build && npm start`.
 

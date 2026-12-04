@@ -8,7 +8,7 @@ test("lists active organizations inside restricted verified-principal read-only 
  assert.deepEqual(await reader.listForPrincipal(principalId),[{organizationId,slug:"personal-company",displayName:"Personal Company",status:"active"}]);
  assert.equal(statements[0].sql,"BEGIN READ ONLY");assert.ok(statements.some(x=>x.sql.includes("SET LOCAL ROLE company_identity_reader")));
  assert.ok(statements.some(x=>x.sql.includes("app.authenticated_principal_id")&&x.values[0]===principalId));
- const q=statements.find(x=>x.sql.includes("JOIN public.organizations"));assert.ok(q.sql.includes("membership.status = 'active'"));assert.deepEqual(q.values,[principalId]);assert.equal(statements.at(-1).sql,"COMMIT");
+ const q=statements.find(x=>x.sql.includes("JOIN public.organizations"));assert.ok(q.sql.includes("membership.status='active'"));assert.deepEqual(q.values,[principalId]);assert.equal(statements.at(-1).sql,"COMMIT");
 });
 test("rejects invalid principal ids before opening a database connection",async()=>{
  let connections=0;const reader=new PostgresOrganizationMembershipReader({connect:async()=>{connections++;throw new Error("unexpected");}});

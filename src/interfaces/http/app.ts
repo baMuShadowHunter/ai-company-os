@@ -102,10 +102,6 @@ export function buildApiApp(dependencies: ApiDependencies): FastifyInstance {
     try { const ready = await dependencies.checkReadiness(); if (!ready) return reply.code(503).send({ status: "not_ready" as const }); return { status: "ready" as const }; }
     catch { return reply.code(503).send({ status: "not_ready" as const }); }
   });
-  if (!dependencies.organizationContext) {
-    app.get("/api/v1/identity/organizations", async (request,reply)=>reply.code(503).send({error:{code:"IDENTITY_NOT_CONFIGURED",message:"Supabase identity and database configuration are required.",requestId:request.id}}));
-    app.get("/api/v1/identity/context", async (request,reply)=>reply.code(503).send({error:{code:"IDENTITY_NOT_CONFIGURED",message:"Supabase identity and database configuration are required.",requestId:request.id}}));
-  }
   if (dependencies.organizationContext) {
     const identityGuard = createOrganizationContextGuard(app, dependencies.organizationContext);
     app.get("/api/v1/identity/organizations", async (request, reply) => {
@@ -221,6 +217,7 @@ export function buildApiApp(dependencies: ApiDependencies): FastifyInstance {
       });
     }
   } else {
+    app.get("/api/v1/identity/organizations", async (request, reply) => reply.code(503).send({ error: { code: "IDENTITY_NOT_CONFIGURED", message: "Configure the Supabase runtime before using authenticated API routes.", requestId: request.id } }));
     app.get("/api/v1/identity/context", async (request, reply) => reply.code(503).send({ error: { code: "IDENTITY_NOT_CONFIGURED", message: "Configure the Supabase runtime before using authenticated API routes.", requestId: request.id } }));
   }
   return app;

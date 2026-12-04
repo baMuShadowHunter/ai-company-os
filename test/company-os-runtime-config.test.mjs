@@ -4,7 +4,7 @@ import { readCompanyOsRuntimeConfig, InvalidCompanyOsRuntimeConfigError } from "
 const auth={SUPABASE_URL:"https://example.supabase.co",SUPABASE_PUBLISHABLE_KEY:"sb_publishable_test"};
 const database="postgresql://company_os_backend:pw@db.example.com:5432/postgres?sslmode=require";
 test("no cloud variables preserves local-only mode",()=>assert.equal(readCompanyOsRuntimeConfig({}),null));
-test("public Supabase Auth config works without a database password",()=>assert.deepEqual(readCompanyOsRuntimeConfig(auth),auth));
+test("public Supabase Auth config works without a database password",()=>assert.deepEqual(readCompanyOsRuntimeConfig(auth),{supabaseUrl:auth.SUPABASE_URL,supabasePublishableKey:auth.SUPABASE_PUBLISHABLE_KEY}));
 test("partial Supabase public config is rejected",()=>assert.throws(()=>readCompanyOsRuntimeConfig({SUPABASE_URL:auth.SUPABASE_URL}),InvalidCompanyOsRuntimeConfigError));
 test("database connection requires restricted backend role and Supabase identity pair",()=>{
  assert.equal(readCompanyOsRuntimeConfig({...auth,DATABASE_URL:database})?.databaseUrl,database);

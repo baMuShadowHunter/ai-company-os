@@ -90,19 +90,20 @@ var state=load();
 function save(){localStorage.setItem(KEY,JSON.stringify(state));render();}
 function id(){return (crypto&&crypto.randomUUID)?crypto.randomUUID():"id-"+Date.now()+"-"+Math.random().toString(16).slice(2);}
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function sortTasks(items){var rank={Critical:0,High:1,Medium:2,Low:3};return items.slice().sort(function(a,b){var priority=(rank[a.priority]??4)-(rank[b.priority]??4);if(priority!==0)return priority;if(a.dueDate&&b.dueDate)return a.dueDate.localeCompare(b.dueDate);if(a.dueDate)return -1;if(b.dueDate)return 1;return String(a.createdAt||"").localeCompare(String(b.createdAt||"");});}
 function projectName(pid){var p=state.projects.find(function(x){return x.id===pid;});return p?p.name:"No project";}
 function statusLabel(s){return ({active:"Active",planning:"Planning",paused:"Paused",completed:"Completed",todo:"To do",in_progress:"In progress",review:"In review",done:"Done",blocked:"Blocked"})[s]||s;}
 function badgeClass(s){return s==="active"||s==="done"||s==="completed"?"green":s==="review"||s==="planning"||s==="in_progress"?"amber":s==="blocked"||s==="paused"?"red":"";}
 function showView(name){document.querySelectorAll(".view").forEach(function(v){v.classList.toggle("active",v.id==="view-"+name);});document.querySelectorAll("[data-view]").forEach(function(b){b.classList.toggle("active",b.dataset.view===name);});var titles={overview:"Founder overview",projects:"Projects",tasks:"Tasks & work",people:"AI workforce"};document.getElementById("pageTitle").textContent=titles[name]||"Founder workspace";}
 function empty(message,detail){return '<div class="empty"><b>'+esc(message)+'</b>'+esc(detail||"")+'</div>';}
 function render(){
- document.getElementById("statProjects").textContent=state.projects.filter(function(p){return p.status!=="completed";}).length;
+ document.getElementById("statProjects").textContent=state.projects.filter(function(p){return p.status==="active";}).length;
  document.getElementById("statTasks").textContent=state.tasks.filter(function(t){return t.status!=="done";}).length;
  document.getElementById("statReview").textContent=state.tasks.filter(function(t){return t.status==="review";}).length;
  document.getElementById("statPeople").textContent=state.people.length;
  var op=state.projects.slice(0,5);
  document.getElementById("overviewProjects").innerHTML=op.length?op.map(function(p){return '<div class="list-row"><div><b>'+esc(p.name)+'</b><small>'+esc(p.key)+' · '+esc(p.type)+'</small></div><span class="badge '+badgeClass(p.status)+'">'+esc(statusLabel(p.status))+'</span></div>';}).join(""):empty("No projects yet","Create your first project to start building your portfolio.");
- var ot=state.tasks.filter(function(t){return t.status!=="done";}).slice(0,5);
+ var ot=sortTasks(state.tasks.filter(function(t){return t.status!=="done";})).slice(0,5);
  document.getElementById("overviewTasks").innerHTML=ot.length?ot.map(function(t){return '<div class="list-row"><div><b>'+esc(t.title)+'</b><small>'+esc(projectName(t.projectId))+' · '+esc(t.department)+'</small></div><span class="badge '+badgeClass(t.status)+'">'+esc(statusLabel(t.status))+'</span></div>';}).join(""):empty("No open tasks","Add work to a project and track it here.");
  renderProjects();renderTasks();renderPeople();
 }
@@ -114,7 +115,7 @@ function renderProjects(){
 }
 function renderTasks(){
  var q=(document.getElementById("taskSearch").value||"").toLowerCase(),pf=document.getElementById("taskProjectFilter").value,sf=document.getElementById("taskStatusFilter").value;
- var list=state.tasks.filter(function(t){return (pf==="all"||t.projectId===pf)&&(sf==="all"||t.status===sf)&&((t.title+" "+t.description+" "+t.department).toLowerCase().indexOf(q)>=0);});
+ var list=sortTasks(state.tasks.filter(function(t){return (pf==="all"||t.projectId===pf)&&(sf==="all"||t.status===sf)&&((t.title+" "+t.description+" "+t.department).toLowerCase().indexOf(q)>=0);}));
  document.getElementById("taskRows").innerHTML=list.length?list.map(function(t){return '<tr><td><b>'+esc(t.title)+'</b><small>'+esc(t.description||"")+'</small></td><td>'+esc(projectName(t.projectId))+'</td><td>'+esc(t.department)+'</td><td>'+esc(t.assignee||"Unassigned")+'</td><td><span class="badge">'+esc(t.priority)+'</span></td><td>'+(t.dueDate?esc(t.dueDate):'<span class="muted">Not set</span>')+'</td><td><select class="field" data-task-status="'+esc(t.id)+'"><option value="todo" '+(t.status==="todo"?"selected":"")+'>To do</option><option value="in_progress" '+(t.status==="in_progress"?"selected":"")+'>In progress</option><option value="review" '+(t.status==="review"?"selected":"")+'>In review</option><option value="done" '+(t.status==="done"?"selected":"")+'>Done</option><option value="blocked" '+(t.status==="blocked"?"selected":"")+'>Blocked</option></select></td><td><button class="btn small ghost" data-edit-task="'+esc(t.id)+'">Edit</button> <button class="btn small ghost danger" data-delete-task="'+esc(t.id)+'">Delete</button></td></tr>';}).join(""):'<tr><td colspan="8">'+empty("No tasks found","Create a task to turn a project goal into trackable work.")+'</td></tr>';
 }
 function renderPeople(){

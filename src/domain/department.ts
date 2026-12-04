@@ -106,7 +106,7 @@ export function transitionDepartment(
     return failure("invalid_transition", "An archived department must be reactivated before it can be changed.");
   }
   let next: Department = department;
-  let reason = command.type;
+  let reason: string = command.type;
   switch (command.type) {
     case "rename":
       if (!nonBlank(command.name) || command.name.trim().length > 120) return failure("invalid_name", "Department name must contain between 1 and 120 characters.");

@@ -1,29 +1,31 @@
 # UI-to-API contract and repository structure gap audit v0.1
 
-- Date: 2026-12-03
+- Date: 2026-12-04
 - Branch: `dev`
 - Status: Evidence-based audit and proposed implementation sequence; not a framework/transport approval
 - Inputs: README, package.json, CEO Workspace UX blueprint, wireframes, MVP vertical slice, domain model, state machines, authorization matrix and control-plane/worker protocol contract
 
 ## 1. Executive finding
 
-The repository has meaningful domain and infrastructure proofs, but it is not yet a deployable Company OS application.
+The repository has meaningful domain and infrastructure proofs plus a browser-local founder workspace, but it is not yet a deployable, authenticated Company OS application.
 
 Confirmed current baseline:
 - TypeScript ESM project with Node.js engine range `>=26.14.0 <27`.
 - Current package scripts: `test`, `test:postgres`, `typecheck`, `check`.
 - Runtime dependency is PostgreSQL client `pg`; development dependencies are TypeScript and Node/PostgreSQL types.
-- Pure TypeScript domain cores exist for Task, ApprovalRequest, ExecutionAttempt and TaskExecutionRun.
+- Pure TypeScript domain cores exist for Project, Task, ApprovalRequest, ExecutionAttempt and TaskExecutionRun.
+- Project and task application services and PostgreSQL repository prototypes exist with unit and PostgreSQL integration tests.
 - WorkerInstance and worker tool-action authorization are experimental alternatives/evaluators.
-- PostgreSQL proof scripts cover principal/tenant integrity, WorkerInstance alternative model, authorization transactions and tenant transaction helper.
-- CEO Workspace UX blueprint and low-fidelity wireframes are specifications only.
+- PostgreSQL proof scripts cover principal/tenant integrity, WorkerInstance alternative model, authorization transactions, tenant transaction helper and task/project persistence behavior.
+- A browser-local founder workspace exists for portfolio, projects, tasks, workforce profiles, planning briefs, decisions, daily queue and exports; it is not API-backed.
 
 Not evidenced as implemented in the current repository baseline:
 - Human authentication/session management and organization membership service.
-- Production application HTTP/API server and API route/controller layer.
-- Production repositories/application services for projects, tasks, workforce, approvals, audit, evidence and integrations.
-- Production application database schema/migrations and application DB adapter for the full domain.
-- Frontend application, design system implementation, routing and browser session handling.
+- Authenticated project/task HTTP routes and a complete API contract; the Fastify app currently serves the local workspace and health/readiness endpoints.
+- Production authorization policy implementation and human authentication/session management.
+- Production repositories/application services for workforce, approvals, audit, evidence and integrations; project/task services and repositories are prototypes.
+- Production application migrations and full schema lifecycle; current PostgreSQL SQL files are disposable proofs.
+- API-backed frontend, browser session handling and cross-device persistence; the existing founder workspace is browser-local.
 - Production agent manager/orchestrator, scheduler, durable workflow engine and isolated execution runtime.
 - GitHub App installation, repository grant UI and credential broker.
 - Artifact storage, evidence verification pipeline, notifications and operational deployment stack.
@@ -48,8 +50,8 @@ This audit uses repository README/package metadata and the named source/document
 |---|---|---|---|
 | Application shell and session | Sign-in/out, current principal, organization context, permission-aware navigation | Authorization vocabulary and principal model are documented | **Missing:** production identity provider, session service, user/org membership API and frontend |
 | Overview | Permission-filtered attention queue, counts, active projects, recent audit/activity, actionable links | UX/wireframe specifies the read model; task/run/approval concepts exist | **Contract/design only:** no dashboard query service/read model/API |
-| Projects list/detail | Create/read/update/archive projects; project tasks, resources and scoped activity | Project domain described in conceptual model and UX; permission identifiers proposed | **Missing:** executable project domain/application service, persistence and API |
-| Task register/create/edit/detail | Search/filter, task CRUD, criteria, assignment, dependencies, transitions, history | Task TypeScript domain core and tests are documented; state machine and authorization vocabulary exist | **Partial:** task lifecycle core exists; production task application service, repository, API, project linkage and authenticated policy integration are not evidenced |
+| Projects list/detail | Create/read/update/archive projects; project tasks, resources and scoped activity | Browser-local portfolio/detail prototype; Project domain, application service and PostgreSQL repository prototype with tests | **Partial:** no authenticated HTTP routes, production migration, project activity/resource API, or milestone aggregate/persistence; backend project status is not mapped to local UI status |
+| Task register/create/edit/detail | Search/filter, task CRUD, criteria, assignment, dependencies, transitions, history | Browser-local task register; Task domain, TaskService and PostgresTaskRepository prototypes with unit/PostgreSQL tests | **Partial:** no authenticated HTTP API, production authorization policy, durable task history/audit, typed task-dependency repository or evidence/review service; local task states are not mapped to backend states |
 | Workforce directory/profile | Agent identity/profile, reporting relationships, skills/capabilities, assignments and version history | Agent/workforce concepts and WorkerInstance alternative exist | **Prototype/design only:** WorkerInstance is explicitly experimental; no production workforce/profile API or management UI |
 | Manager plan/delegation | Plan proposals, delegation proposals, admission/rejection, accountable actor and audit history | Domain/protocol and authorization concepts describe proposals and admission | **Contract/design only:** no integrated manager orchestration/delegation service evidenced |
 | Execution workspace | Workflow/run/attempt timeline, current generation/lease, worker status, manifest scope, logs and artifacts | ExecutionAttempt and TaskExecutionRun domain cores; worker protocol and state-machine contracts; PostgreSQL proofs | **Partial:** lifecycle cores/proofs exist; production scheduler, worker dispatcher, event intake, runtime, log/artifact APIs and UI are missing |
@@ -201,11 +203,12 @@ Every command must:
 - Add tenant isolation and negative authorization tests.
 
 ### Gate C — first usable control-plane slice
-- Project/task application services and PostgreSQL repositories.
-- Versioned API contracts and HTTP adapter.
-- Minimal web application: sign-in, shell, overview, project/task create/detail.
-- Task history and audit read model.
-- End-to-end test with a human-created task; no AI execution yet.
+- Project/task application services and PostgreSQL repositories exist as prototypes; verify and harden their contracts.
+- Define explicit local-workspace-to-domain status and field mappings before integration.
+- Add authenticated, versioned project/task API contracts and HTTP routes.
+- Implement human authentication/session and resource-level authorization dependencies.
+- Connect the founder workspace to the API only after the API and identity boundaries are tested.
+- Add task history/audit read model and end-to-end human-created task test; no AI execution yet.
 
 ### Gate D — safe execution
 - Durable execution claim/lease/generation and outbox/inbox.
@@ -254,6 +257,9 @@ The current `package.json` does not evidence a frontend framework, HTTP framewor
 ## 9. Open decisions and blockers
 
 1. Authentication/session provider and deployment trust model.
+2. Project milestone attributes, task relationship, lifecycle and completion semantics.
+3. Typed task dependency direction/type semantics, cross-project policy and cycle enforcement.
+4. Explicit mapping between local workspace status vocabularies and backend domain state machines.
 2. API transport and contract/schema tooling.
 3. Frontend framework and design-system implementation.
 4. Production migration strategy and application schema baseline.
@@ -283,3 +289,8 @@ These are real decisions; do not silently fill them with assumptions.
 - `docs/architecture/authorization-matrix-v1.md`
 - `docs/architecture/control-plane-execution-api-contract-v1.md`
 - `docs/security/threat-model-v1-2026-12-03.md`
+
+
+## 12. Project milestone and task dependency contract reconciliation
+
+See [Project milestone and task dependency contract gap audit](project-milestone-and-task-dependency-contract-gap-audit-v0.1.md). The conceptual product/domain documents require milestones and typed task dependencies, but the current executable models do not yet provide these capabilities. The audit also records the local-workspace/backend state-vocabulary mismatch. These are explicit integration gates, not silently inferred mappings.

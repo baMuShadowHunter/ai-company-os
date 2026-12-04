@@ -24,12 +24,12 @@ No AI employee currently plans, delegates or executes work autonomously inside t
 |---|---|
 | Repository | `baMuShadowHunter/ai-company-os` |
 | Active work branch | `dev` |
-| Snapshot commit | `2ef42d7dbb2916f244f94cbf4fe04bb60339419e` |
+| Snapshot commit | `286e36274d7e111f21b5cea77768c170b92e7a4f` |
 | `main` | Separate and unchanged at `e8a78930ffed79917500b2696680278989f8fffbf` |
-| Latest GitHub Actions run for snapshot | Run #47274876961 — completed successfully |
+| Latest GitHub Actions run for snapshot | Run #197 (`47279545771`) — completed successfully for `286e362` |
 | CI scope | Type-check, API/domain checks and configured PostgreSQL proofs in that workflow |
 | Frontend persistence | Browser local storage only |
-| Backend persistence | Project repository/proofs and transaction helpers exist; no complete task persistence/API |
+| Backend persistence | Project and task application/repository prototypes with PostgreSQL integration proofs; no authenticated project/task HTTP API or production migration system |
 | AI execution | Not implemented |
 | Knowledge Factory | Architecture/research only; not implemented |
 
@@ -58,6 +58,8 @@ CI success means the checks in that workflow passed for the exact commit. It doe
 - JSON export/import and local browser persistence.
 - Task contracts requiring expected deliverable, acceptance criteria and evidence requirements for tasks created/edited through the form.
 - Compatibility marker for older tasks without task contracts.
+- Company-wide portfolio attention snapshot and pending CEO decision inbox.
+- Project detail view showing existing project fields, linked local tasks, deterministic work-health counts and related planning briefs.
 
 **Limit:** this is a local UI prototype. It does not invoke AI managers, enforce authorization, persist to the backend or verify submitted evidence. A contract marked complete means its fields are present, not that work is complete.
 
@@ -65,15 +67,16 @@ CI success means the checks in that workflow passed for the exact commit. It doe
 
 - Fastify health/readiness API foundation.
 - Organization identity-context contracts and fail-closed context guard.
-- Project domain and project application/repository prototype.
-- Task domain state machine with versioned transitions, acceptance criteria, evidence references, independent-review rule and lifecycle tests.
+- Project domain, project application service and PostgreSQL repository prototype with integration tests.
+- Task domain state machine plus `TaskService` and `PostgresTaskRepository` prototypes, with focused unit and PostgreSQL integration tests.
+- Task repository proof covers tenant-scoped create/read, compare-and-swap update, membership/project validation and rollback for invalid acceptance-criteria replacement.
 - Approval-request domain core.
 - Execution-attempt and TaskExecutionRun domain cores with attempt/generation and retry-budget rules.
 - Worker identity/authorization domain prototypes.
 - PostgreSQL tenant transaction helper and proofs for principal/tenant relationships, identity membership lookup, WorkerInstance alternative model and authorization transactions.
 - Strict TypeScript and automated unit/integration proof workflows.
 
-**Limit:** task service/repository prototypes are not yet exposed through authenticated HTTP routes or connected to the workspace. The authorization engine is injected, not implemented as a production policy service. Review submission/decisions are deliberately gated until evidence verification and an ordinary reviewer-decision permission are defined. Audit/outbox persistence and production migrations are not implemented.
+**Limit:** project/task services and repositories are prototypes, not authenticated HTTP routes and are not connected to the local workspace. The authorization engine is injected, not implemented as a production policy service. Review submission/decisions are deliberately gated until evidence verification and an ordinary reviewer-decision permission are defined. Audit/outbox persistence and production migrations are not implemented. The local workspace's project/task status vocabularies are not yet mapped to the backend domain state machines.
 
 ### 3.4 Research and architecture
 
@@ -127,8 +130,9 @@ Remaining work:
 - Complete server-side organization membership and authorization policy evaluation.
 - Complete production database migrations and tenant-safe schema for the selected slice.
 - Build transaction boundaries that atomically persist aggregate state, audit events and outbox records.
-- Implement project and task application services/repositories with concurrency control.
-- Expose versioned HTTP routes with schemas, stable errors and authenticated request context.
+- Treat project/task application services and repositories as existing prototypes; harden their contracts where required.
+- Expose versioned project/task HTTP routes with schemas, stable errors and authenticated request context.
+- Define and test explicit mappings between the browser-local project/task status vocabulary and backend domain states before connecting the UI.
 - Add authorization-denial, cross-tenant, concurrency and rollback tests.
 
 Exit gate:
@@ -140,10 +144,12 @@ Exit gate:
 
 ### Phase 2 — Work lifecycle, evidence and review
 
-**Status: domain prototypes exist; application/persistence/UI integration is incomplete.**
+**Status: task domain, application service and PostgreSQL repository prototypes exist; evidence/review and end-to-end integration remain incomplete.**
 
 Remaining work:
 - Align the task contract across UI and backend: expected deliverable, acceptance criteria, evidence policy, owner, scope and dependencies.
+- Define typed task dependency edges; current task blocker records are not a durable task-to-task dependency graph.
+- Define project milestone fields, task relationships and completion semantics before implementing milestone persistence.
 - Persist task transitions with expected-version checks and immutable history.
 - Implement artifact/evidence registration, storage references, hashes/provenance and access checks.
 - Verify evidence against every acceptance criterion before review.
@@ -364,4 +370,12 @@ This is the acceptance target for the full vision. The phases above are the deli
 - Added a project detail view backed by existing local project, task and planning-brief records.
 - Shows the current project fields, linked tasks, task-health breakdown and associated planning briefs.
 - Supports opening a linked task, editing the project and creating a task with the project preselected.
-- No milestone entity or milestone workflow was added: the current project model and founder workspace do not define milestone fields, completion rules, ownership or date semantics. Milestone design remains an explicit follow-up decision rather than an invented data model.
+- The conceptual domain model names a Milestone as a meaningful project checkpoint, but the logical ER model, executable Project aggregate, database proof and local workspace do not yet implement a milestone entity or define its fields/relationship/completion semantics. This gap is recorded for explicit design before implementation.
+
+
+### Project milestone, dependency and cross-layer status contract audit — 2026-12-04
+
+- Reconciled the executable project/task code with the existing domain model, logical ER model, database blueprint, MVP scope and CEO workspace UX.
+- Confirmed that the conceptual model includes a project Milestone and typed TaskDependency concepts, but the executable Project aggregate and SQL proofs do not yet implement milestone persistence, while the current Task aggregate's blocker list is not a typed task-to-task dependency graph.
+- Identified a cross-layer status mismatch: the browser-local workspace uses project states such as `planning`, `active`, `paused`, `completed` and task states such as `todo`, `in_progress`, `review`, `done`, `blocked`; the backend Project and Task domains use different state sets. No mapping/API contract currently connects them.
+- Added a dedicated gap audit. No guessed milestone fields, dependency semantics or status mappings were introduced.

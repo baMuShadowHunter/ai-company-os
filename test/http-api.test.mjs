@@ -17,6 +17,9 @@ test("local founder workspace is served from the application root", async () => 
     assert.match(response.body, /data-edit-project/);
     assert.match(response.body, /data-edit-task/);
     assert.match(response.body, /Due date/);
+    assert.match(response.body, /CEO decisions/);
+    assert.match(response.body, /data-decision-action/);
+    assert.match(response.body, /company-os-backup-v1/);
   } finally {
     await app.close();
   }

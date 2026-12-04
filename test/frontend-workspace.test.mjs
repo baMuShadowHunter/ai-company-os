@@ -1,0 +1,42 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { readWorkspace, validateBackup, WORKSPACE_STORAGE_KEY } from "../frontend/workspace.ts";
+
+function memoryStorage(initial = null) {
+  let value = initial;
+  return {
+    getItem(key) { assert.equal(key, WORKSPACE_STORAGE_KEY); return value; },
+    setItem(_key, next) { value = next; },
+  };
+}
+
+test("React workspace uses the existing local workspace key and keeps the legacy backup contract", async () => {
+  const source = await readFile(new URL("../frontend/workspace.ts", import.meta.url), "utf8");
+  assert.match(source, /company-os\.local\.v1/);
+  assert.match(source, /company-os-backup-v1/);
+  assert.equal(readWorkspace(memoryStorage()).state.people.length, 10);
+});
+
+test("workspace reader preserves valid existing local records without reshaping them", () => {
+  const existing = { projects: [{ id: "p1", name: "Existing", key: "existing", customField: "preserve" }], tasks: [], people: [{ id: "role-ceo", name: "Founder / CEO", customField: "preserve" }], decisions: [], plans: [] };
+  const result = readWorkspace(memoryStorage(JSON.stringify(existing)));
+  assert.equal(result.recovery, null);
+  assert.equal(result.state.projects[0].customField, "preserve");
+  assert.equal(result.state.people[0].customField, "preserve");
+});
+
+test("malformed or structurally invalid saved data enters recovery without losing the raw value", () => {
+  for (const raw of ["{broken", JSON.stringify({ projects: "not-an-array" }), JSON.stringify([])]) {
+    const result = readWorkspace(memoryStorage(raw));
+    assert.ok(result.recovery);
+    assert.equal(result.recovery.raw, raw);
+    assert.deepEqual(result.state.projects, []);
+  }
+});
+
+test("backup validator accepts the existing format and rejects invalid records", () => {
+  const valid = { format: "company-os-backup-v1", data: { projects: [{ id: "p", name: "Project", key: "project" }], tasks: [], people: [{ id: "ceo", name: "Founder" }], decisions: [], plans: [] } };
+  assert.equal(validateBackup(valid).projects[0].name, "Project");
+  assert.throws(() => validateBackup({ ...valid, data: { ...valid.data, projects: [{ id: "p", name: "", key: "project" }] } }), /Invalid projects record/);
+});

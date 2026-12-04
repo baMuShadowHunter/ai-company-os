@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { buildApiApp } from "../src/interfaces/http/app.ts";
 
 test("local founder workspace is served from the application root", async () => {
@@ -70,4 +71,27 @@ test("identity context route rejects missing membership and identity-provider ou
   assert.equal(response.statusCode,503);
   assert.equal(response.json().error.code,"IDENTITY_LOOKUP_UNAVAILABLE");
  }finally{await app.close();}
+});
+
+
+test("serves the built React Founder workspace under /app without replacing the legacy root", async (t) => {
+  const indexUrl = new URL("../dist/index.html", import.meta.url);
+  if (!existsSync(indexUrl)) { t.skip("Production frontend has not been built."); return; }
+  const app = buildApiApp({ async checkReadiness() { return true; } });
+  try {
+    const legacy = await app.inject({ method: "GET", url: "/" });
+    assert.equal(legacy.statusCode, 200);
+    assert.match(legacy.body, /Founder workspace/);
+    const response = await app.inject({ method: "GET", url: "/app/" });
+    assert.equal(response.statusCode, 200);
+    assert.match(response.headers["content-type"] ?? "", /text\/html/);
+    assert.match(response.body, /Company OS/);
+    const asset = response.body.match(/src="([^"]+\.js)"/);
+    assert.ok(asset, "built React entry bundle should be referenced");
+    const bundle = await app.inject({ method: "GET", url: new URL(asset[1], "http://localhost").pathname });
+    assert.equal(bundle.statusCode, 200);
+    assert.match(bundle.headers["content-type"] ?? "", /javascript/);
+  } finally {
+    await app.close();
+  }
 });

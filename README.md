@@ -170,3 +170,15 @@ No framework, base repository, runtime, database, or deployment choice is consid
 - Research, architecture and implementation work happens on `dev`.
 - `main` remains the stable branch.
 - Changes reach `main` only through a reviewed pull request and explicit CEO approval.
+
+
+## Founder workspace frontend
+
+The existing workspace remains available at `/` while the React + TypeScript + Vite migration proceeds. The first React slice is available at `/app/` after a production build.
+
+- `npm run dev` starts Vite on `http://127.0.0.1:5173/app/`.
+- `npm run dev:api` starts the Fastify API on `http://127.0.0.1:4317`.
+- `npm run build` creates the production frontend in `dist/`; the Fastify server serves it under `/app/`.
+- Both UIs share the existing `company-os.local.v1` browser data and `company-os-backup-v1` backup format.
+
+The React slice is still local-only. Supabase sync, authenticated API integration, Gemini and AI employee execution are not live. See [frontend migration progress](docs/product/frontend-migration-progress.md) and [ADR 0014](docs/architecture/decisions/0014-react-frontend-pilot.md).

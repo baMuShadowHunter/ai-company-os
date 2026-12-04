@@ -1,5 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import fastifyStatic from "@fastify/static";
 import Fastify, { type FastifyInstance } from "fastify";
 import type { OrganizationContextDependencies } from "../../application/identity/organization-context-service.ts";
 import type { WorkforceHiringService, AssessWorkforceGapCommand } from "../../application/workforce/workforce-hiring-service.ts";
@@ -56,6 +60,11 @@ export function buildApiApp(dependencies: ApiDependencies): FastifyInstance {
   });
   app.setNotFoundHandler((request, reply) => reply.code(404).send({ error: { code: "NOT_FOUND", message: "The requested resource was not found.", requestId: request.id } }));
   app.get("/", async (_request, reply) => { const html = await readFile(new URL("../../../public/index.html", import.meta.url), "utf8"); return reply.type("text/html; charset=utf-8").send(html); });
+  const frontendDist = resolve(fileURLToPath(new URL("../../../dist", import.meta.url)));
+  if (existsSync(frontendDist)) {
+    app.register(fastifyStatic, { root: frontendDist, prefix: "/app/", decorateReply: false });
+    app.get("/app", async (_request, reply) => reply.redirect("/app/"));
+  }
   app.get("/workspace-storage.js", async (_request, reply) => { const source = await readFile(new URL("../../../public/workspace-storage.js", import.meta.url), "utf8"); return reply.type("text/javascript; charset=utf-8").send(source); });
   app.get("/health/live", { schema: { response: { 200: healthResponseSchema } } }, async () => ({ status: "ok" as const }));
   app.get("/health/ready", { schema: { response: { 200: healthResponseSchema, 503: healthResponseSchema } } }, async (_request, reply) => {

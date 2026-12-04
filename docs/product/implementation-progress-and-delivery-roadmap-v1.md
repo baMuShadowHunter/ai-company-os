@@ -10,15 +10,24 @@
 
 > **Workspace data-safety update — 2026-12-04:** The local browser workspace now reads persisted data through a separately tested storage adapter. Malformed JSON, invalid collection shapes and browser storage read failures enter a recovery state instead of silently loading empty collections. Normal writes and normal backup export are blocked while recovery is active; the original raw value can be exported where readable, a known-good JSON backup can be imported, or the owner can explicitly reset that browser workspace. Automated tests cover new, valid, malformed, invalid-shape and storage-unavailable cases. The UI remains localStorage-only; this change does not add cloud sync or agent execution.
 
+## React frontend migration — first slice
+
+- A React + TypeScript + Vite workspace is introduced at `/app/`; the legacy UI remains at `/`.
+- The first slice covers Overview, Today, Projects, Tasks, AI Workforce, CEO Decisions and Plans & Reviews.
+- Project creation and task capture use the existing `company-os.local.v1` browser key. Task capture requires a deliverable, acceptance criteria and evidence requirement.
+- Import/export retains `company-os-backup-v1`; malformed local data is surfaced for recovery rather than silently overwritten.
+- The React UI is local-only. It does not yet use authenticated project/task APIs, Supabase cloud sync, Gemini or AI employee execution.
+- Production frontend build is now a CI requirement. See `docs/product/frontend-migration-progress.md` and ADR 0014.
+
 ## Current technology baseline
 
 - **Frontend now:** one `public/index.html` file (HTML/CSS/vanilla JS), localStorage persistence; 82 KB / 367 lines at the inspected revision. This is a prototype, not the intended long-term component architecture.
-- **Frontend direction:** React + TypeScript + Vite accepted for the next UI implementation phase in ADR 0013. Migration has not started; existing behavior and backup compatibility must be preserved.
+- **Frontend direction:** React + TypeScript + Vite accepted in ADR 0013. The first parallel migration slice now exists at `/app/`; the legacy UI remains at `/` while feature parity and backup compatibility are completed.
 - **Backend:** Node.js 26+, strict TypeScript 5.9, Fastify 5.
 - **Database/auth:** Supabase PostgreSQL 17 and Supabase Auth; schema and server-side adapters exist, but the app still requires local runtime configuration and end-to-end verification.
 - **AI:** Gemini Developer API role-design adapter exists. A consumer Gemini subscription does not itself configure a server API key or prove live API access.
 - **Current cloud API slice:** authenticated project/task create, get, transition and collection listing endpoints exist in the backend composition. Listing supports bounded limit/offset pagination and task project filtering. The browser UI has no sign-in/session integration or cloud synchronization yet.
-- **Task listing SQL:** GitHub Actions exposed a remaining bind-parameter defect in the task collection query: the generated `LIMIT`/`OFFSET` positions were numeric literals rather than `$n` placeholders. The query now emits parameter placeholders based on whether the optional project filter is present. PostgreSQL integration tests exercise both filtered and unfiltered listing; validation is pending the current CI run.
+- **Task listing SQL:** GitHub Actions exposed a remaining bind-parameter defect in the task collection query: the generated `LIMIT`/`OFFSET` positions were numeric literals rather than `$n` placeholders. The query now emits parameter placeholders based on whether the optional project filter is present. PostgreSQL integration tests exercise both filtered and unfiltered listing; the correction is verified by successful PostgreSQL integration tests in GitHub Actions run #47336539069.
 
 ## 1. Executive status
 

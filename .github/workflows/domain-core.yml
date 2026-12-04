@@ -6,12 +6,14 @@ on:
     paths-ignore:
       - '**/*.md'
       - 'README.md'
+      - 'package-lock.json'
       - '.github/workflows/**'
   pull_request:
     branches: [dev]
     paths-ignore:
       - '**/*.md'
       - 'README.md'
+      - 'package-lock.json'
       - '.github/workflows/**'
 
 permissions:
@@ -63,6 +65,9 @@ jobs:
 
       - name: Type-check
         run: npm run typecheck
+
+      - name: Build React frontend
+        run: npm run build
 
       - name: Run domain and HTTP API tests
         run: npm test

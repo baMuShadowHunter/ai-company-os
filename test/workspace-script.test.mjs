@@ -67,7 +67,7 @@ test("backup restore validates record structure and creates a pre-restore safety
   const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
   assert.match(html, /function validateBackup\(backup\)/);
   assert.match(html, /company-os-backup-v1/);
-  assert.match(html, /Invalid \+key\+ record/);
+  assert.match(html, /Invalid .* record at row/);
   assert.match(html, /company-os-pre-restore-safety-/);
   assert.match(html, /A downloadable backup of the current data will be created first/);
   assert.match(html, /Restore was not saved because browser storage failed/);

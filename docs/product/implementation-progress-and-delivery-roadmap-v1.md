@@ -424,3 +424,13 @@ This is the acceptance target for the full vision. The phases above are the deli
 - Added focused regression tests for valid cross-department planning and invalid roles, capabilities, contracts, dependencies, cycles and missing approval gates.
 - Corrected the outdated workspace regression assertion to match the current safe status controls; it no longer expects the removed review/done transition path.
 - This is a provider-neutral domain building block only. No model provider, workforce persistence, plan persistence, authenticated route, task conversion, worker dispatch or autonomous execution is claimed.
+
+
+### Provider-neutral manager planning application service — 2026-12-04
+
+- Added a manager planning application service using the proposed `workflow.plan` permission vocabulary.
+- The service authorizes the exact project before reading it, resolves the authenticated principal's manager profile, and supplies the project/workforce snapshot to an injected model port.
+- The server—not model output—sets plan ID, organization/project scope, manager identity and the original CEO goal.
+- Invalid model output is rejected by the company-plan validator; provider errors or invalid plans do not save a draft.
+- Valid proposals are saved through a repository port in `awaiting_ceo_review`; no task is auto-created, no tool permission is granted and no worker is started.
+- Unit tests use in-memory ports. Production authorization, identity provider, workforce directory, plan persistence, model adapter and HTTP route remain unimplemented.

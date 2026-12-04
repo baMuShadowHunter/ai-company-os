@@ -20,3 +20,6 @@ Evidence-based implementation status for the AI Company OS prototype.
 - [Authorization transaction proof v0.1](authorization-transaction-proof-v0.1.md)
 
 These records distinguish implemented prototypes from production-approved capabilities. A passing proof is limited to the exact behavior and commit recorded; it does not imply production readiness.
+
+- [Company work-plan validation v0.1](company-work-plan-validation-v0.1.md)
+- [Manager planning application service v0.1](manager-planning-service-v0.1.md)

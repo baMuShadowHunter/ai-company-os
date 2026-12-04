@@ -1,0 +1,244 @@
+import type { OrganizationContext } from "../identity/organization-context.ts";
+import type { Project } from "../../domain/project.ts";
+import {
+  validateCompanyWorkPlan,
+  type ProposedCompanyWorkPlan,
+  type WorkforceProfileSnapshot,
+  type CompanyWorkPlanIssue,
+} from "../../domain/company-work-plan.ts";
+
+export interface ManagerWorkforceProfile extends WorkforceProfileSnapshot {
+  readonly principalId: string;
+}
+
+export interface ManagerPlanningAuthorizationPort {
+  isAllowed(input: {
+    readonly actorPrincipalId: string;
+    readonly organizationId: string;
+    readonly permission: "workflow.plan";
+    readonly resourceId: string;
+  }): Promise<boolean>;
+}
+
+export interface PlanningProjectReader {
+  findById(organizationId: string, projectId: string): Promise<Project | null>;
+}
+
+export interface PlanningWorkforceDirectory {
+  findManagerForPrincipal(
+    organizationId: string,
+    principalId: string,
+  ): Promise<ManagerWorkforceProfile | null>;
+  listProfiles(
+    organizationId: string,
+    projectId: string,
+  ): Promise<readonly ManagerWorkforceProfile[]>;
+}
+
+export interface ManagerPlanningModelPort {
+  proposeWorkItems(input: {
+    readonly companyGoal: string;
+    readonly constraints: string;
+    readonly project: Pick<Project, "id" | "key" | "name">;
+    readonly manager: ManagerWorkforceProfile;
+    readonly workforce: readonly ManagerWorkforceProfile[];
+  }): Promise<unknown>;
+}
+
+export interface CompanyWorkPlanDraft {
+  readonly id: string;
+  readonly organizationId: string;
+  readonly projectId: string;
+  readonly proposedByPrincipalId: string;
+  readonly managerProfileId: string;
+  readonly state: "awaiting_ceo_review";
+  readonly highRiskApprovalRequired: boolean;
+  readonly plan: ProposedCompanyWorkPlan;
+  readonly createdAt: string;
+}
+
+export interface CompanyWorkPlanRepository {
+  createDraft(draft: CompanyWorkPlanDraft): Promise<CompanyWorkPlanDraft>;
+}
+
+export interface ManagerPlanningIdGenerator { next(): string; }
+export interface ManagerPlanningClock { now(): string; }
+
+export interface ManagerPlanningDependencies {
+  readonly authorization: ManagerPlanningAuthorizationPort;
+  readonly projects: PlanningProjectReader;
+  readonly workforce: PlanningWorkforceDirectory;
+  readonly model: ManagerPlanningModelPort;
+  readonly plans: CompanyWorkPlanRepository;
+  readonly ids: ManagerPlanningIdGenerator;
+  readonly clock: ManagerPlanningClock;
+}
+
+export interface ProposeCompanyPlanCommand {
+  readonly projectId: string;
+  readonly goal: string;
+  readonly constraints?: string;
+}
+
+export type ManagerPlanningErrorCode =
+  | "forbidden"
+  | "invalid_input"
+  | "project_not_found"
+  | "manager_profile_unavailable"
+  | "invalid_model_output"
+  | "planning_model_unavailable";
+
+export type ManagerPlanningResult =
+  | { readonly ok: true; readonly draft: CompanyWorkPlanDraft }
+  | {
+      readonly ok: false;
+      readonly code: ManagerPlanningErrorCode;
+      readonly message: string;
+      readonly issues?: readonly CompanyWorkPlanIssue[];
+    };
+
+function nonBlank(value: unknown): value is string {
+  return typeof value === "string" && value.trim().length > 0;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === "object" && !Array.isArray(value);
+}
+
+/**
+ * Coordinates an authorized manager planning request. The model proposes only
+ * work items; identity, project scope, plan ID and CEO-review state are assigned
+ * by the application. No plan is executed or auto-approved here.
+ */
+export class ManagerPlanningService {
+  private readonly dependencies: ManagerPlanningDependencies;
+
+  constructor(dependencies: ManagerPlanningDependencies) {
+    this.dependencies = dependencies;
+  }
+
+  async propose(
+    context: OrganizationContext,
+    command: ProposeCompanyPlanCommand,
+  ): Promise<ManagerPlanningResult> {
+    if (
+      !command ||
+      !nonBlank(command.projectId) ||
+      !nonBlank(command.goal) ||
+      command.goal.trim().length > 4000 ||
+      (command.constraints !== undefined &&
+        (typeof command.constraints !== "string" || command.constraints.length > 8000))
+    ) {
+      return {
+        ok: false,
+        code: "invalid_input",
+        message: "A project, company goal (up to 4,000 characters) and optional constraints (up to 8,000 characters) are required.",
+      };
+    }
+
+    if (context.principalKind !== "human" && context.principalKind !== "agent") {
+      return { ok: false, code: "forbidden", message: "Only an authorized human or AI manager may propose a company plan." };
+    }
+
+    const allowed = await this.dependencies.authorization.isAllowed({
+      actorPrincipalId: context.principalId,
+      organizationId: context.organizationId,
+      permission: "workflow.plan",
+      resourceId: command.projectId,
+    });
+    if (!allowed) {
+      return { ok: false, code: "forbidden", message: "The principal cannot propose a plan for this project." };
+    }
+
+    const project = await this.dependencies.projects.findById(context.organizationId, command.projectId);
+    if (!project || project.organizationId !== context.organizationId || project.status !== "active") {
+      return { ok: false, code: "project_not_found", message: "The requested active project was not found." };
+    }
+
+    const manager = await this.dependencies.workforce.findManagerForPrincipal(
+      context.organizationId,
+      context.principalId,
+    );
+    if (!manager || manager.principalId !== context.principalId || manager.status !== "active" ||
+      (manager.level !== "executive" && manager.level !== "manager")) {
+      return {
+        ok: false,
+        code: "manager_profile_unavailable",
+        message: "The authenticated principal is not mapped to an active executive or manager profile.",
+      };
+    }
+
+    const workforce = await this.dependencies.workforce.listProfiles(
+      context.organizationId,
+      command.projectId,
+    );
+    const matchingManagerProfiles = workforce.filter((profile) =>
+      profile.id === manager.id && profile.principalId === context.principalId,
+    );
+    if (matchingManagerProfiles.length !== 1) {
+      return {
+        ok: false,
+        code: "manager_profile_unavailable",
+        message: "The manager profile must appear exactly once in the current workforce directory.",
+      };
+    }
+
+    let modelOutput: unknown;
+    try {
+      modelOutput = await this.dependencies.model.proposeWorkItems({
+        companyGoal: command.goal.trim(),
+        constraints: command.constraints?.trim() ?? "",
+        project: { id: project.id, key: project.key, name: project.name },
+        manager,
+        workforce,
+      });
+    } catch {
+      return {
+        ok: false,
+        code: "planning_model_unavailable",
+        message: "The planning model could not produce a proposal. No plan was saved.",
+      };
+    }
+
+    if (!isRecord(modelOutput) || !Array.isArray(modelOutput.workItems)) {
+      return {
+        ok: false,
+        code: "invalid_model_output",
+        message: "The planning model must return a workItems array. No plan was saved.",
+      };
+    }
+
+    // Model output cannot choose its own identity, organization, project, or
+    // authenticated manager. These fields are constructed from trusted context.
+    const planId = this.dependencies.ids.next();
+    const validation = validateCompanyWorkPlan({
+      id: planId,
+      goal: command.goal.trim(),
+      proposingManagerProfileId: manager.id,
+      workItems: modelOutput.workItems,
+    }, workforce);
+
+    if (!validation.ok) {
+      return {
+        ok: false,
+        code: "invalid_model_output",
+        message: "The proposed work plan failed workforce, dependency or approval validation.",
+        issues: validation.issues,
+      };
+    }
+
+    const draft: CompanyWorkPlanDraft = {
+      id: planId,
+      organizationId: context.organizationId,
+      projectId: project.id,
+      proposedByPrincipalId: context.principalId,
+      managerProfileId: manager.id,
+      state: "awaiting_ceo_review",
+      highRiskApprovalRequired: validation.requiresCeoApproval,
+      plan: validation.plan,
+      createdAt: this.dependencies.clock.now(),
+    };
+
+    return { ok: true, draft: await this.dependencies.plans.createDraft(draft) };
+  }
+}

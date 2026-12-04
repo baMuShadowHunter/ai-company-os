@@ -82,7 +82,11 @@ export interface TaskServiceDependencies {
  * evidence registry and a distinct reviewer permission contract exist.
  */
 export class TaskService {
-  constructor(private readonly dependencies: TaskServiceDependencies) {}
+  private readonly dependencies: TaskServiceDependencies;
+
+  constructor(dependencies: TaskServiceDependencies) {
+    this.dependencies = dependencies;
+  }
 
   async create(context: OrganizationContext, command: CreateTaskCommand): Promise<TaskServiceResult> {
     if (!command || typeof command !== "object") {

@@ -91,7 +91,11 @@ function uniqueViolation(error: unknown): boolean {
 
 /** PostgreSQL task adapter. Pool must use the tenant runtime role. */
 export class PostgresTaskRepository implements TaskRepositoryPort {
-  constructor(private readonly pool: Pick<Pool, "connect">) {}
+  private readonly pool: Pick<Pool, "connect">;
+
+  constructor(pool: Pick<Pool, "connect">) {
+    this.pool = pool;
+  }
 
   async create(task: Task): Promise<Task> {
     try {
@@ -166,14 +170,12 @@ export class PostgresTaskRepository implements TaskRepositoryPort {
   async update(task: Task, expectedVersion: number): Promise<Task | null> {
     try {
       return await withTenantTransaction(this.pool, task.organizationId, async (client: Pick<PoolClient, "query">) => {
-        const principals = [...new Set([
-          ...(task.accountableOwnerPrincipalId ? [task.accountableOwnerPrincipalId] : []),
-          ...(task.assigneePrincipalId ? [task.assigneePrincipalId] : []),
-        ])];
-        await this.assertActiveMemberships(
-          client, task.organizationId, principals,
-          task.assigneePrincipalId ? "assignee" : "owner",
-        );
+        if (task.accountableOwnerPrincipalId) {
+          await this.assertActiveMemberships(client, task.organizationId, [task.accountableOwnerPrincipalId], "owner");
+        }
+        if (task.assigneePrincipalId) {
+          await this.assertActiveMemberships(client, task.organizationId, [task.assigneePrincipalId], "assignee");
+        }
 
         const updated = await client.query<TaskRow>(
           `UPDATE public.tasks SET

@@ -46,3 +46,8 @@ A requisition may be rejected or cancelled with a recorded reason. Each transiti
 ## Not yet live
 
 The app's authenticated runtime and model adapter are not wired to this service. The HR & Talent Manager workforce profile is currently planned, not active. This code does not claim that an autonomous HR agent is already hiring or that AI employees are executing tasks. Those require model-backed agent identity provisioning, authorization grants, orchestration and a connected application runtime.
+
+
+## Runtime privilege boundary
+
+AI principals are created only through the tenant-checked `provision_ai_employee_principal` database function. The non-login runtime role has no direct insert privilege on principal or membership tables and no direct delete privilege on departments, workforce profiles or requisitions. Lifecycle states and attributed events preserve the audit trail.

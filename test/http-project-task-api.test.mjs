@@ -1,0 +1,138 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { buildApiApp } from "../src/interfaces/http/app.ts";
+
+const principalId = "11000000-0000-4000-8000-000000000001";
+const organizationId = "10000000-0000-4000-8000-000000000001";
+const projectId = "81000000-0000-4000-8000-000000000001";
+const taskId = "91000000-0000-4000-8000-000000000001";
+const context = { principalId, principalKind: "human", organizationId };
+
+function identity() {
+  return {
+    authentication: {
+      async verifyCredential(credential) {
+        if (credential.value !== "valid-token") throw new Error("invalid credential");
+        return { principalId, kind: "human", status: "active" };
+      },
+    },
+    memberships: {
+      async findForPrincipalInOrganization(id, orgId) {
+        return id === principalId && orgId === organizationId
+          ? [{ principalId: id, organizationId: orgId, status: "active" }]
+          : [];
+      },
+    },
+  };
+}
+const authHeaders = {
+  authorization: "Bearer valid-token",
+  "x-organization-id": organizationId,
+};
+
+test("project creation requires verified identity and derives tenant from context", async () => {
+  const calls = [];
+  const app = buildApiApp({
+    async checkReadiness() { return true; },
+    organizationContext: identity(),
+    projects: {
+      async create(ctx, command) { calls.push({ ctx, command }); return { ok: true, project: { id: projectId, ...command, organizationId } }; },
+      async get() { throw new Error("not expected"); },
+    },
+  });
+  try {
+    const unauthenticated = await app.inject({
+      method: "POST", url: "/api/v1/projects",
+      payload: { key: "ai-company-os", name: "AI Company OS", ownerPrincipalId: principalId },
+    });
+    assert.equal(unauthenticated.statusCode, 401);
+    assert.equal(calls.length, 0);
+
+    const response = await app.inject({
+      method: "POST", url: "/api/v1/projects", headers: authHeaders,
+      payload: { key: "ai-company-os", name: "AI Company OS", ownerPrincipalId: principalId },
+    });
+    assert.equal(response.statusCode, 201);
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].ctx.organizationId, organizationId);
+    assert.equal(calls[0].ctx.principalId, principalId);
+    assert.equal(calls[0].command.key, "ai-company-os");
+  } finally {
+    await app.close();
+  }
+});
+
+test("project API rejects caller-supplied organization identity", async () => {
+  const app = buildApiApp({
+    async checkReadiness() { return true; },
+    organizationContext: identity(),
+    projects: { async create() { throw new Error("must not reach service"); }, async get() { throw new Error("unused"); } },
+  });
+  try {
+    const response = await app.inject({
+      method: "POST", url: "/api/v1/projects", headers: authHeaders,
+      payload: { key: "bad-tenant", name: "Bad tenant", ownerPrincipalId: principalId, organizationId: "20000000-0000-4000-8000-000000000002" },
+    });
+    assert.equal(response.statusCode, 400);
+    assert.equal(response.json().error.code, "VALIDATION_ERROR");
+  } finally {
+    await app.close();
+  }
+});
+
+test("task creation is tenant-bound and returns the service result", async () => {
+  const calls = [];
+  const app = buildApiApp({
+    async checkReadiness() { return true; },
+    organizationContext: identity(),
+    tasks: {
+      async create(ctx, command) { calls.push({ ctx, command }); return { ok: true, task: { id: taskId, organizationId, ...command, state: "draft", version: 0 } }; },
+      async get() { throw new Error("unused"); },
+      async transition() { throw new Error("unused"); },
+    },
+  });
+  try {
+    const response = await app.inject({
+      method: "POST", url: "/api/v1/tasks", headers: authHeaders,
+      payload: { projectId, title: "Build the CEO workspace", description: "Persist tasks safely." },
+    });
+    assert.equal(response.statusCode, 201);
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].ctx.organizationId, organizationId);
+    assert.equal(calls[0].ctx.principalId, principalId);
+    assert.equal(calls[0].command.projectId, projectId);
+  } finally {
+    await app.close();
+  }
+});
+
+test("task transition forwards expected version and authenticated context", async () => {
+  const calls = [];
+  const app = buildApiApp({
+    async checkReadiness() { return true; },
+    organizationContext: identity(),
+    tasks: {
+      async create() { throw new Error("unused"); },
+      async get() { throw new Error("unused"); },
+      async transition(ctx, id, command, expectedVersion) {
+        calls.push({ ctx, id, command, expectedVersion });
+        return { ok: false, code: "unsupported_transition", message: "Review is gated." };
+      },
+    },
+  });
+  try {
+    const response = await app.inject({
+      method: "PATCH", url: `/api/v1/tasks/${taskId}`, headers: authHeaders,
+      payload: { expectedVersion: 3, command: { type: "review", outcome: "passed", findings: [] } },
+    });
+    assert.equal(response.statusCode, 400);
+    assert.equal(response.json().error.code, "UNSUPPORTED_TRANSITION");
+    assert.deepEqual(calls, [{
+      ctx: context, id: taskId,
+      command: { type: "review", outcome: "passed", findings: [] },
+      expectedVersion: 3,
+    }]);
+  } finally {
+    await app.close();
+  }
+});

@@ -125,6 +125,15 @@ Research and proposed architecture are in progress. The `dev` branch contains do
 - [UI-to-API contract and repository structure gap audit v0.1](docs/architecture/ui-api-contract-and-repository-structure-gap-audit-v0.1.md)
 - [API foundation execution plan v0.1](docs/architecture/api-foundation-execution-plan-v0.1.md)
 
+### Project and task API (current authenticated slice)
+
+- `GET /api/v1/projects?limit=50&offset=0` lists projects for the verified organization context.
+- `GET /api/v1/tasks?limit=50&offset=0&projectId=<uuid>` lists tasks for that organization, optionally filtered to a project.
+- Both collection endpoints require a bearer-authenticated principal and `x-organization-id`; organization scope is derived from verified membership, never from query or body payloads.
+- Pagination is bounded to 1–100 records per request, with a maximum offset of 1,000,000. Results include `items`, `total`, `limit` and `offset`.
+- Task acceptance criteria are loaded in one batched query for the current page; ordering is stable by creation timestamp and ID.
+- This API slice is not yet wired to the browser workspace. Cloud sign-in, browser session handling, safe local-to-cloud migration and conflict UX remain separate work.
+
 ### Implementation records
 
 - [Supabase private Storage foundation v0.1](docs/implementation/supabase-private-storage-foundation-v0.1.md) — private artifact storage foundation; object access remains denied until authenticated resource authorization is integrated.

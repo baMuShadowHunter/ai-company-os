@@ -142,3 +142,33 @@ test("task transition forwards expected version and authenticated context", asyn
     await app.close();
   }
 });
+
+test("project and task collection endpoints require authentication and enforce bounded pagination", async () => {
+  const calls = [];
+  const app = buildApiApp({
+    async checkReadiness() { return true; },
+    organizationContext: identity(),
+    projects: {
+      async create() { throw new Error("unused"); }, async get() { throw new Error("unused"); },
+      async list(ctx, page) { calls.push({ kind: "projects", ctx, page }); return { ok: true, page: { items: [], total: 0, ...page } }; },
+    },
+    tasks: {
+      async create() { throw new Error("unused"); }, async get() { throw new Error("unused"); }, async transition() { throw new Error("unused"); },
+      async list(ctx, page) { calls.push({ kind: "tasks", ctx, page }); return { ok: true, page: { items: [], total: 0, ...page } }; },
+    },
+  });
+  try {
+    const unauthenticated = await app.inject({ method: "GET", url: "/api/v1/projects" });
+    assert.equal(unauthenticated.statusCode, 401);
+    const projects = await app.inject({ method: "GET", url: "/api/v1/projects?limit=20&offset=40", headers: authHeaders });
+    assert.equal(projects.statusCode, 200);
+    assert.deepEqual(calls[0], { kind: "projects", ctx: context, page: { limit: 20, offset: 40 } });
+    const tasks = await app.inject({ method: "GET", url: `/api/v1/tasks?limit=10&offset=5&projectId=${projectId}`, headers: authHeaders });
+    assert.equal(tasks.statusCode, 200);
+    assert.deepEqual(calls[1], { kind: "tasks", ctx: context, page: { limit: 10, offset: 5, projectId } });
+    const invalid = await app.inject({ method: "GET", url: "/api/v1/tasks?limit=101", headers: authHeaders });
+    assert.equal(invalid.statusCode, 400);
+  } finally {
+    await app.close();
+  }
+});

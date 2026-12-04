@@ -21,7 +21,7 @@ const project = {
 };
 
 function setup({ allowed = true, existing = project } = {}) {
-  const calls = { authorization: [], creates: [], lookups: [] };
+  const calls = { authorization: [], creates: [], lookups: [], lists: [] };
   const service = new ProjectService({
     authorization: {
       async isAllowed(input) {
@@ -120,4 +120,29 @@ test("get denies before repository lookup when policy denies", async () => {
   assert.equal(result.ok, false);
   if (!result.ok) assert.equal(result.code, "forbidden");
   assert.equal(calls.lookups.length, 0);
+});
+
+test("list checks organization read permission and delegates bounded page", async () => {
+  const { service, calls } = setup();
+  const result = await service.list(context, { limit: 25, offset: 50 });
+  assert.equal(result.ok, true);
+  assert.deepEqual(calls.authorization[0], { actorPrincipalId: context.principalId, organizationId: context.organizationId, permission: "project.read" });
+  assert.deepEqual(calls.lists[0], { organizationId: context.organizationId, page: { limit: 25, offset: 50 } });
+});
+
+test("list rejects invalid page bounds before authorization", async () => {
+  const { service, calls } = setup();
+  const result = await service.list(context, { limit: 101, offset: 0 });
+  assert.equal(result.ok, false);
+  if (!result.ok) assert.equal(result.code, "invalid_input");
+  assert.equal(calls.authorization.length, 0);
+  assert.equal(calls.lists.length, 0);
+});
+
+test("list is denied before repository access", async () => {
+  const { service, calls } = setup({ allowed: false });
+  const result = await service.list(context, { limit: 10, offset: 0 });
+  assert.equal(result.ok, false);
+  if (!result.ok) assert.equal(result.code, "forbidden");
+  assert.equal(calls.lists.length, 0);
 });

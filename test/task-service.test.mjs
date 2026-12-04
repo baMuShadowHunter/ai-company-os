@@ -22,7 +22,7 @@ const baseTask = () => createDraftTask({
 });
 
 function setup({ allowed = true, initial = null, save = true } = {}) {
-  const calls = { auth: [], creates: [], finds: [], updates: [] };
+  const calls = { auth: [], creates: [], finds: [], updates: [], lists: [] };
   let stored = initial;
   const service = new TaskService({
     authorization: {
@@ -154,4 +154,22 @@ test("start requires execution.admit rather than generic task update", async () 
   }, 0);
   assert.equal(result.ok, false);
   assert.equal(calls.auth[0].permission, "execution.admit");
+});
+
+test("list authorizes organization task read and supports project filtering", async () => {
+  const { service, calls } = setup({ initial: baseTask() });
+  const result = await service.list(context, { limit: 15, offset: 30, projectId });
+  assert.equal(result.ok, true);
+  assert.deepEqual(calls.auth[0], { actorPrincipalId: context.principalId, organizationId: context.organizationId, permission: "task.read" });
+  assert.deepEqual(calls.lists[0], { orgId: context.organizationId, page: { limit: 15, offset: 30, projectId } });
+});
+
+test("list rejects invalid project filters and page sizes before repository access", async () => {
+  const { service, calls } = setup();
+  const badPage = await service.list(context, { limit: 0, offset: 0 });
+  assert.equal(badPage.ok, false);
+  const badProject = await service.list(context, { limit: 10, offset: 0, projectId: "not-a-uuid" });
+  assert.equal(badProject.ok, false);
+  assert.equal(calls.auth.length, 0);
+  assert.equal(calls.lists.length, 0);
 });

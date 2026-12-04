@@ -23,3 +23,5 @@ These records distinguish implemented prototypes from production-approved capabi
 
 - [Company work-plan validation v0.1](company-work-plan-validation-v0.1.md)
 - [Manager planning application service v0.1](manager-planning-service-v0.1.md)
+
+- [Workforce profile domain core v0.1](workforce-profile-domain-core-v0.1.md)

@@ -443,3 +443,13 @@ This is the acceptance target for the full vision. The phases above are the deli
 - Role-charter readiness now also requires at least one declared capability.
 - Existing local profiles remain readable and derive a compatible level from their previous manager flag/name until edited.
 - Capability declarations are routing metadata only. They do not activate agents, authenticate principals, grant tools or establish authorization.
+
+
+### Workforce profile domain lifecycle — 2026-12-04
+
+- Added a versioned workforce-position domain model separate from human/AI principal identity.
+- Explicit role level, department, reporting-line reference, human/AI kind, charter version, machine-readable capabilities and lifecycle are represented in the aggregate.
+- Activation requires an assigned canonical principal of the matching kind and a complete role charter.
+- Charter revision requires suspension and increments its version; suspension/retirement require reasons; retirement is terminal.
+- The pure domain rejects self-reporting, but cross-profile reporting-line validation, principal verification, authorization and persistence remain application/infrastructure responsibilities.
+- Added focused lifecycle tests. No production workforce database, identity provider, authorization grant or executing AI agent is claimed.

@@ -8,6 +8,8 @@
 
 > **Verified update — 2026-12-04, later commits supersede earlier snapshot rows below where noted:** The current backend includes authenticated project and task create/read/transition routes plus tenant-scoped project/task collection listing endpoints. The API collection routes enforce bounded pagination and permission checks. The earlier snapshot's statements that there are no authenticated project/task HTTP routes are stale. The browser workspace remains a separate localStorage-only prototype and is not yet connected to these APIs. The current stack and frontend decision are recorded in the README and ADR 0013.
 
+> **Workspace data-safety update — 2026-12-04:** The local browser workspace now reads persisted data through a separately tested storage adapter. Malformed JSON, invalid collection shapes and browser storage read failures enter a recovery state instead of silently loading empty collections. Normal writes and normal backup export are blocked while recovery is active; the original raw value can be exported where readable, a known-good JSON backup can be imported, or the owner can explicitly reset that browser workspace. Automated tests cover new, valid, malformed, invalid-shape and storage-unavailable cases. The UI remains localStorage-only; this change does not add cloud sync or agent execution.
+
 ## Current technology baseline
 
 - **Frontend now:** one `public/index.html` file (HTML/CSS/vanilla JS), localStorage persistence; 82 KB / 367 lines at the inspected revision. This is a prototype, not the intended long-term component architecture.

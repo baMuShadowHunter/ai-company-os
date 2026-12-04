@@ -471,3 +471,14 @@ This is the acceptance target for the full vision. The phases above are the deli
 - Both tables FORCE RLS and are tested under two tenant contexts.
 - The schema records charter history with an attributable organization member.
 - This is not a production migration or repository adapter. Active membership and manager hierarchy invariants still require application-transaction enforcement; no workforce HTTP API or AI runtime is claimed.
+
+
+### Workforce profile PostgreSQL repository — 2026-12-04
+
+- Implemented tenant-scoped PostgreSQL create, find and list operations for workforce profiles.
+- The acting principal is passed from authenticated application context into repository writes; initial and revised charter history records identify that actor.
+- Active membership is checked for the actor and assigned principal inside the same tenant transaction.
+- Reporting-manager eligibility and cycle checks are repeated inside persistence, with per-organization advisory locking to serialize hierarchy writes through this adapter.
+- Profile updates use expected-version compare-and-swap. Charter-history rows are append-only for the runtime database role and commit atomically with profile updates.
+- Added PostgreSQL integration tests for tenant isolation, actor membership, cross-organization manager rejection, charter attribution, stale writes and rollback.
+- This is a repository-level implementation, not an authenticated HTTP API, production authorization evaluator, managed Department aggregate, outbox, AI employee runtime or Knowledge Factory.

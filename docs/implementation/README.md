@@ -29,3 +29,5 @@ These records distinguish implemented prototypes from production-approved capabi
 - [Workforce profile application service v0.1](workforce-profile-application-service-v0.1.md)
 
 - [Workforce profile PostgreSQL persistence proof v0.1](workforce-profile-postgresql-persistence-proof-v0.1.md)
+
+- [Workforce profile PostgreSQL persistence v0.2](workforce-profile-postgresql-persistence-proof-v0.1.md) — tenant-scoped repository adapter, charter history and concurrency tests.

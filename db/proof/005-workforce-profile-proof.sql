@@ -74,7 +74,8 @@ CREATE POLICY workforce_charter_versions_tenant_scope ON public.workforce_profil
 
 ALTER TABLE public.workforce_profiles OWNER TO company_os_schema_owner;
 ALTER TABLE public.workforce_profile_charter_versions OWNER TO company_os_schema_owner;
-GRANT SELECT,INSERT,UPDATE,DELETE ON public.workforce_profiles,public.workforce_profile_charter_versions TO company_os_runtime;
+GRANT SELECT,INSERT,UPDATE,DELETE ON public.workforce_profiles TO company_os_runtime;
+GRANT SELECT,INSERT ON public.workforce_profile_charter_versions TO company_os_runtime;
 
 INSERT INTO public.workforce_profiles (
  id,organization_id,name,title,department_id,kind,role_level,reports_to_profile_id,

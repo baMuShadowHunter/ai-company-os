@@ -37,11 +37,11 @@ function setup(options = {}) {
       async isAllowed(input) { calls.auth.push(input); return options.allowed ?? true; },
     },
     profiles: {
-      async create(profile) { calls.create.push(profile); store.set(profile.id, profile); return profile; },
+      async create(profile, actorPrincipalId) { calls.create.push({ profile, actorPrincipalId }); store.set(profile.id, profile); return profile; },
       async findById(orgId, id) { calls.find.push({ orgId, id }); const value = store.get(id); return value?.organizationId === orgId ? value : null; },
       async list(orgId) { calls.list.push(orgId); return [...store.values()].filter((value) => value.organizationId === orgId); },
-      async update(profile, expectedVersion) {
-        calls.update.push({ profile, expectedVersion });
+      async update(profile, expectedVersion, actorPrincipalId) {
+        calls.update.push({ profile, expectedVersion, actorPrincipalId });
         const current = store.get(profile.id);
         if (!current || current.version !== expectedVersion) return null;
         store.set(profile.id, profile);
@@ -84,6 +84,7 @@ test("create derives organization and ID from trusted context and validates mana
     permission: "agent.profile.configure",
   });
   assert.equal(calls.create.length, 1);
+  assert.equal(calls.create[0].actorPrincipalId, context.principalId);
 });
 
 test("create denies before directory reads or persistence", async () => {
@@ -132,6 +133,7 @@ test("principal assignment requires an active canonical principal of matching ki
   if (result.ok) assert.equal(result.profile.principalId, "agent-new");
   assert.equal(calls.principal.length, 1);
   assert.equal(calls.update.length, 1);
+  assert.equal(calls.update[0].actorPrincipalId, context.principalId);
 });
 
 test("inactive principal cannot be assigned", async () => {

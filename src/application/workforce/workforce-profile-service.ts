@@ -25,10 +25,10 @@ export interface WorkforceAuthorizationPort {
 }
 
 export interface WorkforceProfileRepositoryPort {
-  create(profile: WorkforceProfile): Promise<WorkforceProfile>;
+  create(profile: WorkforceProfile, actorPrincipalId: string): Promise<WorkforceProfile>;
   findById(organizationId: string, profileId: string): Promise<WorkforceProfile | null>;
   list(organizationId: string): Promise<readonly WorkforceProfile[]>;
-  update(profile: WorkforceProfile, expectedVersion: number): Promise<WorkforceProfile | null>;
+  update(profile: WorkforceProfile, expectedVersion: number, actorPrincipalId: string): Promise<WorkforceProfile | null>;
 }
 
 export interface WorkforcePrincipalSnapshot {
@@ -179,7 +179,7 @@ export class WorkforceProfileService {
       throw error;
     }
 
-    return { ok: true, profile: await this.dependencies.profiles.create(profile) };
+    return { ok: true, profile: await this.dependencies.profiles.create(profile, context.principalId) };
   }
 
   async get(
@@ -264,7 +264,7 @@ export class WorkforceProfileService {
       };
     }
 
-    const saved = await this.dependencies.profiles.update(result.profile, expectedVersion);
+    const saved = await this.dependencies.profiles.update(result.profile, expectedVersion, context.principalId);
     if (!saved) {
       return { ok: false, code: "version_conflict", message: "The workforce profile changed before this update could be saved." };
     }

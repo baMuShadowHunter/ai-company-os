@@ -152,10 +152,15 @@ test("CEO decision and manager plan approvals preserve explicit boundaries", asy
   await page.getByLabel("Objective").fill("Create reviewable task drafts without claiming execution.");
   await page.getByLabel("Proposed tasks (one per line)").fill("Define API integration contract\nReview authentication boundaries");
   await page.getByRole("button", { name: "Save draft plan" }).click();
+  page.once("dialog", async (dialog) => {
+    expect(dialog.message()).toContain("Approve this plan");
+    await dialog.accept();
+  });
   await page.getByRole("button", { name: /Approve & create drafts/ }).click();
-  await expect(page.getByText("Approved", { exact: true })).toBeVisible();
+  await expect(page.getByText("approved", { exact: true })).toBeVisible();
 
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("company-os.local.v1") || "{}"));
+  expect(saved.plans.find((plan) => plan.title === "Prepare first execution contract")?.status).toBe("approved");
   const drafts = saved.tasks.filter((task) => ["Define API integration contract", "Review authentication boundaries"].includes(task.title));
   expect(drafts).toHaveLength(2);
   for (const draft of drafts) {

@@ -265,7 +265,7 @@ document.getElementById("importFile").addEventListener("change",async function(e
  try{
   var backup=JSON.parse(await file.text());
   var counts=validateBackup(backup);
-  var summary="Restore this Company OS backup?\\n\\nProjects: "+counts.projects+"\\nTasks: "+counts.tasks+"\\nWorkforce profiles: "+counts.people+"\\nDecisions: "+counts.decisions+"\\nPlanning briefs: "+counts.plans+"\\n\\nCurrent data in this browser will be replaced. A downloadable backup of the current data will be created first.";
+  var summary="Restore this Company OS backup?\n\nProjects: "+counts.projects+"\nTasks: "+counts.tasks+"\nWorkforce profiles: "+counts.people+"\nDecisions: "+counts.decisions+"\nPlanning briefs: "+counts.plans+"\n\nCurrent data in this browser will be replaced. A downloadable backup of the current data will be created first.";
   if(!confirm(summary))return;
   var previous=JSON.stringify(state);
   var safetyBlob=new Blob([JSON.stringify({format:"company-os-backup-v1",exportedAt:new Date().toISOString(),data:state},null,2)],{type:"application/json"});

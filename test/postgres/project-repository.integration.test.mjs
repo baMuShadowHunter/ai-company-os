@@ -63,13 +63,19 @@ test("creates and reads a project under the selected organization", async () => 
   assert.equal(created.status, "active");
 
   const found = await repository.findById(orgOne, input.id);
-  assert.deepEqual(found, created);\n  const page = await repository.list(orgOne, { limit: 10, offset: 0 });\n  assert.equal(page.total >= 1, true);\n  assert.equal(page.items.some((item) => item.id === created.id), true);\n  assert.equal(page.limit, 10);
+  assert.deepEqual(found, created);
+  const page = await repository.list(orgOne, { limit: 10, offset: 0 });
+  assert.equal(page.total >= 1, true);
+  assert.equal(page.items.some((item) => item.id === created.id), true);
+  assert.equal(page.limit, 10);
 });
 
 test("cross-organization reads do not reveal the project", async () => {
   const input = newProject();
   await createTrackedProject(input);
-  assert.equal(await repository.findById(orgTwo, input.id), null);\n  const foreignPage = await repository.list(orgTwo, { limit: 100, offset: 0 });\n  assert.equal(foreignPage.items.some((item) => item.id === input.id), false);
+  assert.equal(await repository.findById(orgTwo, input.id), null);
+  const foreignPage = await repository.list(orgTwo, { limit: 100, offset: 0 });
+  assert.equal(foreignPage.items.some((item) => item.id === input.id), false);
 });
 
 test("owner must be an active member of the project organization", async () => {

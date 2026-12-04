@@ -70,12 +70,17 @@ test("creates and reads a tenant-owned task with ordered acceptance criteria", a
   assert.equal(created.state, "draft");
   assert.equal(created.version, 0);
   assert.deepEqual(created.acceptanceCriteria, input.acceptanceCriteria);
-  assert.deepEqual(await repository.findById(organizationOne, input.id), created);\n  const page = await repository.list(organizationOne, { limit: 10, offset: 0, projectId: projectOne });\n  assert.equal(page.total >= 1, true);\n  assert.equal(page.items.some((item) => item.id === input.id && item.acceptanceCriteria.length === 2), true);
+  assert.deepEqual(await repository.findById(organizationOne, input.id), created);
+  const page = await repository.list(organizationOne, { limit: 10, offset: 0, projectId: projectOne });
+  assert.equal(page.total >= 1, true);
+  assert.equal(page.items.some((item) => item.id === input.id && item.acceptanceCriteria.length === 2), true);
 });
 
 test("a task is not visible through another organization's tenant context", async () => {
   const task = await createTracked(draft());
-  assert.equal(await repository.findById(organizationTwo, task.id), null);\n  const foreignPage = await repository.list(organizationTwo, { limit: 100, offset: 0 });\n  assert.equal(foreignPage.items.some((item) => item.id === task.id), false);
+  assert.equal(await repository.findById(organizationTwo, task.id), null);
+  const foreignPage = await repository.list(organizationTwo, { limit: 100, offset: 0 });
+  assert.equal(foreignPage.items.some((item) => item.id === task.id), false);
 });
 
 test("task update uses compare-and-swap and rejects a stale writer", async () => {

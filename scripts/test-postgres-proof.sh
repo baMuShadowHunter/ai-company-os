@@ -14,6 +14,7 @@ run_sql db/proof/002-seed.sql
 run_sql db/proof/003-assertions.sql
 run_sql db/proof/004-task-project-proof.sql
 run_sql db/proof/005-workforce-profile-proof.sql
+run_sql db/proof/006-department-directory-proof.sql
 
 expect_sql_failure() {
   local file="$1"
@@ -45,4 +46,4 @@ expect_sql_failure db/proof/negative/004-delete-subtype.sql "must have exactly o
 expect_sql_failure db/proof/negative/005-change-principal-kind.sql "subtype kind does not match registry kind"
 expect_sql_failure db/proof/negative/006-reparent-subtype.sql "must have exactly one subtype row"
 
-echo "PostgreSQL principal, tenant, task/project and workforce profile proofs passed."
+echo "PostgreSQL principal, tenant, task/project, workforce profile and department directory proofs passed."

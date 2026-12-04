@@ -482,3 +482,13 @@ This is the acceptance target for the full vision. The phases above are the deli
 - Profile updates use expected-version compare-and-swap. Charter-history rows are append-only for the runtime database role and commit atomically with profile updates.
 - Added PostgreSQL integration tests for tenant isolation, actor membership, cross-organization manager rejection, charter attribution, stale writes and rollback.
 - This is a repository-level implementation, not an authenticated HTTP API, production authorization evaluator, managed Department aggregate, outbox, AI employee runtime or Knowledge Factory.
+
+
+### First-class department directory — 2026-12-04
+
+- Added a Department aggregate and authorized application service with create, read, list and versioned lifecycle updates.
+- Added tenant-scoped PostgreSQL persistence, append-only actor-attributed history and optimistic concurrency.
+- Enforced parent existence/cycle checks, same-department active executive/manager assignment, and archive guards for active workforce profiles or child departments.
+- Seeded Executive plus Engineering, Research, Product, Design, Marketing, Content & Media, Finance and Operations. CEO leads the Executive department; other manager slots intentionally remain unassigned until real profiles are created.
+- Added a composite foreign key from workforce profiles to the department directory and PostgreSQL integration coverage.
+- No department manager, executive reporting line or agent was invented. HTTP routes, production authorization evaluator and live AI workforce runtime remain future work.

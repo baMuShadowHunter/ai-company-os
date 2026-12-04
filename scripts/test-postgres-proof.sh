@@ -9,6 +9,11 @@ run_sql() {
   "${PSQL[@]}" < "$1"
 }
 
+run_sql db/proof/001-principal-tenant-proof.sql
+run_sql db/proof/002-seed.sql
+run_sql db/proof/003-assertions.sql
+run_sql db/proof/004-task-project-proof.sql
+
 expect_sql_failure() {
   local file="$1"
   local expected="$2"
@@ -32,10 +37,6 @@ expect_sql_failure() {
   rm -f "$output"
 }
 
-run_sql db/proof/001-principal-tenant-proof.sql
-run_sql db/proof/002-seed.sql
-run_sql db/proof/003-assertions.sql
-
 expect_sql_failure db/proof/negative/001-missing-subtype.sql "must have exactly one subtype row"
 expect_sql_failure db/proof/negative/002-duplicate-subtype.sql "must have exactly one subtype row"
 expect_sql_failure db/proof/negative/003-kind-mismatch.sql "subtype kind does not match registry kind"
@@ -43,4 +44,4 @@ expect_sql_failure db/proof/negative/004-delete-subtype.sql "must have exactly o
 expect_sql_failure db/proof/negative/005-change-principal-kind.sql "subtype kind does not match registry kind"
 expect_sql_failure db/proof/negative/006-reparent-subtype.sql "must have exactly one subtype row"
 
-echo "PostgreSQL principal/tenant proof passed."
+echo "PostgreSQL principal, tenant and task/project proof passed."

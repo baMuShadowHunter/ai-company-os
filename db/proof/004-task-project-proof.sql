@@ -18,6 +18,13 @@ CREATE TABLE public.tasks (
   state public.task_state NOT NULL DEFAULT 'draft',
   version integer NOT NULL DEFAULT 0 CHECK (version >= 0),
   work_cycle integer NOT NULL DEFAULT 1 CHECK (work_cycle > 0),
+  active_execution_run_id uuid,
+  blockers jsonb NOT NULL DEFAULT '[]'::jsonb CHECK (jsonb_typeof(blockers) = 'array'),
+  evidence jsonb NOT NULL DEFAULT '[]'::jsonb CHECK (jsonb_typeof(evidence) = 'array'),
+  submitted_by_principal_id uuid,
+  review jsonb CHECK (review IS NULL OR jsonb_typeof(review) = 'object'),
+  failure_reason text,
+  cancellation_reason text,
   scope_resource_type text,
   scope_resource_id text,
   created_at timestamptz NOT NULL,
@@ -244,3 +251,42 @@ BEGIN
 END;
 $$;
 COMMIT;
+
+
+-- Optimistic concurrency: exactly one writer may advance a given version.
+DO $$
+DECLARE
+  first_update_count integer;
+  stale_update_count integer;
+BEGIN
+  UPDATE public.tasks
+     SET version = version + 1,
+         updated_at = CURRENT_TIMESTAMP
+   WHERE organization_id = '10000000-0000-4000-8000-000000000001'
+     AND id = '91000000-0000-4000-8000-000000000001'
+     AND version = 0;
+  GET DIAGNOSTICS first_update_count = ROW_COUNT;
+
+  UPDATE public.tasks
+     SET version = version + 1,
+         updated_at = CURRENT_TIMESTAMP
+   WHERE organization_id = '10000000-0000-4000-8000-000000000001'
+     AND id = '91000000-0000-4000-8000-000000000001'
+     AND version = 0;
+  GET DIAGNOSTICS stale_update_count = ROW_COUNT;
+
+  IF first_update_count <> 1 THEN
+    RAISE EXCEPTION 'the current task version must be updated exactly once';
+  END IF;
+  IF stale_update_count <> 0 THEN
+    RAISE EXCEPTION 'a stale task version must not overwrite a newer version';
+  END IF;
+  IF (
+    SELECT version FROM public.tasks
+     WHERE organization_id = '10000000-0000-4000-8000-000000000001'
+       AND id = '91000000-0000-4000-8000-000000000001'
+  ) <> 1 THEN
+    RAISE EXCEPTION 'task version must advance exactly once';
+  END IF;
+END;
+$$;

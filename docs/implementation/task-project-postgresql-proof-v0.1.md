@@ -17,7 +17,9 @@ The fixture adds only the first persisted task slice:
 - acceptance criteria as ordered child rows rather than an opaque JSON array;
 - organization-scoped foreign keys to projects and principal memberships;
 - composite task/criterion relationship keys;
-- forced row-level security on tasks and acceptance criteria.
+- forced row-level security on tasks and acceptance criteria;
+- execution-run, blocker, evidence, review, failure and cancellation state columns;
+- a compare-and-swap update assertion proving stale task versions cannot overwrite a newer version.
 
 ## Assertions
 
@@ -29,8 +31,9 @@ The disposable proof checks:
 4. Each organization sees only its own task and criterion rows.
 5. No task data is visible without tenant context.
 6. Task and criterion tables have forced row-level security.
+7. The first update using version 0 succeeds, while a second update using the stale version 0 affects no rows; the stored version advances exactly once.
 
-The project and membership foreign keys prove row existence, not active status. The future application service must check project status and current principal membership before writes. The SQL proof does not implement authorization policy, audit/outbox, task transitions, or optimistic concurrency behavior.
+The project and membership foreign keys prove row existence, not active status. The future application service must check project status and current principal membership before writes. The SQL proof does not implement authorization policy, audit/outbox, domain transition validation, or concurrent multi-session stress testing. It proves the compare-and-swap SQL condition at the database contract level; the repository must still use this condition and translate a zero-row update into a version conflict.
 
 ## Explicit non-goals
 

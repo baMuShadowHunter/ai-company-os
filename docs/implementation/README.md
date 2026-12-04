@@ -35,3 +35,4 @@ These records distinguish implemented prototypes from production-approved capabi
 - [Department directory PostgreSQL implementation v0.1](department-directory-postgresql-v0.1.md) — tenant-scoped department hierarchy, manager eligibility and actor-attributed history.
 
 - [Durable manager work-plan proposals v0.1](durable-manager-work-plan-proposals-v0.1.md) — tenant-scoped proposal persistence, active manager validation and CEO-review history.
+- [Supabase private Storage foundation v0.1](supabase-private-storage-foundation-v0.1.md) — private artifact bucket with fail-closed access pending authenticated resource authorization.

@@ -24,6 +24,22 @@ Keep the terminal running while using the workspace. The server binds to loopbac
 
 More details: [Local founder workspace guide](docs/guides/local-founder-workspace-v0.1.md).
 
+## Technology stack (verified current state)
+
+| Layer | Current implementation | Maturity |
+|---|---|---|
+| Browser UI | HTML, CSS and vanilla JavaScript in `public/index.html` | Local prototype; migration to React + TypeScript + Vite is accepted in [ADR 0013](docs/architecture/decisions/0013-typescript-react-frontend-with-vite.md) but not implemented yet |
+| Runtime | Node.js 26.14+ | Implemented |
+| Backend language | TypeScript 5.9, strict mode | Implemented |
+| HTTP API | Fastify 5 | Implemented |
+| Database | Supabase PostgreSQL 17 | Schema, access roles and repository foundations; app runtime still needs configured credentials and end-to-end verification |
+| Authentication | Supabase Auth | Server-side token verification and organization context foundation; browser sign-in flow not implemented |
+| Object storage | Supabase private Storage | Private bucket and server adapter foundation; resource authorization and artifact API integration remain |
+| AI provider | Gemini Developer API | Workforce role-design adapter; API key/model configuration and a live request are not yet verified |
+| Tests | Node.js test runner, JavaScript `.mjs` tests, PostgreSQL integration proofs | Implemented; CI is the authoritative check |
+
+**Why GitHub shows JavaScript:** the frontend is currently one HTML file with embedded JavaScript, and automated tests use `.mjs`. The backend and application/domain layers are TypeScript `.ts`. The frontend migration decision is recorded; it has not been silently treated as completed.
+
 ## Product direction
 
 This is primarily the owner's own operating system, not a hosted multi-tenant SaaS product by default. The system must be flexible enough to manage different kinds of work without being hardcoded to one company, school, product or industry.

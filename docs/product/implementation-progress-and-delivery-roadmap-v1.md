@@ -6,6 +6,18 @@
 - Product mode: owner-operated personal Company OS
 - Status: living delivery baseline; update this document when implementation evidence changes
 
+> **Verified update — 2026-12-04, later commits supersede earlier snapshot rows below where noted:** The current backend includes authenticated project and task create/read/transition routes plus tenant-scoped project/task collection listing endpoints. The API collection routes enforce bounded pagination and permission checks. The earlier snapshot's statements that there are no authenticated project/task HTTP routes are stale. The browser workspace remains a separate localStorage-only prototype and is not yet connected to these APIs. The current stack and frontend decision are recorded in the README and ADR 0013.
+
+## Current technology baseline
+
+- **Frontend now:** one `public/index.html` file (HTML/CSS/vanilla JS), localStorage persistence; 82 KB / 367 lines at the inspected revision. This is a prototype, not the intended long-term component architecture.
+- **Frontend direction:** React + TypeScript + Vite accepted for the next UI implementation phase in ADR 0013. Migration has not started; existing behavior and backup compatibility must be preserved.
+- **Backend:** Node.js 26+, strict TypeScript 5.9, Fastify 5.
+- **Database/auth:** Supabase PostgreSQL 17 and Supabase Auth; schema and server-side adapters exist, but the app still requires local runtime configuration and end-to-end verification.
+- **AI:** Gemini Developer API role-design adapter exists. A consumer Gemini subscription does not itself configure a server API key or prove live API access.
+- **Current cloud API slice:** authenticated project/task create, get, transition and collection listing endpoints exist in the backend composition. Listing supports bounded limit/offset pagination and task project filtering. The browser UI has no sign-in/session integration or cloud synchronization yet.
+- **Latest source fix:** task listing SQL pagination placeholders were corrected in commit `e157995`. The most recent completed CI run was for its parent `950fece` and failed before this correction. No CI run is currently recorded for `e157995`; do not mark the correction verified until CI or an equivalent PostgreSQL test confirms it.
+
 ## 1. Executive status
 
 **The product direction and several important foundations are documented and tested. The complete AI Company OS is not yet built.**

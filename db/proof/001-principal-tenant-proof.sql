@@ -229,8 +229,10 @@ GRANT company_os_runtime TO company_os_app_login;
 GRANT CONNECT ON DATABASE ai_company_os TO company_os_app_login;
 CREATE ROLE company_os_schema_owner NOLOGIN NOSUPERUSER NOBYPASSRLS;
 CREATE ROLE company_os_identity_runtime NOLOGIN NOSUPERUSER NOBYPASSRLS;
+CREATE ROLE company_identity_reader NOLOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS;
 CREATE ROLE company_os_identity_login LOGIN INHERIT PASSWORD 'identity-test-password' NOSUPERUSER NOBYPASSRLS;
 GRANT company_os_identity_runtime TO company_os_identity_login;
+GRANT company_identity_reader TO company_os_identity_login;
 GRANT CONNECT ON DATABASE ai_company_os TO company_os_identity_login;
 
 ALTER TABLE public.organizations ENABLE ROW LEVEL SECURITY;
@@ -268,6 +270,15 @@ CREATE POLICY principal_memberships_identity_lookup
     )::uuid
   );
 
+CREATE POLICY principal_memberships_company_identity_reader
+  ON public.principal_memberships
+  FOR SELECT TO company_identity_reader
+  USING (
+    principal_id = nullif(
+      current_setting('app.authenticated_principal_id', true), ''
+    )::uuid
+  );
+
 ALTER TABLE public.projects ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.projects FORCE ROW LEVEL SECURITY;
 CREATE POLICY projects_tenant_scope
@@ -290,7 +301,7 @@ ALTER TABLE public.projects OWNER TO company_os_schema_owner;
 GRANT SELECT, INSERT, UPDATE, DELETE
   ON public.organizations, public.principal_memberships, public.projects
   TO company_os_runtime;
-GRANT SELECT ON public.principal_memberships TO company_os_identity_runtime;
+GRANT SELECT ON public.principal_memberships TO company_os_identity_runtime, company_identity_reader;
 
 -- Global principal registry and subtype tables are deliberately not granted to
 -- the generic tenant runtime role. A dedicated identity module must own access.

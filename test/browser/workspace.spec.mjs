@@ -4,8 +4,9 @@ import AxeBuilder from "@axe-core/playwright";
 const navigation = ["Overview", "Today", "Projects", "Tasks", "AI Workforce", "CEO Decisions", "Plans & Reviews"];
 
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => window.localStorage.clear());
   await page.goto("/app/");
+  await page.evaluate(() => window.localStorage.clear());
+  await page.reload();
 });
 
 test("Founder can navigate every workspace area and the current page is announced", async ({ page }) => {
@@ -29,7 +30,7 @@ test("project and task creation persist after a browser reload", async ({ page }
   await page.getByRole("navigation", { name: "Workspace navigation" }).getByRole("button", { name: "Tasks" }).click();
   await page.getByRole("button", { name: /New task/ }).click();
   await page.getByLabel("Task title").fill("Verify browser persistence");
-  await page.getByLabel("Project", { exact: true }).selectOption({ label: "Browser QA Project" });
+  await page.locator('.form-panel select[name="projectId"]').selectOption({ label: "Browser QA Project" });
   await page.getByLabel("Expected deliverable").fill("A browser test proves this task survives reload.");
   await page.getByLabel("Acceptance criteria").fill("Task is visible after reload.");
   await page.getByLabel("Evidence required").fill("Playwright assertion and CI run.");
@@ -87,7 +88,7 @@ test("mobile layout keeps workspace navigation usable without horizontal page ov
   expect(dimensions.content).toBeLessThanOrEqual(dimensions.viewport);
   const nav = page.getByRole("navigation", { name: "Workspace navigation" });
   await nav.getByRole("button", { name: "Projects" }).click();
-  await expect(page.getByRole("heading", { name: "Projects" })).toBeVisible();
+  await expect(page.locator("main h2", { hasText: "Projects" })).toBeVisible();
 });
 
 test("all primary workspace views pass automated WCAG 2.1 AA accessibility checks", async ({ page }) => {

@@ -235,7 +235,7 @@ export default function App() {
   return (
     <div className="app-shell">
       <aside className="sidebar">
-        <a className="brand" href="/app/" aria-label="Company OS home"><span className="brand-mark">C</span><span><strong>Company OS</strong><small>FOUNDER WORKSPACE</small></span></a>
+        <a className="brand" href="/app/"><span className="brand-mark">C</span><span><strong>Company OS</strong><small>FOUNDER WORKSPACE</small></span></a>
         <div className="workspace-label">YOUR COMPANY</div>
         <nav aria-label="Workspace navigation">
           {NAV.map((item) => <button key={item.id} className={view === item.id ? "nav-item active" : "nav-item"} onClick={() => setView(item.id)} aria-current={view === item.id ? "page" : undefined}>

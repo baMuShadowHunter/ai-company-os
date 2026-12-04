@@ -1,161 +1,177 @@
-# MVP vertical slice v0.1 — scope and acceptance criteria
+# MVP vertical slice v0.2 — personal company operating system
 
-- Date: 2026-12-03
-- Status: Proposed delivery baseline; CEO review required before production use
-- Target: Prove one safe, evidence-backed task lifecycle against an existing GitHub repository
-- Related: domain-model-v1.md, state-machines-v1.md, authorization-matrix-v1.md, control-plane-execution-api-contract-v1.md
+- Date: 2026-12-04
+- Status: Proposed delivery baseline aligned to the personal Company OS charter; owner review required before production use
+- Target: Prove one owner-controlled project-to-deliverable lifecycle that can support different project types
+- Related: [Personal Company OS product charter](personal-company-os-product-charter-v0.1.md), domain-model-v1.md, state-machines-v1.md, authorization-matrix-v1.md
 
 ## 1. Product hypothesis
 
-The first useful AI Company OS is not a virtual office simulation. It is a CEO-controlled workspace that accepts a task, coordinates an AI manager and specialist, executes bounded work against an existing repository, verifies the result, and presents evidence for a human decision.
+The first useful release is a practical owner/CEO workspace for managing a portfolio of different projects and coordinating a supervised AI workforce.
 
-The first slice should prove the control plane and execution boundary before adding many agent roles, integrations, departments, memory features or visual office surfaces.
+It must not be designed only for coding tasks. The same core operating model should support:
+- maintaining and growing an existing product;
+- researching and building a new product from scratch;
+- marketing and growth campaigns;
+- writing, design and media/content editing;
+- internal operations and other project work.
 
-## 2. Primary user journey
+The first pilot workflow is intentionally not selected in this document. Choose it based on the owner's immediate priority and access to a real, safely testable project. Do not assume GitHub coding is always the first or only workflow.
 
-1. CEO signs in and creates/selects a project.
-2. CEO connects a GitHub App installation and grants one exact repository.
-3. CEO creates a task with acceptance criteria and assigns an AI manager/agent.
-4. System validates scope, policy, budget and repository grant.
-5. Manager produces a plan and proposes specialist delegation.
-6. CEO or authorized policy approves delegation where required.
-7. Scheduler creates a durable execution attempt and immutable manifest.
-8. Isolated worker checks out the permitted repository and target branch.
-9. Agent investigates and implements within the manifest.
-10. Worker reports progress and uploads patch/log/test evidence.
-11. Independent QA/reviewer checks acceptance criteria and evidence.
-12. System creates a draft pull request (or a patch artifact if PR creation is not yet enabled).
-13. CEO reviews summary, diff, checks, risks and evidence.
-14. Merge remains unavailable until explicit human approval and broker-side revalidation.
+The first slice proves project context, task ownership, manager planning, specialist execution, review, evidence and owner control. A workflow-specific adapter (for example, GitHub or a content tool) plugs into that common lifecycle.
 
-## 3. Must-have scope
+## 2. Primary owner journey
 
-### CEO workspace
-- Authenticated human user and one organization.
-- Project list/detail.
-- Task create, edit, assign, cancel and status timeline.
-- Acceptance criteria on tasks.
-- Run/attempt history and visible progress.
-- Review page with artifacts, checks, policy decisions and action receipts.
-- Approval inbox for explicitly gated actions.
-- Clear separation between agent claims and verified evidence.
+1. Owner opens the portfolio workspace and sees active projects, blockers, upcoming work and decisions requiring attention.
+2. Owner creates or selects a project and records its purpose, desired outcome and relevant context.
+3. Owner submits a task in natural language or creates it with structured acceptance criteria.
+4. The responsible AI manager reviews project context and proposes a plan, deliverables, subtasks, dependencies, risks, cost estimate and required access.
+5. Owner reviews the plan when required and approves the scope/budget.
+6. Manager delegates bounded work to one or more specialist employees.
+7. Specialists execute using only approved tools, project context and resource permissions.
+8. The system captures actual outputs, evidence, tool receipts, cost and execution history.
+9. An independent reviewer checks the deliverables against acceptance criteria.
+10. The manager submits a completion report with links to outputs, evidence, risks, limitations and remaining decisions.
+11. Owner accepts, requests changes, or approves any consequential external action.
 
-### Organization and agent model
-- One organization in initial deployment; organization_id present in the data model.
-- Seeded roles: CEO, AI Manager, Specialist Agent, Independent Reviewer, Runtime Worker.
-- Configurable agent profiles with model/provider, system policy, skills and allowed capabilities.
-- Manager can propose delegation; it cannot grant authority.
-- Specialist and reviewer are separate identities for independent review.
+## 3. Must-have common platform scope
 
-### GitHub integration
-- GitHub App installation as the preferred credential model.
-- Exact repository grant and minimum permission subset.
-- Read-only repository inspection first.
-- Branch/workspace isolation for implementation.
-- Draft PR creation only after evidence and review.
-- No merge, release, deploy or repository permission changes without CEO approval.
-- Personal access token support is not a default permanent service credential.
+### Owner workspace and portfolio
+- Owner-controlled initial workspace; no public SaaS onboarding requirement.
+- Portfolio list and project detail views.
+- Multiple unrelated projects supported by the same core model.
+- Project purpose, owner, status, outcomes, milestones, tasks, context and connected resources.
+- Clear separation between existing-product projects and new-product initiatives through project metadata/context, without hardcoding one industry.
+- Cross-project attention view for blocked work, pending approvals, deadlines and risks.
 
-### Execution
-- Durable task, workflow, execution and attempt records.
-- Attempt-scoped manifest and workspace.
-- Worker identity distinct from agent identity.
-- Lease, heartbeat, generation and stale-worker fencing.
-- Tool broker re-checks generation, resource grant and approval before external side effects.
-- Worker has no direct control-plane database or broad provider credentials.
-- Cancellation is best effort; fencing is authoritative.
+### Project and work management
+- Create/read projects and create/read/update/assign tasks in staged increments.
+- Task acceptance criteria, dependencies, priority, due date and project scope.
+- Durable task history distinct from individual execution runs and attempts.
+- Support for non-code deliverables as well as code changes.
+- Project-specific knowledge and resource permissions.
 
-### Verification and evidence
-- Acceptance criteria tracked individually.
-- Test/check commands are allowlisted and captured.
-- Exit status, logs, commit/base SHA, patch hash and runtime image recorded.
-- Independent reviewer records pass/fail with reasons.
-- Completion report links every required criterion to evidence.
-- A model statement alone cannot satisfy a check.
+### AI workforce and orchestration
+- Configurable executive, manager, specialist and reviewer responsibilities.
+- AI roles are assignable/configurable; creating a role does not imply its runtime exists.
+- Manager plan and specialist delegation are persisted as separate records.
+- Delegation cannot grant new permissions.
+- Runtime worker identity is separate from durable agent identity.
+- Human approval gates for actions outside configured authority.
+
+### Execution and evidence
+- Durable execution run/attempt records, status timeline, recovery and idempotency.
+- Tool execution through scoped adapters/brokers, not unrestricted model-generated actions.
+- Deliverables stored or linked with provenance, hashes/receipts where applicable.
+- Evidence is appropriate to the work type: tests and diffs for code; source links and research notes for research; assets and review records for content/design; campaign configuration and analytics receipts for marketing.
+- Independent review outcome and reasons.
+- Agent claims, observed tool results, verified evidence and owner approval shown as distinct states.
+
+### Governance
+- Owner approval inbox for consequential actions.
+- Explicit budgets/limits for model and tool usage.
+- Audit history for plans, assignments, permissions, approvals and external side effects.
+- Revocation and scope checks at action time.
+- No autonomous financial transfers, production deployment, public publishing or destructive action by default.
 
 ### Knowledge
-- Project/task context can be attached explicitly.
-- Agent-private memory is separate from shared company knowledge.
-- Initial source ingestion can be deferred until the execution slice is secure.
-- No unrestricted organization-wide RAG in the first release.
+- Attach approved project documents, decisions and source links to tasks.
+- Keep private agent working context separate from shared company/project knowledge.
+- Source-aware retrieval with provenance and permission checks.
+- Live status is read from connected source systems when they remain the source of truth.
+- Full automatic Knowledge Factory ingestion can be staged after the core lifecycle is safe.
 
-## 4. Explicitly out of scope for v0.1
+## 4. Workflow adapters — staged, not all required for MVP
 
-- Animated/3D virtual office and office avatars.
-- Fully autonomous multi-department company operation.
-- Autonomous merge, deploy, production configuration or financial actions.
-- Multi-organization SaaS claims or self-service tenant provisioning.
-- Broad connector catalog (Slack, Drive, Gmail, Linear, Notion, etc.).
-- Full enterprise Knowledge Factory UI and automatic organization-wide ingestion.
-- Automatic long-term memory extraction across all conversations.
-- Agent marketplace, public templates and billing.
+The common project/task/review model should be reusable across adapters. Examples:
+
+| Work type | Possible inputs | Example deliverables/evidence |
+|---|---|---|
+| Existing software product | Repository, issue tracker, product docs | Code diff, tests, PR, release notes |
+| New product | Idea, research, requirements, design brief | Validation report, PRD, prototype, implementation |
+| Marketing/growth | Product context, audience, goals, channel data | Positioning, campaign assets, publishing approval, analytics report |
+| Content/editing | Brief, source media, brand rules, references | Edited copy/media, source assets, review checklist, export files |
+| Research/operations | Question, process, source systems | Cited research, SOP, comparison, operational report |
+
+These are examples of extensibility requirements, not claims that the listed integrations or adapters are implemented.
+
+## 5. Explicitly deferred
+
+- Animated/3D virtual office and avatars.
+- Fully autonomous company operation or unrestricted self-directed agents.
+- Public multi-tenant SaaS onboarding, billing and customer administration.
+- A large catalog of production integrations before individual connectors are justified.
+- Automatic organization-wide ingestion of every conversation and app.
+- Autonomous merge, production deployment, public publishing or financial transactions.
+- Agent marketplace and public role templates.
 - Mobile-native application.
-- Multiple production workflow engines.
-- Unrestricted shell, arbitrary network egress or arbitrary tool execution.
+- Multiple workflow engines or a microservice split without measured need.
+- Unrestricted shell, arbitrary network egress or direct access to control-plane credentials.
 
-These are not rejected product directions; they are intentionally deferred until the core trust and execution lifecycle is proven.
+Deferred does not mean permanently rejected; it means the core owner workflow and trust boundaries must be demonstrated first.
 
-## 5. Non-functional acceptance criteria
+## 6. Security, reliability and quality gates
 
 ### Security
-- Least-privilege roles and scoped GitHub App tokens.
+- Authenticated owner identity and server-derived workspace/project scope.
+- Deny-by-default authorization; role titles do not confer permissions.
+- Least-privilege tool credentials and project/resource grants.
 - No secrets in prompts, worker logs, artifacts or audit events.
-- All external writes brokered and auditable.
-- Cross-tenant isolation tests pass even though initial deployment is single-org.
-- Human approval binds exact immutable action payload and target.
-- Revoked grants and stale attempt generations are denied at action time.
+- External writes brokered and auditable.
+- Approval binds to the exact action, target and payload.
+- Revoked grants and stale execution generations are denied at action time.
 
 ### Reliability
-- Duplicate events do not duplicate state transitions or external writes.
-- Worker crash and retry preserve task identity and create a new attempt generation.
-- Restarted control plane recovers queued/running workflow state.
-- Uncertain GitHub outcomes are reconciled before retry.
-- Every failed/partial task is visible and diagnosable.
+- Duplicate events do not duplicate state transitions or external actions.
+- Interrupted tasks can resume or retry without losing history.
+- Uncertain provider outcomes are reconciled before retry.
+- Task status is distinct from workflow/run/attempt status.
+- Every partial, failed or blocked task is visible and diagnosable.
 
 ### Usability
-- CEO can understand what is planned, executing, blocked, awaiting approval and completed.
-- Every important claim links to evidence.
-- Risky action approval clearly states exact target and consequences.
-- Agent progress never disguises an unverified result as success.
+- Owner can understand portfolio health and next decisions without reading raw logs.
+- Each project has clear goal, context, owner, deliverables and activity.
+- Manager proposals are distinguishable from approved plans and actual execution.
+- Completion reports link claims to evidence.
+- Approval screens state exact consequences and targets.
+- Non-code work is not forced into software-only concepts such as branches and pull requests.
 
 ### Maintainability
-- Modular control-plane boundaries.
-- Runtime adapter interface independent from one coding agent.
-- Versioned API and execution manifest.
-- Automated unit, integration, security and recovery tests.
-- ADR required for material framework, database or trust-boundary changes.
+- Modular control plane with adapters for external tools and workflow types.
+- Versioned contracts and deterministic domain transitions.
+- Automated unit, integration, authorization and recovery tests.
+- Material architecture changes recorded with evidence and trade-offs.
+- CI usage kept economical; group code/test changes to avoid unnecessary workflow runs.
 
-## 6. First implementation milestones
+## 7. Delivery milestones
 
 | Milestone | Deliverable | Exit gate |
 |---|---|---|
-| M0 — repo baseline | Stack proposal, repository conventions, CI and threat model review | CEO accepts implementation baseline |
-| M1 — domain/API skeleton | Auth, organization, projects, tasks, audit and API contracts | Domain and policy tests pass |
-| M2 — GitHub read-only | App installation, exact repo grant, read-only repository metadata/checkout | No broad token; revocation tested |
-| M3 — durable scheduler | Task execution, attempt, lease, generation, outbox/inbox | Crash/duplicate/stale worker tests pass |
-| M4 — isolated coding worker | One runtime adapter, immutable manifest, bounded workspace | Isolation test suite passes |
-| M5 — evidence and QA | Artifact capture, checks, independent review and completion report | Every acceptance criterion traceable |
-| M6 — draft PR | Brokered branch push and draft PR creation | Permission and reconciliation tests pass |
-| M7 — CEO approval UI | Review evidence and approve/reject gated action | Approval payload binding tested |
+| M0 — product baseline | Personal product charter, project taxonomy evidence, first pilot selection | Owner confirms pilot and success outcome |
+| M1 — owner/portfolio foundation | Owner workspace, projects, project context, tasks and audit history | Multiple project types represented without schema hacks |
+| M2 — first supervised work loop | Manager plan, specialist assignment, scoped execution, review and owner report | One real pilot completed with evidence |
+| M3 — recovery and governance | Durable runs/attempts, budgets, approvals, idempotency and recovery | Failure, duplicate and revoked-access tests pass |
+| M4 — first tool adapter | One selected repository/content/research/marketing adapter | Read and write permissions verified separately |
+| M5 — shared knowledge | Project knowledge, source provenance, ACL-aware retrieval and selected live connector | No cross-project/source permission leakage |
+| M6 — additional departments | Add more work types and AI managers based on actual demand | Each workflow has its own acceptance/evidence contract |
+| M7 — bounded autonomy | Recurring monitoring and pre-authorized low-risk actions | Reliability and budget thresholds demonstrated; owner approves policy |
 
-Do not start M4 before the execution boundary and credential broker threat model are reviewed. Do not enable draft PR writes before M2 and M3 controls pass.
+The first pilot must be selected before M2 implementation details are locked. Do not build all departments or integrations in parallel before proving one useful end-to-end loop.
 
-## 7. Definition of done for the vertical slice
+## 8. Definition of done for the first vertical slice
 
-A CEO can assign one repository task and receive a reviewed draft PR with:
-- original task and acceptance criteria;
-- manager plan and delegation history;
-- manifest and granted resource scope;
-- attempt timeline and worker/runtime identity;
-- source branch/base commit and resulting diff;
-- captured test/check receipts;
-- independent review outcome;
-- draft PR URL and provider receipt;
-- outstanding risks and limitations;
-- explicit statement that merge/deploy was not performed.
+The owner can:
+- create/select at least two distinct projects without mixing their context;
+- assign a task in a selected pilot workflow;
+- inspect the manager's proposed plan and delegated responsibilities;
+- approve or reject actions that cross configured authority limits;
+- see specialist execution and its real outputs;
+- inspect independent review and evidence;
+- receive a completion report with blockers, cost/usage where measurable, limitations and next decisions;
+- distinguish what was proposed, attempted, completed, verified and externally approved.
 
-The demo must include negative cases: revoked repo grant, duplicate webhook/event, worker crash, stale generation, failed tests, changed PR head after approval, and broker denial.
+At least one pilot should be exercised with negative cases appropriate to its adapter: denied scope, revoked permission, duplicate event, interrupted execution, failed validation and uncertain external outcome.
 
-## 8. Release gate
+## 9. Release gate
 
-This document is a proposed product cutline, not authorization to deploy or connect a production repository. CEO approval is required before using real private repositories or production credentials. A staging repository with synthetic data should be used for the first end-to-end proof.
+This is a proposed product cutline, not authorization to connect production accounts or perform external writes. Use synthetic data or a staging project first. The owner must explicitly approve the first pilot, required integrations, data access and write permissions before production credentials are connected.

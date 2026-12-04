@@ -1,0 +1,49 @@
+# Local founder workspace v0.1
+
+- Status: Implemented in `dev`; automated HTTP test added
+- Runtime: Node.js 26.14.0
+- Default URL: http://127.0.0.1:4317
+
+## Start
+
+```bash
+git clone https://github.com/baMuShadowHunter/ai-company-os.git
+cd ai-company-os
+git switch dev
+npm install
+npm run start
+```
+
+Open `http://127.0.0.1:4317`. Keep the terminal open while using the workspace. Stop it with Ctrl+C.
+
+## Available
+
+- Founder overview with portfolio, open-task, review and workforce counts.
+- Project creation and portfolio view for existing products, new products, internal initiatives, marketing/growth, content/editing, research, operations and other work.
+- Task creation with project, department, assignee profile, priority, due date and description.
+- Task status updates and filters.
+- Initial role profiles for the owner/CEO, CTO, CFO, COO, CMO, product, engineering, design, content/editing and research responsibilities.
+- Add custom workforce role profiles.
+- Export all workspace data as a JSON backup.
+
+## Data and security boundary
+
+- Project, task and workforce data is stored in browser local storage on the current browser profile and device.
+- The server binds only to loopback by default and rejects non-loopback HOST values.
+- No account login or server-side database persistence is wired to this UI.
+- No AI provider, agent runtime, external connector or Knowledge Factory is connected.
+- Role profiles are definitions only. Creating a profile does not create an executing agent or grant tools/permissions.
+- Do not enter passwords, API keys, private credentials or sensitive financial/identity data.
+- Export a backup before clearing browser data or changing browser profiles.
+
+## Known limitations
+
+- No import/restore flow in this first cut; exported JSON is a recovery artifact for a later import feature, not yet restorable through the UI.
+- No cross-device synchronization.
+- No multi-user collaboration.
+- No server-side audit history.
+- No AI planning, model calls, agent delegation or automatic execution.
+- No real budget ledger or external financial actions.
+- No persistent Knowledge Factory or connector sync.
+
+These limitations are deliberate for the first local usability slice. The next engineering increment should add import/restore and a validated server-side persistence model before connecting external accounts or enabling AI execution.

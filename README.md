@@ -2,6 +2,28 @@
 
 A personal AI-powered company operating system for one founder/operator to run a portfolio of products and projects with AI executives, managers and specialist employees. The system should help its owner operate the full company lifecycle—from deciding what to build, to engineering, marketing, content/editing, finance, operations and reviewing outcomes—with clear human control and evidence-backed execution.
 
+## Run the local founder workspace
+
+The first local UI is available on `dev`. It currently supports project portfolio management, task tracking, AI workforce role profiles, a founder overview and JSON export. Data is stored in the browser's local storage on the machine/browser where it is used.
+
+**Requirements:** Node.js `26.14.0` (see `.nvmrc`).
+
+```bash
+git clone https://github.com/baMuShadowHunter/ai-company-os.git
+cd ai-company-os
+git switch dev
+npm install
+npm run start
+```
+
+Open [http://127.0.0.1:4317](http://127.0.0.1:4317).
+
+Keep the terminal running while using the workspace. The server binds to loopback only; it is not exposed to your network. Export a JSON backup regularly. Browser local storage is not cloud sync and can be lost if browser data is cleared.
+
+**Current limitations:** AI role cards are profiles only. There is no connected model provider, autonomous agent execution, persistent server-side database for the UI, account authentication, cross-device sync, external app integration or shared Knowledge Factory in this local UI yet. Do not enter secrets or sensitive financial/identity data.
+
+More details: [Local founder workspace guide](docs/guides/local-founder-workspace-v0.1.md).
+
 ## Product direction
 
 This is primarily the owner's own operating system, not a hosted multi-tenant SaaS product by default. The system must be flexible enough to manage different kinds of work without being hardcoded to one company, school, product or industry.

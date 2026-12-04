@@ -187,5 +187,5 @@ The React slice is still local-only. Supabase sync, authenticated API integratio
 
 ### Browser verification
 
-- `npm run test:e2e` runs Chromium end-to-end checks against the production Vite preview, covering project/task creation, local persistence, backup restore confirmation, responsive layout and automated WCAG accessibility rules.
-- The browser suite is part of the single GitHub Actions validation run for each substantial application batch. It does not connect Supabase or Gemini.
+- `npm run test:e2e` runs Chromium end-to-end checks against the production Vite preview, covering workspace navigation, project/task creation and persistence, backup restore confirmation, workforce charter creation, CEO decision approval, manager-plan approval boundaries, mobile layout and automated WCAG 2.1 AA rules across all seven primary views.
+- The browser suite is part of the single GitHub Actions validation run for each substantial application batch. The current seven-test suite passed in CI run #266. These automated checks are not a full manual accessibility audit or real-device matrix. The suite does not connect Supabase or Gemini.

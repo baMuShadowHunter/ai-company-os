@@ -21,8 +21,8 @@
 
 ## Current technology baseline
 
-- **Frontend now:** React 19 + TypeScript + Vite at `/app/`, with the legacy HTML/CSS/vanilla-JS workspace retained at `/`. The React pilot has the seven Founder views, localStorage persistence, CRUD flows, filters, task-contract gates, planning/decision workflows, daily brief export and backup import/export. Browser-level interaction QA remains outstanding.
-- **Frontend direction:** React + TypeScript + Vite is implemented for the first Founder workspace slice under ADR 0013/0014. The legacy UI remains at `/` during migration; React is the active pilot, with Chromium interaction and axe accessibility checks wired into CI.
+- **Frontend now:** React 19 + TypeScript + Vite at `/app/`, with the legacy HTML/CSS/vanilla-JS workspace retained at `/`. The React pilot has the seven Founder views, localStorage persistence, CRUD flows, filters, task-contract gates, planning/decision workflows, daily brief export and backup import/export. Seven Chromium browser tests now cover navigation, project/task persistence, backup restore safety, mobile layout, workforce charter creation, CEO decision approval and manager-plan approval boundaries. Automated axe checks pass on all seven primary views in CI run #266.
+- **Frontend direction:** React + TypeScript + Vite is implemented for the first Founder workspace slice under ADR 0013/0014. The legacy UI remains at `/` during migration; React is the active pilot, with browser verification documented in [ADR 0015](../architecture/decisions/0015-browser-interaction-and-accessibility-verification.md).
 - **Backend:** Node.js 26+, strict TypeScript 5.9, Fastify 5.
 - **Database/auth:** Supabase PostgreSQL 17 and Supabase Auth; schema and server-side adapters exist, but the app still requires local runtime configuration and end-to-end verification.
 - **AI:** Gemini Developer API role-design adapter exists. A consumer Gemini subscription does not itself configure a server API key or prove live API access.
@@ -404,20 +404,13 @@ This is the acceptance target for the full vision. The phases above are the deli
 - Added a dedicated gap audit. No guessed milestone fields, dependency semantics or status mappings were introduced.
 
 
-### Founder workspace navigation and accessibility increment — 2026-12-04
+### Founder workspace navigation, interaction and accessibility verification — 2026-12-04
 
-- Added skip navigation, named navigation landmark, current-page announcement, visible keyboard focus and reduced-motion support.
-- Improved task modal keyboard behavior with dialog semantics, initial focus, Escape close, focus containment and focus return.
-- Added a persistent global task-capture action.
-- This is an incremental accessibility/usability improvement to the existing browser-local prototype. It is not a completed WCAG audit, screen-reader validation or API-backed application.
-
-
-### Founder workspace navigation and accessibility increment — 2026-12-04
-
-- Added skip navigation, named navigation landmark, current-page announcement, visible keyboard focus and reduced-motion support.
-- Improved task modal keyboard behavior with dialog semantics, initial focus, Escape close, focus containment and focus return.
-- Added a persistent global task-capture action.
-- This is an incremental accessibility/usability improvement to the existing browser-local prototype. It is not a completed WCAG audit, screen-reader validation or API-backed application.
+- Added skip navigation, a named navigation landmark, current-page announcement, visible keyboard focus and reduced-motion support.
+- Added a Playwright Chromium suite against the production Vite preview. It covers all seven workspace navigation areas, project/task creation and persistence, safe backup restore, mobile navigation, role-charter creation, CEO decision approval and manager-plan approval.
+- Added axe-core WCAG 2.1 A/AA automated checks across all seven primary views. The complete browser suite passed in GitHub Actions run #266.
+- Fixed accessible-name mismatches identified by the automated audit and retained visible action text in accessible names.
+- This is automated browser/accessibility evidence, not a full manual WCAG conformance audit, assistive-technology validation or broad real-device/browser matrix. The workspace remains browser-local and is not API-backed.
 
 
 ### Founder overview action paths — 2026-12-04

@@ -413,3 +413,14 @@ This is the acceptance target for the full vision. The phases above are the deli
 - New status changes to `review` and `done` are now blocked with an explicit explanation; existing imported/saved records remain visible and unchanged.
 - The `in_progress` contract-completeness guard remains in place. This is a local UI safeguard only; the same invariant must be enforced by the authenticated API.
 - No backend state mapping, evidence model, reviewer policy or historical status semantics were invented.
+
+
+### Provider-neutral company plan validation core — 2026-12-04
+
+- Added a deterministic validator for untrusted manager/model-proposed plans across departments.
+- It checks manager and specialist availability against a supplied workforce snapshot, specialist capability declarations, deliverables, acceptance criteria, evidence requirements, unique work-item identities and dependency integrity.
+- It rejects cyclic dependencies and returns a deterministic topological order for valid plans.
+- High-risk work must explicitly require CEO approval; the validator never approves or executes a plan.
+- Added focused regression tests for valid cross-department planning and invalid roles, capabilities, contracts, dependencies, cycles and missing approval gates.
+- Corrected the outdated workspace regression assertion to match the current safe status controls; it no longer expects the removed review/done transition path.
+- This is a provider-neutral domain building block only. No model provider, workforce persistence, plan persistence, authenticated route, task conversion, worker dispatch or autonomous execution is claimed.

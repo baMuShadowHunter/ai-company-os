@@ -127,7 +127,7 @@ Research and proposed architecture are in progress. The `dev` branch contains do
 
 ### Implementation records
 
-See [implementation records](docs/implementation/README.md) for the exact scope and evidence of completed prototypes and proofs. Passing a proof does not imply production readiness.
+See [implementation records](docs/implementation/README.md) for the exact scope and evidence of completed prototypes and proofs. Passing a proof does not imply production readiness.\n\n- [Company work-plan validation v0.1](docs/implementation/company-work-plan-validation-v0.1.md) — deterministic validation gate for manager-proposed multi-department work plans.
 
 ## Decision policy
 

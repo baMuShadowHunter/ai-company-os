@@ -26,6 +26,8 @@ Open `http://127.0.0.1:4317`. Keep the terminal open while using the workspace. 
 - Initial role profiles for the owner/CEO, CTO, CFO, COO, CMO, product, engineering, design, content/editing and research responsibilities.
 - Add custom workforce role profiles.
 - Edit role profiles, define manager/executive versus specialist level, and assign an optional `reports to` relationship. Reporting-line changes are checked to prevent cycles.
+- Define a professional role charter with mission, expertise, competency limits, expected deliverables, quality standards, decision rights and success measures. The workspace marks a charter incomplete until these fields are populated.
+- Open each workforce profile's role-charter details to inspect its professional scope.
 - View department coverage derived from configured workforce profiles; departments are not yet independent records.
 - Assign an accountable manager profile to a project.
 - Export all workspace data as a JSON backup and restore it through Import backup.
@@ -41,6 +43,7 @@ Open `http://127.0.0.1:4317`. Keep the terminal open while using the workspace. 
 - No account login or server-side database persistence is wired to this UI.
 - No AI provider, agent runtime, external connector or Knowledge Factory is connected.
 - Role profiles are definitions only. Creating a profile does not create an executing agent or grant tools/permissions.
+- Role charters are operating specifications only; they do not prove real-world qualifications, activate an AI agent or enforce runtime permissions. The professional operating standard is documented in `docs/product/professional-ai-employee-operating-standard-v1.md`.
 - Do not enter passwords, API keys, private credentials or sensitive financial/identity data.
 - Export a backup before clearing browser data or changing browser profiles.
 

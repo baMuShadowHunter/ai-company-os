@@ -16,8 +16,8 @@ The React pilot is explicitly local-only. It does not call the authenticated API
 
 - Vite builds the React application to `dist/` with `/app/` as its base path.
 - Fastify serves the build under `/app/` when the production build exists.
-- The existing root workspace remains available at `/`.
-- `npm run dev` starts Vite on loopback port 5173; `npm run dev:api` starts the Fastify API on loopback port 4317.
+- The existing workspace remains available at `/legacy` in Vite development and at `/` in the built Fastify application.
+- `npm run dev` starts Vite on loopback port 4317; `npm run dev:api` starts the Fastify API on loopback port 4318. The legacy workspace is proxied at `/legacy` and its storage module is proxied on the same origin.
 - Vite proxies API requests to the local Fastify process for later API integration.
 
 ## Migration safety

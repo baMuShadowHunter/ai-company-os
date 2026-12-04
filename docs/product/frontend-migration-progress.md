@@ -3,8 +3,8 @@
 ## First React slice
 
 - React + TypeScript + Vite frontend introduced at `/app/`.
-- The existing vanilla-JavaScript Founder workspace remains at `/` during the migration.
-- Both UIs share `company-os.local.v1` and the `company-os-backup-v1` backup format.
+- The existing vanilla-JavaScript Founder workspace remains at `/legacy` during Vite development and at `/` in the built Fastify application.
+- Both UIs share `company-os.local.v1` and the `company-os-backup-v1` backup format. Vite development uses the legacy server's previous browser port so both paths remain on the same origin and access the same localStorage.
 - React slice supports Overview, Today, Projects, Tasks, AI Workforce, CEO Decisions and Plans & Reviews.
 - Project creation and editing, task capture/editing/status changes, workforce profile/role-charter editing, CEO decision recording and decision outcomes, and manager planning briefs with CEO-approved task-draft creation are functional in browser-local storage.
 - Tasks require a project, deliverable, acceptance criteria and evidence requirement; incomplete task drafts cannot start, and review/completion remain blocked until evidence and independent review exist.

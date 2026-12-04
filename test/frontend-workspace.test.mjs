@@ -52,3 +52,16 @@ test("React Founder workspace exposes the editable operating workflows and hones
   assert.match(operations, /executionReadiness: "needs_contract"/);
   assert.match(operations, /accountableManagerProfileId: manager\.id/);
 });
+
+
+test("Vite development keeps the React and legacy workspaces on one browser origin", async () => {
+  const vite = await readFile(new URL("../vite.config.ts", import.meta.url), "utf8");
+  const packageJson = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
+  const apiRunner = await readFile(new URL("../scripts/start-api-dev.mjs", import.meta.url), "utf8");
+  assert.match(vite, /port: 4317/);
+  assert.match(vite, /target: "http:\/\/127\.0\.0\.1:4318"/);
+  assert.match(vite, /"\/legacy"/);
+  assert.match(vite, /"\/workspace-storage\.js"/);
+  assert.equal(packageJson.scripts["dev:api"], "node --env-file-if-exists=.env scripts/start-api-dev.mjs");
+  assert.match(apiRunner, /process\.env\.PORT \|\|= "4318"/);
+});

@@ -10,7 +10,7 @@
   "scripts": {
     "start": "node --env-file-if-exists=.env src/interfaces/http/server.ts",
     "dev": "vite",
-    "dev:api": "node --env-file-if-exists=.env src/interfaces/http/server.ts",
+    "dev:api": "node --env-file-if-exists=.env scripts/start-api-dev.mjs",
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1",
     "test": "node --test test/*.test.mjs",

@@ -176,8 +176,9 @@ No framework, base repository, runtime, database, or deployment choice is consid
 
 The existing workspace remains available at `/` while the React + TypeScript + Vite migration proceeds. The first React slice is available at `/app/` after a production build.
 
-- `npm run dev` starts Vite on `http://127.0.0.1:5173/app/`.
-- `npm run dev:api` starts the Fastify API on `http://127.0.0.1:4317`.
+- `npm run dev` starts the React workspace on `http://127.0.0.1:4317/app/`.
+- `npm run dev:api` starts the Fastify API on `http://127.0.0.1:4318`.
+- The legacy workspace remains available at `http://127.0.0.1:4317/legacy` during development.
 - `npm run build` creates the production frontend in `dist/`; the Fastify server serves it under `/app/`.
 - Both UIs share the existing `company-os.local.v1` browser data and `company-os-backup-v1` backup format.
 

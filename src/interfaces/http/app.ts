@@ -1,11 +1,8 @@
 import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import Fastify, { type FastifyInstance } from "fastify";
 
 export interface ApiDependencies {
-  /**
-   * Check only the dependencies required to serve application traffic.
-   * Implementations must not return connection strings or other secrets.
-   */
   readonly checkReadiness: () => Promise<boolean>;
 }
 
@@ -58,13 +55,14 @@ export function buildApiApp(dependencies: ApiDependencies): FastifyInstance {
     }),
   );
 
+  app.get("/", async (_request, reply) => {
+    const html = await readFile(new URL("../../../public/index.html", import.meta.url), "utf8");
+    return reply.type("text/html; charset=utf-8").send(html);
+  });
+
   app.get(
     "/health/live",
-    {
-      schema: {
-        response: { 200: healthResponseSchema },
-      },
-    },
+    { schema: { response: { 200: healthResponseSchema } } },
     async () => ({ status: "ok" as const }),
   );
 
@@ -81,13 +79,9 @@ export function buildApiApp(dependencies: ApiDependencies): FastifyInstance {
     async (_request, reply) => {
       try {
         const ready = await dependencies.checkReadiness();
-        if (!ready) {
-          return reply.code(503).send({ status: "not_ready" as const });
-        }
+        if (!ready) return reply.code(503).send({ status: "not_ready" as const });
         return { status: "ready" as const };
       } catch {
-        // Readiness is deliberately opaque to callers. Internal dependency
-        // diagnostics belong in protected telemetry, not a public health route.
         return reply.code(503).send({ status: "not_ready" as const });
       }
     },

@@ -3,11 +3,12 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "AI Company OS domain core and infrastructure proofs",
+  "description": "Personal AI Company OS — local founder workspace and domain foundation",
   "engines": {
     "node": ">=26.14.0 <27"
   },
   "scripts": {
+    "start": "node src/interfaces/http/server.ts",
     "test": "node --test test/*.test.mjs",
     "test:postgres": "node --test --test-concurrency=1 test/postgres/*.integration.test.mjs",
     "typecheck": "tsc --project tsconfig.json",

@@ -4,6 +4,7 @@ Evidence-based implementation status for the AI Company OS prototype.
 
 - [API-0 and identity-context implementation record v0.1](api0-and-identity-context-v0.1.md) — Fastify health/readiness foundation, verification evidence, and the first fail-closed organization-context helper.
 - [Task domain core v0.1](task-domain-core-v0.1.md)
+- [Task application and PostgreSQL repository v0.1](task-application-and-postgres-repository-v0.1.md)
 - [Approval domain core v0.1](approval-domain-core-v0.1.md)
 - [Execution attempt domain core v0.1](execution-attempt-domain-core-v0.1.md)
 - [TaskExecutionRun domain core v0.1](task-execution-run-domain-core-v0.1.md)

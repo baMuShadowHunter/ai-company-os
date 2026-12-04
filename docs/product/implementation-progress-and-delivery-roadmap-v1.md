@@ -24,9 +24,9 @@ No AI employee currently plans, delegates or executes work autonomously inside t
 |---|---|
 | Repository | `baMuShadowHunter/ai-company-os` |
 | Active work branch | `dev` |
-| Snapshot commit | `2fc43b40c86fedee0425cc46734dd92d1afc216d` |
+| Snapshot commit | `2ef42d7dbb2916f244f94cbf4fe04bb60339419e` |
 | `main` | Separate and unchanged at `e8a78930ffed79917500b2696680278989f8fffbf` |
-| Latest GitHub Actions run for snapshot | Run #47268352721 — completed successfully |
+| Latest GitHub Actions run for snapshot | Run #47274876961 — completed successfully |
 | CI scope | Type-check, API/domain checks and configured PostgreSQL proofs in that workflow |
 | Frontend persistence | Browser local storage only |
 | Backend persistence | Project repository/proofs and transaction helpers exist; no complete task persistence/API |
@@ -73,7 +73,7 @@ CI success means the checks in that workflow passed for the exact commit. It doe
 - PostgreSQL tenant transaction helper and proofs for principal/tenant relationships, identity membership lookup, WorkerInstance alternative model and authorization transactions.
 - Strict TypeScript and automated unit/integration proof workflows.
 
-**Limit:** pure domain transitions and database proofs do not constitute a complete authenticated, authorized, persisted task service. The task lifecycle does not yet have a complete application service, repository, HTTP API, evidence service or end-to-end UI integration.
+**Limit:** task service/repository prototypes are not yet exposed through authenticated HTTP routes or connected to the workspace. The authorization engine is injected, not implemented as a production policy service. Review submission/decisions are deliberately gated until evidence verification and an ordinary reviewer-decision permission are defined. Audit/outbox persistence and production migrations are not implemented.
 
 ### 3.4 Research and architecture
 

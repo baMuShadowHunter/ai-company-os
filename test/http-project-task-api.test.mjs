@@ -172,3 +172,21 @@ test("project and task collection endpoints require authentication and enforce b
     await app.close();
   }
 });
+
+
+test("serves the local workspace storage module required by the browser entry point", async () => {
+  const app = buildApiApp({ async checkReadiness() { return true; } });
+  try {
+    const page = await app.inject({ method: "GET", url: "/" });
+    assert.equal(page.statusCode, 200);
+    assert.match(page.body, /type="module"/);
+    assert.match(page.body, /\.\/workspace-storage\.js/);
+
+    const moduleResponse = await app.inject({ method: "GET", url: "/workspace-storage.js" });
+    assert.equal(moduleResponse.statusCode, 200);
+    assert.match(moduleResponse.headers["content-type"], /javascript/);
+    assert.match(moduleResponse.body, /export function readWorkspaceState/);
+  } finally {
+    await app.close();
+  }
+});

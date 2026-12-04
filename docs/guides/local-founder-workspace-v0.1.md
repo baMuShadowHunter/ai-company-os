@@ -21,7 +21,8 @@ Open `http://127.0.0.1:4317`. Keep the terminal open while using the workspace. 
 - Founder overview with portfolio, open-task, review and workforce counts.
 - Project creation and portfolio view for existing products, new products, internal initiatives, marketing/growth, content/editing, research, operations and other work.
 - Task creation with project, department, assignee profile, priority, due date and description.
-- Task status updates and filters.
+- Task editing, status updates, due-date visibility and filters.
+- Project editing, including project status and ownership details.
 - Initial role profiles for the owner/CEO, CTO, CFO, COO, CMO, product, engineering, design, content/editing and research responsibilities.
 - Add custom workforce role profiles.
 - Export all workspace data as a JSON backup and restore it through Import backup.

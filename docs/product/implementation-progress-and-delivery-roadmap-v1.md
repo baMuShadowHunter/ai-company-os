@@ -326,3 +326,11 @@ This is the acceptance target for the full vision. The phases above are the deli
 - Changed edit/create dialogs to mobile bottom sheets with a scrollable content area and sticky form actions.
 - Kept the desktop layout unchanged outside the existing 760px breakpoint.
 - Added static regression assertions for the responsive safeguards. Browser/device visual QA remains to be performed by the founder on the actual laptop and Android devices.
+
+
+### Browser workspace data-safety increment — 2026-12-04
+
+- Added structural validation for imported backup envelopes and project/task/workforce/decision/plan records.
+- Restore now previews collection counts, downloads a pre-restore safety backup, and preserves the previous in-memory state if browser storage rejects the write.
+- Normal workspace saves now surface browser storage failures explicitly.
+- This is client-side recovery hardening only. It does not provide cross-device sync, encrypted cloud backup, or guaranteed recovery after device/browser loss.

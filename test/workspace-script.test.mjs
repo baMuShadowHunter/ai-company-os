@@ -55,3 +55,20 @@ test("founder workspace includes laptop and mobile touch-layout safeguards", asy
   assert.match(html, /max-height:92dvh/);
   assert.match(html, /align-items:flex-end;padding:0/);
 });
+
+
+test("workspace save reports browser storage failures instead of silently claiming persistence", async () => {
+  const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  assert.match(html, /function save\(\)[\s\S]*?localStorage\.setItem\(KEY,JSON\.stringify\(state\)\)[\s\S]*?catch\(error\)/);
+  assert.match(html, /could not be saved to this browser/);
+});
+
+test("backup restore validates record structure and creates a pre-restore safety backup", async () => {
+  const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  assert.match(html, /function validateBackup\(backup\)/);
+  assert.match(html, /company-os-backup-v1/);
+  assert.match(html, /Invalid \+key\+ record/);
+  assert.match(html, /company-os-pre-restore-safety-/);
+  assert.match(html, /A downloadable backup of the current data will be created first/);
+  assert.match(html, /Restore was not saved because browser storage failed/);
+});

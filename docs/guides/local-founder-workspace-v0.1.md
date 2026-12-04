@@ -67,3 +67,13 @@ Open `http://127.0.0.1:4317`. Keep the terminal open while using the workspace. 
 - No persistent Knowledge Factory or connector sync.
 
 These limitations are deliberate for the first local usability slice. The next engineering increment should add import/restore and a validated server-side persistence model before connecting external accounts or enabling AI execution.
+
+
+## Backup and restore safety
+
+- Import validates the backup envelope, all required collections and essential identifiers/names before touching current workspace data.
+- The restore confirmation displays record counts and warns that current browser data will be replaced.
+- Before restore, the workspace downloads a timestamped pre-restore safety backup.
+- If writing restored data to browser storage fails, the in-memory previous workspace is restored and an explicit error is shown.
+- Normal saves now report browser storage failures rather than silently implying that changes were persisted.
+- Backups remain device/browser-specific JSON files. This does not provide cloud sync, encryption, or automatic backup scheduling.

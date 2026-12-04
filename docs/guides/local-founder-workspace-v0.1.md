@@ -24,7 +24,7 @@ Open `http://127.0.0.1:4317`. Keep the terminal open while using the workspace. 
 - Task status updates and filters.
 - Initial role profiles for the owner/CEO, CTO, CFO, COO, CMO, product, engineering, design, content/editing and research responsibilities.
 - Add custom workforce role profiles.
-- Export all workspace data as a JSON backup.
+- Export all workspace data as a JSON backup and restore it through Import backup.
 
 ## Data and security boundary
 
@@ -38,7 +38,7 @@ Open `http://127.0.0.1:4317`. Keep the terminal open while using the workspace. 
 
 ## Known limitations
 
-- No import/restore flow in this first cut; exported JSON is a recovery artifact for a later import feature, not yet restorable through the UI.
+- Import replaces the current browser workspace data after explicit confirmation. Export a fresh backup first if the current data may be needed.
 - No cross-device synchronization.
 - No multi-user collaboration.
 - No server-side audit history.

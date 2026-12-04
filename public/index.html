@@ -28,7 +28,7 @@
   <div class="side-bottom"><b>Local-first workspace</b>Your data stays in this browser on this device. Use Export backup regularly. No cloud sync or AI provider is connected in this version.</div>
 </aside>
 <main class="main">
-<header class="topbar"><div><div class="eyebrow">PERSONAL COMPANY OPERATING SYSTEM</div><h1 id="pageTitle">Founder overview</h1></div><div class="top-actions"><span class="owner-pill">● Owner control enabled</span><button class="btn ghost" id="exportBtn">Export backup</button></div></header>
+<header class="topbar"><div><div class="eyebrow">PERSONAL COMPANY OPERATING SYSTEM</div><h1 id="pageTitle">Founder overview</h1></div><div class="top-actions"><span class="owner-pill">● Owner control enabled</span><button class="btn ghost" id="importBtn">Import backup</button><input id="importFile" type="file" accept="application/json,.json" hidden><button class="btn ghost" id="exportBtn">Export backup</button></div></header>
 <section class="view active" id="view-overview">
   <div class="welcome"><div><h2>Good to see you, Founder.</h2><p>Your company at a glance. Create projects, organize work and shape your AI workforce.</p></div><button class="btn primary" data-action="new-project">＋ New project</button></div>
   <div class="stats">
@@ -142,6 +142,8 @@ document.addEventListener("change",function(e){var el=e.target;if(el.matches("[d
 ["projectSearch","projectFilter"].forEach(function(x){document.getElementById(x).addEventListener("input",renderProjects);});
 ["taskSearch","taskProjectFilter","taskStatusFilter"].forEach(function(x){document.getElementById(x).addEventListener("input",renderTasks);});
 document.getElementById("exportBtn").addEventListener("click",function(){var blob=new Blob([JSON.stringify({format:"company-os-backup-v1",exportedAt:new Date().toISOString(),data:state},null,2)],{type:"application/json"});var url=URL.createObjectURL(blob);var a=document.createElement("a");a.href=url;a.download="company-os-backup-"+new Date().toISOString().slice(0,10)+".json";a.click();URL.revokeObjectURL(url);});
+document.getElementById("importBtn").addEventListener("click",function(){document.getElementById("importFile").click();});
+document.getElementById("importFile").addEventListener("change",async function(e){var file=e.target.files&&e.target.files[0];if(!file)return;try{var backup=JSON.parse(await file.text());if(!backup||backup.format!=="company-os-backup-v1"||!backup.data||!Array.isArray(backup.data.projects)||!Array.isArray(backup.data.tasks)||!Array.isArray(backup.data.people)){throw new Error("This file is not a valid Company OS backup.");}if(!confirm("Import this backup? Current browser data will be replaced."))return;state={projects:backup.data.projects, tasks:backup.data.tasks, people:backup.data.people};save();alert("Backup restored successfully.");}catch(error){alert(error&&error.message?error.message:"Could not read this backup.");}finally{e.target.value="";}});
 render();
 })();
 </script>

@@ -63,7 +63,7 @@ test("Vite development keeps the React and legacy workspaces on one browser orig
   assert.match(vite, /"\/legacy"/);
   assert.match(vite, /"\/workspace-storage\.js"/);
   assert.equal(packageJson.scripts["dev:api"], "node --env-file-if-exists=.env scripts/start-api-dev.mjs");
-  assert.match(apiRunner, /process\.env\.PORT \|\|= "4318"/);
+  assert.match(apiRunner, /process\.env\.PORT = "4318"/);
 });
 
 

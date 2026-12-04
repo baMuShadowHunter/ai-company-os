@@ -19,6 +19,8 @@ Open `http://127.0.0.1:4317`. Keep the terminal open while using the workspace. 
 ## Available
 
 - Founder overview with portfolio, open-task, review and workforce counts.
+- A date-aware Today operating queue for overdue tasks, tasks due today, work awaiting review, blocked work and unscheduled tasks. Queue items can be opened or have their status updated.
+- Export a Markdown daily brief from the Today view. It reports the current local records and explicitly does not claim AI analysis or verified execution.
 - Project creation and portfolio view for existing products, new products, internal initiatives, marketing/growth, content/editing, research, operations and other work.
 - Task creation with project, department, assignee profile, priority, due date and description. New manually created or edited tasks require a concrete expected deliverable, at least one acceptance criterion (one per line) and a stated evidence requirement.
 - Task list shows whether a task has a complete task contract and displays its expected deliverable. Search also covers deliverables and acceptance criteria.
@@ -33,6 +35,7 @@ Open `http://127.0.0.1:4317`. Keep the terminal open while using the workspace. 
 - View department coverage derived from configured workforce profiles; departments are not yet independent records.
 - Assign an accountable manager profile to a project.
 - Export all workspace data as a JSON backup and restore it through Import backup.
+- Export a daily Markdown brief containing project/task counts and the current attention queues.
 - Create founder-authored planning briefs linked to a project and an accountable workforce role profile.
 - Record the desired outcome, proposed tasks, evidence/context, constraints/assumptions and anticipated risks before review.
 - Approve or reject a planning brief with a mandatory founder rationale. Approval creates the proposed tasks on the task board; rejection creates no tasks.

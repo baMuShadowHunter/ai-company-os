@@ -52,7 +52,7 @@
   </div></div>
 </section>
 <section class="view" id="view-today">
-  <div class="section-title"><div><h2>Today's operating queue</h2><p id="todayDate">Prioritise overdue work, today's commitments and items needing your attention.</p></div><button class="btn primary" data-action="new-task">＋ Capture work</button></div>
+  <div class="section-title"><div><h2>Today's operating queue</h2><p id="todayDate">Prioritise overdue work, today's commitments and items needing your attention.</p></div><button class="btn primary" data-action="new-task">＋ Capture work</button><button class="btn ghost" id="exportDailyBriefBtn">Export daily brief</button></div>
   <div class="stats">
     <div class="stat"><div class="stat-top"><span>Overdue</span><span class="symbol">!</span></div><strong id="todayOverdue">0</strong><small>Open tasks past due</small></div>
     <div class="stat"><div class="stat-top"><span>Due today</span><span class="symbol">◷</span></div><strong id="todayDue">0</strong><small>Today's commitments</small></div>
@@ -214,7 +214,34 @@ document.getElementById("modalForm").addEventListener("submit",function(e){e.pre
 document.addEventListener("change",function(e){var el=e.target;if(el.matches("[data-task-status]")){var t=state.tasks.find(function(x){return x.id===el.dataset.taskStatus;});if(t){t.status=el.value;save();}}});
 ["projectSearch","projectFilter"].forEach(function(x){document.getElementById(x).addEventListener("input",renderProjects);});
 ["taskSearch","taskProjectFilter","taskStatusFilter"].forEach(function(x){document.getElementById(x).addEventListener("input",renderTasks);});
+function exportDailyBrief(){
+ var today=localDateKey(new Date());
+ var open=state.tasks.filter(function(t){return t.status!=="done";});
+ var groups=[
+  {title:"Overdue",items:open.filter(function(t){return t.dueDate&&t.dueDate<today;})},
+  {title:"Due today",items:open.filter(function(t){return t.dueDate===today;})},
+  {title:"Awaiting review",items:open.filter(function(t){return t.status==="review";})},
+  {title:"Blocked",items:open.filter(function(t){return t.status==="blocked";})},
+  {title:"Unscheduled",items:open.filter(function(t){return !t.dueDate;})}
+ ];
+ function clean(value){return String(value==null?"":value).replace(/\\r?\\n/g," ").trim();}
+ function taskLine(t){
+  var lines=["- [ ] **"+clean(t.title)+"** — "+clean(projectName(t.projectId))+" | "+clean(t.department||"Unassigned")+" | "+clean(t.assignee||"Unassigned")+" | "+clean(t.priority||"No priority")+" | "+(t.dueDate||"No due date")];
+  if(t.deliverable)lines.push("  - Deliverable: "+clean(t.deliverable));
+  if(Array.isArray(t.acceptanceCriteria)&&t.acceptanceCriteria.length)lines.push("  - Acceptance: "+t.acceptanceCriteria.map(clean).join("; "));
+  if(t.evidenceRequired)lines.push("  - Evidence required: "+clean(t.evidenceRequired));
+  if(t.description)lines.push("  - Context: "+clean(t.description));
+  return lines.join("\\n");
+ }
+ var total=groups.reduce(function(sum,g){return sum+g.items.length;},0);
+ var lines=["# Founder daily brief — "+today,"","Generated from the records currently saved in this browser workspace. This is a deterministic status export, not an AI-generated assessment or proof that work was performed.","","## Snapshot","","- Active projects: "+state.projects.filter(function(p){return p.status==="active";}).length,"- Open tasks: "+open.length,"- Overdue: "+groups[0].items.length,"- Due today: "+groups[1].items.length,"- Awaiting review: "+groups[2].items.length,"- Blocked: "+groups[3].items.length,"- Unscheduled: "+groups[4].items.length,"- Items in listed queues (may overlap): "+total];
+ groups.forEach(function(g){lines.push("","## "+g.title,"",g.items.length?g.items.map(taskLine).join("\\n"):"- None");});
+ var blob=new Blob([lines.join("\\n")+"\\n"],{type:"text/markdown;charset=utf-8"});
+ var url=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=url;a.download="company-os-daily-brief-"+today+".md";a.click();URL.revokeObjectURL(url);
+}
 document.getElementById("exportBtn").addEventListener("click",function(){var blob=new Blob([JSON.stringify({format:"company-os-backup-v1",exportedAt:new Date().toISOString(),data:state},null,2)],{type:"application/json"});var url=URL.createObjectURL(blob);var a=document.createElement("a");a.href=url;a.download="company-os-backup-"+new Date().toISOString().slice(0,10)+".json";a.click();URL.revokeObjectURL(url);});
+document.getElementById("exportDailyBriefBtn").addEventListener("click",exportDailyBrief);
 document.getElementById("importBtn").addEventListener("click",function(){document.getElementById("importFile").click();});
 document.getElementById("importFile").addEventListener("change",async function(e){var file=e.target.files&&e.target.files[0];if(!file)return;try{var backup=JSON.parse(await file.text());if(!backup||backup.format!=="company-os-backup-v1"||!backup.data||!Array.isArray(backup.data.projects)||!Array.isArray(backup.data.tasks)||!Array.isArray(backup.data.people)||(backup.data.decisions!==undefined&&!Array.isArray(backup.data.decisions))||(backup.data.plans!==undefined&&!Array.isArray(backup.data.plans))){throw new Error("This file is not a valid Company OS backup.");}if(!confirm("Import this backup? Current browser data will be replaced."))return;state={projects:backup.data.projects, tasks:backup.data.tasks, people:backup.data.people, decisions:backup.data.decisions||[], plans:backup.data.plans||[]};save();alert("Backup restored successfully.");}catch(error){alert(error&&error.message?error.message:"Could not read this backup.");}finally{e.target.value="";}});
 render();

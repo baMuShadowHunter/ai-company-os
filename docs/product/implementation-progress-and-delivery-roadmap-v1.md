@@ -311,3 +311,10 @@ This is the acceptance target for the full vision. The phases above are the deli
 - Counts and queues are derived from the existing local workspace state; no synthetic AI activity or backend sync is implied.
 - Added static regression coverage for the daily queue and its five work categories.
 - This improves day-to-day usability of the local founder workspace. It does not change the current boundary: data remains in browser local storage, backups remain manual, and AI managers/workers are not connected.
+
+
+### Daily brief export — 2026-12-04
+
+- Added a Markdown export from the Today view with portfolio/open-task counts and overdue, due-today, review, blocked and unscheduled queues.
+- The export labels its provenance: it is generated from the current browser-local records, not an AI assessment or proof of execution.
+- Added regression assertions and updated the local workspace run guide and README.

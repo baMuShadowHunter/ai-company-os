@@ -34,3 +34,13 @@ test("founder workspace provides a date-aware daily operating queue", async () =
   assert.match(html, /todayUnscheduledList/);
   assert.match(html, /localDateKey\(new Date\(\)\)/);
 });
+
+
+test("daily founder brief exports the live queue with an honest provenance statement", async () => {
+  const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  assert.match(html, /id="exportDailyBriefBtn"/);
+  assert.match(html, /function exportDailyBrief\(\)/);
+  assert.match(html, /Founder daily brief/);
+  assert.match(html, /not an AI-generated assessment/);
+  assert.match(html, /company-os-daily-brief-/);
+});

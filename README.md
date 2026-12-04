@@ -4,7 +4,7 @@ A personal AI-powered company operating system for one founder/operator to run a
 
 ## Run the local founder workspace
 
-The first local UI is available on `dev`. It currently supports project portfolio management, task tracking, AI workforce role profiles, a founder overview and JSON export. Data is stored in the browser's local storage on the machine/browser where it is used.
+The first local UI is available on `dev`. It currently supports project portfolio management, task tracking, AI workforce role profiles, a date-aware Today queue, a founder overview, daily Markdown briefs and JSON backup/restore. Data is stored in the browser's local storage on the machine/browser where it is used.
 
 **Requirements:** Node.js `26.14.0` (see `.nvmrc`).
 

@@ -70,6 +70,8 @@ export async function withTenantTransaction<T>(
     await client.query("BEGIN");
     transactionOpen = true;
 
+    await client.query("SET LOCAL ROLE company_os_runtime");
+
     await client.query(
       "SELECT set_config('app.organization_id', $1, true)",
       [organizationId],

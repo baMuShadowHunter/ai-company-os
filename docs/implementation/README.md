@@ -42,3 +42,5 @@ These records distinguish implemented prototypes from production-approved capabi
 - [Supabase production workforce and AI hiring schema v0.1](workforce-hiring-pipeline-v0.1.md) — department/workforce persistence, tenant RLS, idempotent AI hiring requisitions and append-only events.
 - [Founder identity bootstrap — Personal Company](founder-identity-bootstrap-v0.1.md) — verified Founder Auth mapping, active membership, Founder profile and planned HR & Talent Manager.
 - [AI workforce hiring pipeline v0.1](workforce-hiring-pipeline-v0.1.md) — gap assessment, existing-capability check, role charter validation, CEO approval and candidate activation lifecycle.
+
+- [Local Supabase runtime setup v0.1](../guides/local-supabase-runtime-setup-v0.1.md) — restricted backend login, optional environment configuration and authenticated identity-context endpoint.

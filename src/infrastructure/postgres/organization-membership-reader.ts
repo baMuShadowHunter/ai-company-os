@@ -51,8 +51,8 @@ function isMembershipStatus(value: string): value is VerifiedMembership["status"
 /**
  * PostgreSQL adapter for the identity-only membership lookup pool.
  *
- * The supplied pool must use the dedicated identity lookup database role,
- * never the generic tenant application login. That role can read only
+ * The supplied pool must authenticate as the restricted backend login, which is a
+ * member of the identity reader role. This adapter switches to that role and can read only
  * principal_memberships rows selected by its transaction-local verified
  * principal context.
  */

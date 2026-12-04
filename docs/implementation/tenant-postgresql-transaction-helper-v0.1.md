@@ -16,6 +16,7 @@
 - validates the organization ID as a UUID before acquiring a connection;
 - checks out one PoolClient;
 - begins a transaction on that client;
+- switches to the non-login `company_os_runtime` role using `SET LOCAL ROLE`;
 - sets `app.organization_id` with parameterized `set_config(..., true)`, making the setting transaction-local;
 - runs callback queries on that same client;
 - commits on success;
@@ -70,7 +71,7 @@ This helper does not:
 - reconcile an unknown commit by itself;
 - prevent a callback from performing external network calls at runtime.
 
-The caller must pass an organization ID resolved from authenticated server-side authorization. A failed commit must be reconciled using a durable command/idempotency ID before any retry. RLS remains defence in depth, not the entire authorization system.
+The connection pool must authenticate as a restricted login that is a member of `company_os_runtime`; the helper switches to that non-login role for each transaction. The caller must pass an organization ID resolved from authenticated server-side authorization. A failed commit must be reconciled using a durable command/idempotency ID before any retry. RLS remains defence in depth, not the entire authorization system.
 
 ## 5. Next gate
 

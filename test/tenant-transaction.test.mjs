@@ -44,6 +44,7 @@ test("tenant transaction uses one client and sets tenant context transaction-loc
   assert.equal(result, "done");
   assert.deepEqual(fake.calls.map((call) => call.sql), [
     "BEGIN",
+    "SET LOCAL ROLE company_os_runtime",
     "SELECT set_config('app.organization_id', $1, true)",
     "SELECT 1",
     "COMMIT",
@@ -82,6 +83,7 @@ test("work failure rolls back and preserves the original error", async () => {
 
   assert.deepEqual(fake.calls.map((call) => call.sql), [
     "BEGIN",
+    "SET LOCAL ROLE company_os_runtime",
     "SELECT set_config('app.organization_id', $1, true)",
     "ROLLBACK",
   ]);
@@ -125,6 +127,7 @@ test("COMMIT failure is treated as an unknown outcome and the client is discarde
 
   assert.deepEqual(fake.calls.map((call) => call.sql), [
     "BEGIN",
+    "SET LOCAL ROLE company_os_runtime",
     "SELECT set_config('app.organization_id', $1, true)",
     "COMMIT",
   ]);

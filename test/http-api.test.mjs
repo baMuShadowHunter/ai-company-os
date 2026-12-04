@@ -37,3 +37,36 @@ test("local founder workspace is served from the application root", async () => 
     await app.close();
   }
 });
+
+test("identity context route verifies a bearer token and authoritative membership", async () => {
+ const app=buildApiApp({async checkReadiness(){return true;},organizationContext:{
+  authentication:{async verifyCredential(credential){assert.equal(credential.mechanism,"bearer");assert.equal(credential.value,"valid-token");return{principalId:"10000000-0000-4000-8000-000000000001",kind:"human",status:"active"};}},
+  memberships:{async findForPrincipalInOrganization(principalId,organizationId){return[{principalId,organizationId,status:"active"}];}},
+ }});
+ try{
+  const response=await app.inject({method:"GET",url:"/api/v1/identity/context",headers:{"authorization":"Bearer valid-token","x-organization-id":"20000000-0000-4000-8000-000000000002"}});
+  assert.equal(response.statusCode,200);
+  assert.deepEqual(response.json(),{principalId:"10000000-0000-4000-8000-000000000001",principalKind:"human",organizationId:"20000000-0000-4000-8000-000000000002"});
+ }finally{await app.close();}
+});
+
+test("identity context route fails closed when cloud identity is not configured", async () => {
+ const app=buildApiApp({async checkReadiness(){return true;}});
+ try{
+  const response=await app.inject({method:"GET",url:"/api/v1/identity/context"});
+  assert.equal(response.statusCode,503);
+  assert.equal(response.json().error.code,"IDENTITY_NOT_CONFIGURED");
+ }finally{await app.close();}
+});
+
+test("identity context route rejects missing membership and identity-provider outages", async () => {
+ const app=buildApiApp({async checkReadiness(){return true;},organizationContext:{
+  authentication:{async verifyCredential(){return{principalId:"10000000-0000-4000-8000-000000000001",kind:"human",status:"active"};}},
+  memberships:{async findForPrincipalInOrganization(){throw new Error("database unavailable");}},
+ }});
+ try{
+  const response=await app.inject({method:"GET",url:"/api/v1/identity/context",headers:{"authorization":"Bearer token","x-organization-id":"20000000-0000-4000-8000-000000000002"}});
+  assert.equal(response.statusCode,503);
+  assert.equal(response.json().error.code,"IDENTITY_LOOKUP_UNAVAILABLE");
+ }finally{await app.close();}
+});

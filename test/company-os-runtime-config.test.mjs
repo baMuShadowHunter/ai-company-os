@@ -1,0 +1,7 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readCompanyOsRuntimeConfig,InvalidCompanyOsRuntimeConfigError} from "../src/infrastructure/config/company-os-runtime-config.ts";
+test("no cloud variables preserves local-only mode",()=>assert.equal(readCompanyOsRuntimeConfig({}),null));
+test("partial cloud configuration is rejected rather than silently degraded",()=>assert.throws(()=>readCompanyOsRuntimeConfig({DATABASE_URL:"postgresql://x"}),InvalidCompanyOsRuntimeConfigError));
+test("remote database requires the restricted backend role and TLS",()=>{const base={DATABASE_URL:"postgresql://company_os_backend:pw@db.example.com:5432/postgres?sslmode=require",SUPABASE_URL:"https://example.supabase.co",SUPABASE_PUBLISHABLE_KEY:"sb_publishable_test"};assert.equal(readCompanyOsRuntimeConfig(base)?.databaseUrl,base.DATABASE_URL);assert.throws(()=>readCompanyOsRuntimeConfig({...base,DATABASE_URL:"postgresql://postgres:pw@db.example.com:5432/postgres?sslmode=require"}),/company_os_backend/);assert.throws(()=>readCompanyOsRuntimeConfig({...base,DATABASE_URL:"postgresql://company_os_backend:pw@db.example.com:5432/postgres"}),/TLS/);});
+test("non-HTTPS Supabase URLs are rejected for remote environments",()=>assert.throws(()=>readCompanyOsRuntimeConfig({DATABASE_URL:"postgresql://company_os_backend:pw@db.example.com:5432/postgres?sslmode=require",SUPABASE_URL:"http://example.supabase.co",SUPABASE_PUBLISHABLE_KEY:"key"}),/HTTPS/));

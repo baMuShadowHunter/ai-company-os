@@ -343,3 +343,10 @@ This is the acceptance target for the full vision. The phases above are the deli
 - Generated drafts are visibly marked as needing a task contract; the manager is not misrepresented as the assignee.
 - Tasks without deliverable, acceptance criteria and evidence requirements cannot be moved into in-progress, review or done through the local workspace status control.
 - This is browser-side workflow guidance only. The same rules must be enforced by the authenticated task API before multi-user or agent execution.
+
+
+### Laptop-first portfolio visibility — 2026-12-04
+
+- Project cards expose deterministic health indicators calculated from local task records: overdue, blocked, contract-needed and unassigned open work.
+- Labels deliberately avoid claiming a project is on track. "No flagged issues" means only that the tracked checks found no flags.
+- No AI assessment, predictive delivery estimate or cross-device data source is implied.

@@ -137,6 +137,18 @@ function validateBackup(backup){
 function id(){return (crypto&&crypto.randomUUID)?crypto.randomUUID():"id-"+Date.now()+"-"+Math.random().toString(16).slice(2);}
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 function sortTasks(items){var rank={Critical:0,High:1,Medium:2,Low:3};return items.slice().sort(function(a,b){var priority=(rank[a.priority]??4)-(rank[b.priority]??4);if(priority!==0)return priority;if(a.dueDate&&b.dueDate)return a.dueDate.localeCompare(b.dueDate);if(a.dueDate)return -1;if(b.dueDate)return 1;return String(a.createdAt||"").localeCompare(String(b.createdAt||""));});}
+function projectHealth(project){
+ var tasks=state.tasks.filter(function(t){return t.projectId===project.id;});
+ var today=localDateKey(new Date());
+ var open=tasks.filter(function(t){return t.status!=="done";});
+ var overdue=open.filter(function(t){return t.dueDate&&t.dueDate<today;}).length;
+ var blocked=open.filter(function(t){return t.status==="blocked";}).length;
+ var contractNeeded=open.filter(function(t){return !taskContractComplete(t);}).length;
+ var unassigned=open.filter(function(t){return !String(t.assignee||"").trim();}).length;
+ var label=!tasks.length?"No tracked work":(overdue||blocked)?"Needs attention":(contractNeeded||unassigned)?"Setup incomplete":"No flagged issues";
+ var tone=(overdue||blocked)?"red":(contractNeeded||unassigned)?"amber":tasks.length?"green":"";
+ return {total:tasks.length,open:open.length,done:tasks.length-open.length,overdue:overdue,blocked:blocked,contractNeeded:contractNeeded,unassigned:unassigned,label:label,tone:tone};
+}
 function projectName(pid){var p=state.projects.find(function(x){return x.id===pid;});return p?p.name:"No project";}
 function personName(pid){var p=state.people.find(function(x){return x.id===pid;});return p?p.name:"Not assigned";}
 function isManagerProfile(p){return !!p.isManager||["Founder / CEO","CTO","CFO","COO","CMO","Product Manager"].indexOf(p.name)>=0;}
@@ -183,7 +195,7 @@ function renderToday(){
 function renderProjects(){
  var q=(document.getElementById("projectSearch").value||"").toLowerCase(),f=document.getElementById("projectFilter").value;
  var list=state.projects.filter(function(p){return (f==="all"||p.status===f)&&((p.name+" "+p.key+" "+p.type+" "+p.description).toLowerCase().indexOf(q)>=0);});
- document.getElementById("projectCards").innerHTML=list.length?list.map(function(p){var tasks=state.tasks.filter(function(t){return t.projectId===p.id;});var done=tasks.filter(function(t){return t.status==="done";}).length;var pct=tasks.length?Math.round(done/tasks.length*100):0;return '<article class="project-card"><div class="project-top"><div><div class="project-key">'+esc(p.key.toUpperCase())+'</div><h3>'+esc(p.name)+'</h3><p>'+esc(p.description||"No description added.")+'</p></div><span class="badge '+badgeClass(p.status)+'">'+esc(statusLabel(p.status))+'</span></div><div><div class="project-foot"><span>'+esc(p.type)+' · '+tasks.length+' tasks</span><span>'+pct+'% done</span></div><div class="progress"><span style="width:'+pct+'%"></span></div></div><div class="project-foot"><span>Owner: '+esc(p.owner||"You")+' · Manager: '+esc(personName(p.managerProfileId))+'</span><button class="btn small ghost" data-edit-project="'+esc(p.id)+'">Edit</button> <button class="btn small ghost" data-project-status="'+esc(p.id)+'">'+(p.status==="active"?"Pause":"Update status")+'</button></div></article>';}).join(""):empty("No matching projects","Create a project or change your search filters.");
+ document.getElementById("projectCards").innerHTML=list.length?list.map(function(p){var health=projectHealth(p);var tasks=state.tasks.filter(function(t){return t.projectId===p.id;});var done=health.done;var pct=tasks.length?Math.round(done/tasks.length*100):0;return '<article class="project-card"><div class="project-top"><div><div class="project-key">'+esc(p.key.toUpperCase())+'</div><h3>'+esc(p.name)+'</h3><p>'+esc(p.description||"No description added.")+'</p></div><span class="badge '+badgeClass(p.status)+'">'+esc(statusLabel(p.status))+'</span></div><div><div class="project-foot"><span>'+esc(p.type)+' · '+tasks.length+' tasks</span><span>'+pct+'% done</span></div><div class="progress"><span style="width:'+pct+'%"></span></div></div><div class="project-foot"><span>Work health</span><span class="badge '+health.tone+'">'+esc(health.label)+'</span></div><small class="muted">Overdue '+health.overdue+' · Blocked '+health.blocked+' · Contract needed '+health.contractNeeded+' · Unassigned '+health.unassigned+'</small><div class="project-foot"><span>Owner: '+esc(p.owner||"You")+' · Manager: '+esc(personName(p.managerProfileId))+'</span><button class="btn small ghost" data-edit-project="'+esc(p.id)+'">Edit</button> <button class="btn small ghost" data-project-status="'+esc(p.id)+'">'+(p.status==="active"?"Pause":"Update status")+'</button></div></article>';}).join(""):empty("No matching projects","Create a project or change your search filters.");
  var pf=document.getElementById("taskProjectFilter");var current=pf.value;pf.innerHTML='<option value="all">All projects</option>'+state.projects.map(function(p){return '<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>';}).join("");pf.value=state.projects.some(function(p){return p.id===current;})?current:"all";
 }
 function renderTasks(){

@@ -89,3 +89,17 @@ test("tasks without complete contracts cannot move into execution, review or don
   assert.match(html, /!taskContractComplete\(t\)/);
   assert.match(html, /This task is not ready to execute/);
 });
+
+
+test("project portfolio cards expose deterministic work-health signals from local tasks", async () => {
+  const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  assert.match(html, /function projectHealth\(project\)/);
+  assert.match(html, /var overdue=open\.filter/);
+  assert.match(html, /var blocked=open\.filter/);
+  assert.match(html, /var contractNeeded=open\.filter/);
+  assert.match(html, /var unassigned=open\.filter/);
+  assert.match(html, /Needs attention/);
+  assert.match(html, /Setup incomplete/);
+  assert.match(html, /No flagged issues/);
+  assert.match(html, /Overdue .*Blocked .*Contract needed .*Unassigned/);
+});

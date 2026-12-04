@@ -82,3 +82,8 @@ These limitations are deliberate for the first local usability slice. The next e
 ## Approved plans and task readiness
 
 Approving a planning brief now creates **unassigned task drafts**, not falsely assigned work. Each draft records the selected manager as accountable and retains its source planning brief. Before a task can move into In progress, In review or Done, its deliverable, at least one acceptance criterion and evidence requirement must be defined. Completing the task editor establishes that contract. This is a client-side workflow guard; it is not a substitute for server-side authorization or lifecycle enforcement.
+
+
+## Project work-health indicators
+
+Project cards now calculate a transparent, local-data-only work-health summary. They show overdue open tasks, blocked tasks, open tasks missing a complete task contract and unassigned open tasks. The summary labels projects as **Needs attention**, **Setup incomplete**, **No flagged issues** or **No tracked work**. These are deterministic counts from this browser's saved records—not AI judgments, delivery forecasts or proof that work is progressing. A project with no flagged records is not guaranteed to be on schedule.

@@ -4,6 +4,9 @@ import Fastify, { type FastifyInstance } from "fastify";
 import type { OrganizationContextDependencies } from "../../application/identity/organization-context-service.ts";
 import type { WorkforceHiringService, AssessWorkforceGapCommand } from "../../application/workforce/workforce-hiring-service.ts";
 import type { WorkforceRequisitionCommand } from "../../domain/workforce-requisition.ts";
+import type { ProjectService } from "../../application/projects/project-service.ts";
+import type { TaskService } from "../../application/tasks/task-service.ts";
+import type { TaskCommand } from "../../domain/task.ts";
 import { createOrganizationContextGuard } from "./organization-context-guard.ts";
 
 export interface ApiDependencies {
@@ -11,6 +14,8 @@ export interface ApiDependencies {
   readonly organizationContext?: OrganizationContextDependencies;
   readonly workforceHiring?: WorkforceHiringService;
   readonly geminiConfigured?: boolean;
+  readonly projects?: ProjectService;
+  readonly tasks?: TaskService;
 }
 const healthResponseSchema = { type: "object", additionalProperties: false, required: ["status"], properties: { status: { type: "string", enum: ["ok", "ready", "not_ready"] } } } as const;
 const gapBodySchema = {
@@ -78,6 +83,68 @@ export function buildApiApp(dependencies: ApiDependencies): FastifyInstance {
         const result = await dependencies.workforceHiring!.transition(context, request.params.requisitionId, request.body.command, request.body.expectedVersion);
         if (!result.ok) return reply.code(failureStatus(result.code)).send({ error: { code: result.code.toUpperCase(), message: result.message, requestId: request.id } });
         return { ...result };
+      });
+    }
+
+    if (dependencies.projects) {
+      app.post<{ Body: { key: string; name: string; ownerPrincipalId: string } }>("/api/v1/projects", {
+        preHandler: identityGuard, schema: { body: {"type":"object","additionalProperties":false,"required":["key","name","ownerPrincipalId"],"properties":{"key":{"type":"string","minLength":1,"maxLength":48,"pattern":"^[a-z0-9]+(?:-[a-z0-9]+)*$"},"name":{"type":"string","minLength":1,"maxLength":120},"ownerPrincipalId":{"type":"string","format":"uuid"}}} },
+      }, async (request, reply) => {
+        const context = request.organizationContext;
+        if (!context) return reply.code(401).send({ error: { code: "AUTHENTICATION_REQUIRED", message: "Authenticated organization context is required.", requestId: request.id } });
+        const result = await dependencies.projects!.create(context, request.body);
+        if (!result.ok) {
+          const status = result.code === "forbidden" ? 403 : result.code === "conflict" ? 409 : result.code === "owner_not_active_member" ? 422 : 400;
+          return reply.code(status).send({ error: { code: result.code.toUpperCase(), message: result.message, requestId: request.id } });
+        }
+        return reply.code(201).send(result);
+      });
+      app.get<{ Params: { projectId: string } }>("/api/v1/projects/:projectId", {
+        preHandler: identityGuard, schema: { params: { type: "object", additionalProperties: false, required: ["projectId"], properties: { projectId: { type: "string", format: "uuid" } } } },
+      }, async (request, reply) => {
+        const context = request.organizationContext;
+        if (!context) return reply.code(401).send({ error: { code: "AUTHENTICATION_REQUIRED", message: "Authenticated organization context is required.", requestId: request.id } });
+        const result = await dependencies.projects!.get(context, request.params.projectId);
+        if (!result.ok) return reply.code(result.code === "forbidden" ? 403 : result.code === "not_found" ? 404 : 400)
+          .send({ error: { code: result.code.toUpperCase(), message: result.message, requestId: request.id } });
+        return result;
+      });
+    }
+    if (dependencies.tasks) {
+      app.post<{ Body: { projectId: string; title: string; description: string; accountableOwnerPrincipalId?: string | null; scope?: { resourceType: string; resourceId: string } | null; acceptanceCriteria?: { id: string; description: string }[] } }>("/api/v1/tasks", {
+        preHandler: identityGuard, schema: { body: {"type":"object","additionalProperties":false,"required":["projectId","title","description"],"properties":{"projectId":{"type":"string","format":"uuid"},"title":{"type":"string","minLength":1,"maxLength":200},"description":{"type":"string","maxLength":20000},"accountableOwnerPrincipalId":{"anyOf":[{"type":"string","format":"uuid"},{"type":"null"}]},"scope":{"anyOf":[{"type":"object","additionalProperties":false,"required":["resourceType","resourceId"],"properties":{"resourceType":{"type":"string","minLength":1,"maxLength":80},"resourceId":{"type":"string","format":"uuid"}}},{"type":"null"}]},"acceptanceCriteria":{"type":"array","maxItems":30,"items":{"type":"object","additionalProperties":false,"required":["id","description"],"properties":{"id":{"type":"string","minLength":1,"maxLength":80},"description":{"type":"string","minLength":1,"maxLength":1000}}}}}} },
+      }, async (request, reply) => {
+        const context = request.organizationContext;
+        if (!context) return reply.code(401).send({ error: { code: "AUTHENTICATION_REQUIRED", message: "Authenticated organization context is required.", requestId: request.id } });
+        const result = await dependencies.tasks!.create(context, request.body);
+        if (!result.ok) {
+          const status = result.code === "forbidden" ? 403 : result.code === "project_not_found" ? 404 : result.code === "owner_not_active_member" ? 422 : 400;
+          return reply.code(status).send({ error: { code: result.code.toUpperCase(), message: result.message, requestId: request.id } });
+        }
+        return reply.code(201).send(result);
+      });
+      app.get<{ Params: { taskId: string } }>("/api/v1/tasks/:taskId", {
+        preHandler: identityGuard, schema: { params: { type: "object", additionalProperties: false, required: ["taskId"], properties: { taskId: { type: "string", format: "uuid" } } } },
+      }, async (request, reply) => {
+        const context = request.organizationContext;
+        if (!context) return reply.code(401).send({ error: { code: "AUTHENTICATION_REQUIRED", message: "Authenticated organization context is required.", requestId: request.id } });
+        const result = await dependencies.tasks!.get(context, request.params.taskId);
+        if (!result.ok) return reply.code(result.code === "forbidden" ? 403 : result.code === "not_found" ? 404 : 400)
+          .send({ error: { code: result.code.toUpperCase(), message: result.message, requestId: request.id } });
+        return result;
+      });
+      app.patch<{ Params: { taskId: string }; Body: { expectedVersion: number; command: TaskCommand } }>("/api/v1/tasks/:taskId", {
+        preHandler: identityGuard,
+        schema: { params: { type: "object", additionalProperties: false, required: ["taskId"], properties: { taskId: { type: "string", format: "uuid" } } }, body: {"type":"object","additionalProperties":false,"required":["expectedVersion","command"],"properties":{"expectedVersion":{"type":"integer","minimum":0},"command":{"type":"object","additionalProperties":true}}} },
+      }, async (request, reply) => {
+        const context = request.organizationContext;
+        if (!context) return reply.code(401).send({ error: { code: "AUTHENTICATION_REQUIRED", message: "Authenticated organization context is required.", requestId: request.id } });
+        const result = await dependencies.tasks!.transition(context, request.params.taskId, request.body.command, request.body.expectedVersion);
+        if (!result.ok) {
+          const status = result.code === "forbidden" ? 403 : result.code === "not_found" ? 404 : result.code === "version_conflict" ? 409 : result.code === "unsupported_transition" || result.code === "invalid_transition" || result.code === "invalid_input" ? 400 : 422;
+          return reply.code(status).send({ error: { code: result.code.toUpperCase(), message: result.message, requestId: request.id } });
+        }
+        return result;
       });
     }
   } else {

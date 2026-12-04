@@ -26,7 +26,7 @@
 - **Backend:** Node.js 26+, strict TypeScript 5.9, Fastify 5.
 - **Database/auth:** Supabase PostgreSQL 17 and Supabase Auth. The React app now has optional Supabase password sign-in, session restoration, bearer-token API calls, active organization discovery and verified organization context. CI tests mock the Supabase network and PostgreSQL adapter; live account/database verification still requires the local restricted `DATABASE_URL`.
 - **AI:** Gemini Developer API role-design adapter exists. A consumer Gemini subscription does not itself configure a server API key or prove live API access.
-- **Current cloud API slice:** authenticated project/task create, get, transition and collection listing endpoints exist in the backend composition. Listing supports bounded limit/offset pagination and task project filtering. The React UI can sign in and verify identity/membership, but it does not yet call project/task cloud APIs or synchronize local data.
+- **Current cloud API slice:** authenticated project/task create, get, transition and collection listing endpoints exist in the backend composition. The React UI can sign in, verify membership, and read a separate cloud project/task snapshot (up to 50 each) using authenticated GET requests. It does not write cloud data or synchronize local records.
 - **Task listing SQL:** GitHub Actions exposed a remaining bind-parameter defect in the task collection query: the generated `LIMIT`/`OFFSET` positions were numeric literals rather than `$n` placeholders. The query now emits parameter placeholders based on whether the optional project filter is present. PostgreSQL integration tests exercise both filtered and unfiltered listing; the correction is verified by successful PostgreSQL integration tests in GitHub Actions run #47336539069.
 
 ## 1. Executive status
@@ -530,3 +530,13 @@ This is the acceptance target for the full vision. The phases above are the deli
 - CI run #268 passed TypeScript, build, API/domain tests, browser sign-in flow with mocked Supabase responses, and PostgreSQL proofs.
 - Live sign-in against the AICompany project and live database identity lookup have not yet been verified. `DATABASE_URL` remains a local secret the owner must configure using the restricted `company_os_backend` login.
 - No browser-local records are uploaded, merged, or overwritten. Project/task cloud CRUD, sync/conflict handling, Gemini runtime calls and AI employee execution remain future milestones.
+
+
+## Authenticated cloud read-only snapshot — 2026-12-04
+
+- After Supabase session and organization membership verification, the React account panel requests `GET /api/v1/projects?limit=50` and `GET /api/v1/tasks?limit=50` with the bearer token and verified organization selector.
+- Projects and tasks are shown in a distinct **Cloud workspace · read-only** section, not merged into browser-local collections.
+- The user can refresh the snapshot. No cloud create/update/delete request is issued by this panel.
+- API reads use `Cache-Control: no-store`; errors are displayed without falling back to local data or pretending the snapshot is current.
+- CI run #271 passed type-check, build, dependency audit, API/domain tests, browser tests (with mocked Supabase/API responses), and PostgreSQL proofs.
+- Live cloud project/task reads remain unverified until the owner configures the restricted `DATABASE_URL`. Conflict-safe sync and offline reconciliation remain unimplemented.

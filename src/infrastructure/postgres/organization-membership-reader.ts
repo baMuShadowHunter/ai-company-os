@@ -86,6 +86,7 @@ export class PostgresOrganizationMembershipReader
     try {
       await client.query("BEGIN READ ONLY");
       transactionOpen = true;
+      await client.query("SET LOCAL ROLE company_identity_reader");
 
       await client.query(
         "SELECT set_config('app.authenticated_principal_id', $1, true)",

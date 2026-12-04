@@ -25,6 +25,11 @@ test("local founder workspace is served from the application root", async () => 
     assert.match(response.body, /name="reportsTo"/);
     assert.match(response.body, /name="managerProfileId"/);
     assert.match(response.body, /departmentSummary/);
+    assert.match(response.body, /Professional role charter/);
+    assert.match(response.body, /competencyLimits/);
+    assert.match(response.body, /qualityStandards/);
+    assert.match(response.body, /successMeasures/);
+    assert.match(response.body, /Charter incomplete/);
     assert.match(response.body, /Founder instruction \/ brief/);
     assert.match(response.body, /plans:Array\.isArray/);
     assert.match(response.body, /company-os-backup-v1/);

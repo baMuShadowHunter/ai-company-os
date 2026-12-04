@@ -218,7 +218,7 @@ export function transitionWorkforceProfile(
   }
 
   let next: WorkforceProfile = profile;
-  let reason = command.type;
+  let reason: string = command.type;
 
   switch (command.type) {
     case "assign_principal": {

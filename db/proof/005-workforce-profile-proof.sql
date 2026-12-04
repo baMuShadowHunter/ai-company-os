@@ -85,7 +85,7 @@ INSERT INTO public.workforce_profiles (
  '10000000-0000-4000-8000-000000000001',
  'CEO','Founder & CEO','executive','human','executive',NULL,
  '11000000-0000-4000-8000-000000000001','human','active',
- '{"mission":"Lead the company","capabilities":["company-leadership"]}'::jsonb,
+ '{"mission":"Lead company strategy and outcomes","expertise":"Company leadership and portfolio governance","competencyLimits":"All high-impact actions require explicit owner approval","deliverables":"Approved goals, priorities and decisions","qualityStandards":"Evidence-backed reporting and clear accountability","decisionRights":"Set company goals and approve consequential actions","successMeasures":"Portfolio outcomes, risk control and accepted deliverables","capabilities":["company-leadership"]}'::jsonb,
  1,0,'2026-12-04T10:00:00Z','2026-12-04T10:00:00Z'
 );
 
@@ -94,7 +94,7 @@ INSERT INTO public.workforce_profile_charter_versions (
 ) VALUES (
  '10000000-0000-4000-8000-000000000001',
  '91000000-0000-4000-8000-000000000011',
- 1,'{"mission":"Lead the company","capabilities":["company-leadership"]}'::jsonb,
+ 1,'{"mission":"Lead company strategy and outcomes","expertise":"Company leadership and portfolio governance","competencyLimits":"All high-impact actions require explicit owner approval","deliverables":"Approved goals, priorities and decisions","qualityStandards":"Evidence-backed reporting and clear accountability","decisionRights":"Set company goals and approve consequential actions","successMeasures":"Portfolio outcomes, risk control and accepted deliverables","capabilities":["company-leadership"]}'::jsonb,
  '11000000-0000-4000-8000-000000000001','2026-12-04T10:00:00Z'
 );
 

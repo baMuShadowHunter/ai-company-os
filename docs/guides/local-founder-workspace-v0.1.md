@@ -25,6 +25,9 @@ Open `http://127.0.0.1:4317`. Keep the terminal open while using the workspace. 
 - Project editing, including project status and ownership details.
 - Initial role profiles for the owner/CEO, CTO, CFO, COO, CMO, product, engineering, design, content/editing and research responsibilities.
 - Add custom workforce role profiles.
+- Edit role profiles, define manager/executive versus specialist level, and assign an optional `reports to` relationship. Reporting-line changes are checked to prevent cycles.
+- View department coverage derived from configured workforce profiles; departments are not yet independent records.
+- Assign an accountable manager profile to a project.
 - Export all workspace data as a JSON backup and restore it through Import backup.
 - Create founder-authored planning briefs linked to a project and an accountable workforce role profile.
 - Record the desired outcome, proposed tasks, evidence/context, constraints/assumptions and anticipated risks before review.
@@ -49,6 +52,7 @@ Open `http://127.0.0.1:4317`. Keep the terminal open while using the workspace. 
 - No server-side audit history.
 - No AI planning, model calls, agent delegation or automatic execution.
 - Planning briefs are manually authored by the founder; selecting a manager profile does not cause an AI manager to generate, review or execute the plan.
+- Role hierarchy and project manager assignments are organizational metadata only; they do not grant permissions or cause a profile to execute work.
 - Approved plans create draft tasks only; they do not run work, grant tool access or perform external actions.
 - No real budget ledger or external financial actions.
 - No persistent Knowledge Factory or connector sync.

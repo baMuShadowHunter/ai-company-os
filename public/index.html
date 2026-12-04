@@ -44,6 +44,10 @@
     <div class="panel"><div class="panel-head"><h3>Project portfolio</h3><button class="btn small ghost" data-go="projects">View all →</button></div><div id="overviewProjects" class="list"></div></div>
     <div class="panel"><div class="panel-head"><h3>Priority work</h3><button class="btn small ghost" data-go="tasks">View tasks →</button></div><div id="overviewTasks" class="list"></div></div>
   </div>
+  <div class="grid-two" style="margin-top:15px">
+    <div class="panel"><div class="panel-head"><h3>Portfolio attention</h3><span>Calculated from tracked local records</span></div><div id="portfolioSignals" class="list"></div><div class="panel-head" style="margin-top:18px"><h3>Projects needing attention</h3><button class="btn small ghost" data-go="projects">View portfolio →</button></div><div id="portfolioAttentionProjects" class="list"></div></div>
+    <div class="panel"><div class="panel-head"><h3>CEO decision inbox</h3><span>Founder approval required</span></div><div id="portfolioPendingDecisions" class="list"></div><div class="footnote">Only decisions explicitly recorded as pending appear here. This is a local workspace queue, not an AI-generated recommendation.</div><div style="margin-top:12px"><button class="btn small ghost" data-go="decisions">Open decision register →</button></div></div>
+  </div>
   <div class="panel" style="margin-top:15px"><div class="panel-head"><h3>Company operating status</h3><span>Honest capability status</span></div><div class="list">
     <div class="list-row"><div><b>Project & task workspace</b><small>Create and track work in this browser</small></div><span class="badge green">Available</span></div>
     <div class="list-row"><div><b>AI workforce profiles</b><small>Define responsibilities; agents are not connected yet</small></div><span class="badge amber">Profiles only</span></div>
@@ -156,6 +160,28 @@ function statusLabel(s){return ({active:"Active",planning:"Planning",paused:"Pau
 function badgeClass(s){return s==="active"||s==="done"||s==="completed"?"green":s==="review"||s==="planning"||s==="in_progress"?"amber":s==="blocked"||s==="paused"?"red":"";}
 function showView(name){document.querySelectorAll(".view").forEach(function(v){v.classList.toggle("active",v.id==="view-"+name);});document.querySelectorAll("[data-view]").forEach(function(b){b.classList.toggle("active",b.dataset.view===name);});var titles={overview:"Founder overview",today:"Today",projects:"Projects",tasks:"Tasks & work",people:"AI workforce",decisions:"CEO decisions",plans:"Plans & reviews"};document.getElementById("pageTitle").textContent=titles[name]||"Founder workspace";}
 function empty(message,detail){return '<div class="empty"><b>'+esc(message)+'</b>'+esc(detail||"")+'</div>';}
+function renderPortfolioSnapshot(){
+ var today=localDateKey(new Date());
+ var open=state.tasks.filter(function(t){return t.status!=="done";});
+ var overdue=open.filter(function(t){return t.dueDate&&t.dueDate<today;}).length;
+ var blocked=open.filter(function(t){return t.status==="blocked";}).length;
+ var review=open.filter(function(t){return t.status==="review";}).length;
+ var contractNeeded=open.filter(function(t){return !taskContractComplete(t);}).length;
+ var unassigned=open.filter(function(t){return !String(t.assignee||"").trim();}).length;
+ var pending=state.decisions.filter(function(d){return d.status==="pending";});
+ var signals=[
+  {label:"Overdue open tasks",value:overdue,detail:"Past their recorded due date",tone:overdue?"red":""},
+  {label:"Blocked work",value:blocked,detail:"Requires intervention or replanning",tone:blocked?"red":""},
+  {label:"Awaiting review",value:review,detail:"Submitted for founder or reviewer attention",tone:review?"amber":""},
+  {label:"Incomplete task contracts",value:contractNeeded,detail:"Missing deliverable, criteria or evidence requirement",tone:contractNeeded?"amber":""},
+  {label:"Unassigned open tasks",value:unassigned,detail:"No person currently recorded as assignee",tone:unassigned?"amber":""},
+  {label:"Pending CEO decisions",value:pending.length,detail:"Recorded decisions awaiting your choice",tone:pending.length?"amber":""}
+ ];
+ document.getElementById("portfolioSignals").innerHTML=signals.map(function(s){return '<div class="list-row"><div><b>'+esc(s.label)+'</b><small>'+esc(s.detail)+'</small></div><span class="badge '+s.tone+'">'+s.value+'</span></div>';}).join("");
+ var flagged=state.projects.filter(function(p){var h=projectHealth(p);return p.status==="active"&&(h.overdue||h.blocked||h.contractNeeded||h.unassigned);}).sort(function(a,b){var x=projectHealth(a),y=projectHealth(b);return (y.overdue+y.blocked)-(x.overdue+x.blocked)||(y.contractNeeded+y.unassigned)-(x.contractNeeded+x.unassigned);}).slice(0,5);
+ document.getElementById("portfolioAttentionProjects").innerHTML=flagged.length?flagged.map(function(p){var h=projectHealth(p);return '<div class="list-row"><div><b>'+esc(p.name)+'</b><small>'+h.overdue+' overdue · '+h.blocked+' blocked · '+h.contractNeeded+' contract gaps · '+h.unassigned+' unassigned</small></div><span class="badge '+h.tone+'">'+esc(h.label)+'</span></div>';}).join(""):empty("No flagged active projects","No active project has a tracked overdue, blocked, contract or assignment flag.");
+ document.getElementById("portfolioPendingDecisions").innerHTML=pending.length?pending.slice().sort(function(a,b){return String(a.createdAt||"").localeCompare(String(b.createdAt||""));}).slice(0,5).map(function(d){return '<div class="list-row"><div><b>'+esc(d.title)+'</b><small>'+esc(d.context||"No context recorded")+'</small></div><span class="badge amber">Pending</span></div>';}).join(""):empty("No pending decisions","Your recorded CEO decision queue is clear.");
+}
 function render(){
  document.getElementById("statProjects").textContent=state.projects.filter(function(p){return p.status==="active";}).length;
  document.getElementById("statTasks").textContent=state.tasks.filter(function(t){return t.status!=="done";}).length;
@@ -165,7 +191,7 @@ function render(){
  document.getElementById("overviewProjects").innerHTML=op.length?op.map(function(p){return '<div class="list-row"><div><b>'+esc(p.name)+'</b><small>'+esc(p.key)+' · '+esc(p.type)+'</small></div><span class="badge '+badgeClass(p.status)+'">'+esc(statusLabel(p.status))+'</span></div>';}).join(""):empty("No projects yet","Create your first project to start building your portfolio.");
  var ot=sortTasks(state.tasks.filter(function(t){return t.status!=="done";})).slice(0,5);
  document.getElementById("overviewTasks").innerHTML=ot.length?ot.map(function(t){return '<div class="list-row"><div><b>'+esc(t.title)+'</b><small>'+esc(projectName(t.projectId))+' · '+esc(t.department)+'</small></div><span class="badge '+badgeClass(t.status)+'">'+esc(statusLabel(t.status))+'</span></div>';}).join(""):empty("No open tasks","Add work to a project and track it here.");
- renderToday();renderProjects();renderTasks();renderPeople();renderDecisions();renderPlans();
+ renderPortfolioSnapshot();renderToday();renderProjects();renderTasks();renderPeople();renderDecisions();renderPlans();
 }
 function localDateKey(date){return date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0")+"-"+String(date.getDate()).padStart(2,"0");}
 function renderToday(){

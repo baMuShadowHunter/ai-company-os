@@ -350,3 +350,10 @@ This is the acceptance target for the full vision. The phases above are the deli
 - Project cards expose deterministic health indicators calculated from local task records: overdue, blocked, contract-needed and unassigned open work.
 - Labels deliberately avoid claiming a project is on track. "No flagged issues" means only that the tracked checks found no flags.
 - No AI assessment, predictive delivery estimate or cross-device data source is implied.
+
+
+### Founder portfolio attention and decision inbox — 2026-12-04
+
+- Added a company-wide overview roll-up for overdue tasks, blocked work, tasks awaiting review, incomplete task contracts, unassigned open tasks and pending CEO decisions.
+- Added a ranked list of active projects with recorded work-health flags and a short pending-decision inbox.
+- The roll-up is deterministic and uses the current browser-local state. It does not generate AI judgments, forecasts or recommendations, and an empty queue means only that no matching records were found.

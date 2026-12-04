@@ -87,3 +87,8 @@ Approving a planning brief now creates **unassigned task drafts**, not falsely a
 ## Project work-health indicators
 
 Project cards now calculate a transparent, local-data-only work-health summary. They show overdue open tasks, blocked tasks, open tasks missing a complete task contract and unassigned open tasks. The summary labels projects as **Needs attention**, **Setup incomplete**, **No flagged issues** or **No tracked work**. These are deterministic counts from this browser's saved records—not AI judgments, delivery forecasts or proof that work is progressing. A project with no flagged records is not guaranteed to be on schedule.
+
+
+## Founder portfolio and decision snapshot
+
+The Founder overview now includes a company-wide attention roll-up for overdue tasks, blocked work, items awaiting review, incomplete task contracts, unassigned open tasks and pending CEO decisions. It also lists active projects with one or more tracked health flags and the oldest pending decisions first. All values are calculated from the current browser-local records; the workspace does not infer project forecasts, create recommendations or claim that an unflagged project is on schedule.

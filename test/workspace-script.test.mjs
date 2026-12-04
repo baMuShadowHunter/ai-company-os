@@ -91,6 +91,19 @@ test("tasks without complete contracts cannot move into execution, review or don
 });
 
 
+test("founder overview rolls up portfolio risks and pending CEO decisions", async () => {
+  const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  assert.match(html, /id="portfolioSignals"/);
+  assert.match(html, /id="portfolioAttentionProjects"/);
+  assert.match(html, /id="portfolioPendingDecisions"/);
+  assert.match(html, /function renderPortfolioSnapshot\(\)/);
+  assert.match(html, /Overdue open tasks/);
+  assert.match(html, /Incomplete task contracts/);
+  assert.match(html, /Pending CEO decisions/);
+  assert.match(html, /state\.decisions\.filter\(function\(d\)\{return d\.status==="pending";\}\)/);
+  assert.match(html, /No flagged active projects/);
+});
+
 test("project portfolio cards expose deterministic work-health signals from local tasks", async () => {
   const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
   assert.match(html, /function projectHealth\(project\)/);

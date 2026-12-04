@@ -387,3 +387,11 @@ This is the acceptance target for the full vision. The phases above are the deli
 - Improved task modal keyboard behavior with dialog semantics, initial focus, Escape close, focus containment and focus return.
 - Added a persistent global task-capture action.
 - This is an incremental accessibility/usability improvement to the existing browser-local prototype. It is not a completed WCAG audit, screen-reader validation or API-backed application.
+
+
+### Founder workspace navigation and accessibility increment — 2026-12-04
+
+- Added skip navigation, named navigation landmark, current-page announcement, visible keyboard focus and reduced-motion support.
+- Improved task modal keyboard behavior with dialog semantics, initial focus, Escape close, focus containment and focus return.
+- Added a persistent global task-capture action.
+- This is an incremental accessibility/usability improvement to the existing browser-local prototype. It is not a completed WCAG audit, screen-reader validation or API-backed application.

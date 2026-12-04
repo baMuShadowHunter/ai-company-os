@@ -107,3 +107,13 @@ Open a project from the portfolio to see its saved project fields, linked task r
 - The task modal now has dialog semantics, focuses its first field, closes with Escape, traps Tab/Shift+Tab focus and returns focus to its opener.
 - Added a persistent global Capture work action.
 - These changes improve keyboard navigation in the existing local HTML workspace. They do not replace a full accessibility audit, screen-reader testing, or a future component-system implementation.
+
+
+## Navigation and interaction improvements — 2026-12-04
+
+- Added a keyboard skip link and named primary navigation landmark.
+- The selected workspace area exposes `aria-current="page"`; the project detail view keeps Projects active.
+- Added visible keyboard focus treatment and reduced-motion support.
+- The task modal has dialog semantics, focuses its first field, closes with Escape, traps Tab/Shift+Tab focus and returns focus to its opener.
+- Added a persistent global Capture work action.
+- These changes improve keyboard navigation in the existing local HTML workspace. They do not replace a full accessibility audit, screen-reader testing, or a future component-system implementation.

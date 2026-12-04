@@ -5,6 +5,10 @@ import {
   type Project,
 } from "../../domain/project.ts";
 
+export interface PageRequest { readonly limit: number; readonly offset: number; }
+export interface PageResult<T> { readonly items: readonly T[]; readonly total: number; readonly limit: number; readonly offset: number; }
+function validPage(page: PageRequest): boolean { return Number.isInteger(page.limit) && page.limit >= 1 && page.limit <= 100 && Number.isInteger(page.offset) && page.offset >= 0 && page.offset <= 1000000; }
+
 export type ProjectPermission = "project.create" | "project.read";
 
 export interface ProjectAuthorizationPort {
@@ -19,6 +23,7 @@ export interface ProjectAuthorizationPort {
 export interface ProjectRepositoryPort {
   create(project: Project): Promise<Project>;
   findById(organizationId: string, projectId: string): Promise<Project | null>;
+  list(organizationId: string, page: PageRequest): Promise<PageResult<Project>>;
 }
 
 export interface ProjectIdGenerator {
@@ -147,6 +152,13 @@ export class ProjectService {
       }
       throw error;
     }
+  }
+
+  async list(context: OrganizationContext, page: PageRequest): Promise<{ readonly ok: true; readonly page: PageResult<Project> } | { readonly ok: false; readonly code: "forbidden" | "invalid_input"; readonly message: string }> {
+    if (!validPage(page)) return { ok: false, code: "invalid_input", message: "Page limit must be 1–100 and offset must be between 0 and 1,000,000." };
+    const allowed = await this.dependencies.authorization.isAllowed({ actorPrincipalId: context.principalId, organizationId: context.organizationId, permission: "project.read" });
+    if (!allowed) return { ok: false, code: "forbidden", message: "The principal cannot list projects in this organization." };
+    return { ok: true, page: await this.dependencies.repository.list(context.organizationId, page) };
   }
 
   async get(

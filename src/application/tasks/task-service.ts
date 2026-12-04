@@ -8,6 +8,10 @@ import {
   type TaskTransitionEvent,
 } from "../../domain/task.ts";
 
+export interface PageRequest { readonly limit: number; readonly offset: number; }
+export interface PageResult<T> { readonly items: readonly T[]; readonly total: number; readonly limit: number; readonly offset: number; }
+function validPage(page: PageRequest): boolean { return Number.isInteger(page.limit) && page.limit >= 1 && page.limit <= 100 && Number.isInteger(page.offset) && page.offset >= 0 && page.offset <= 1000000; }
+
 export type TaskPermission =
   | "task.create" | "task.read" | "task.update" | "task.assign"
   | "task.cancel" | "task.review.submit" | "execution.admit";
@@ -25,6 +29,7 @@ export interface TaskRepositoryPort {
   create(task: Task): Promise<Task>;
   findById(organizationId: string, taskId: string): Promise<Task | null>;
   update(task: Task, expectedVersion: number): Promise<Task | null>;
+  list(organizationId: string, page: PageRequest & { readonly projectId?: string }): Promise<PageResult<Task>>;
 }
 
 export interface TaskIdGenerator { next(): string; }
@@ -135,6 +140,13 @@ export class TaskService {
       if (error instanceof TaskPrincipalNotActiveMemberError) return { ok: false, code: "owner_not_active_member", message: error.message };
       throw error;
     }
+  }
+
+  async list(context: OrganizationContext, page: PageRequest & { readonly projectId?: string }): Promise<{ readonly ok: true; readonly page: PageResult<Task> } | { readonly ok: false; readonly code: "forbidden" | "invalid_input"; readonly message: string }> {
+    if (!validPage(page) || (page.projectId !== undefined && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(page.projectId))) return { ok: false, code: "invalid_input", message: "Page limit must be 1–100, offset must be between 0 and 1,000,000, and projectId must be a UUID." };
+    const allowed = await this.dependencies.authorization.isAllowed({ actorPrincipalId: context.principalId, organizationId: context.organizationId, permission: "task.read" });
+    if (!allowed) return { ok: false, code: "forbidden", message: "The principal cannot list tasks in this organization." };
+    return { ok: true, page: await this.dependencies.repository.list(context.organizationId, page) };
   }
 
   async get(context: OrganizationContext, taskId: string): Promise<TaskServiceResult> {

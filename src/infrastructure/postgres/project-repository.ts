@@ -144,6 +144,19 @@ export class PostgresProjectRepository implements ProjectRepositoryPort {
     }
   }
 
+  async list(organizationId: string, page: { readonly limit: number; readonly offset: number }): Promise<{ readonly items: readonly Project[]; readonly total: number; readonly limit: number; readonly offset: number }> {
+    if (!UUID_PATTERN.test(organizationId)) return { items: [], total: 0, limit: page.limit, offset: page.offset };
+    return withTenantTransaction(this.pool, organizationId, async (client: Pick<PoolClient, "query">) => {
+      const count = await client.query<{ total: string }>("SELECT COUNT(*)::text AS total FROM public.projects WHERE organization_id = $1::uuid", [organizationId]);
+      const rows = await client.query<ProjectRow>(`SELECT id, organization_id AS "organizationId", key, name,
+        owner_principal_id AS "ownerPrincipalId", created_by_principal_id AS "createdByPrincipalId",
+        status, version, created_at AS "createdAt", updated_at AS "updatedAt"
+        FROM public.projects WHERE organization_id = $1::uuid ORDER BY created_at DESC, id DESC LIMIT $2 OFFSET $3`,
+        [organizationId, page.limit, page.offset]);
+      return { items: rows.rows.map(toProject), total: Number(count.rows[0]?.total ?? 0), limit: page.limit, offset: page.offset };
+    });
+  }
+
   async findById(
     organizationId: string,
     projectId: string,

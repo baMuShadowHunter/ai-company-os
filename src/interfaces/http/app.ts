@@ -99,6 +99,16 @@ export function buildApiApp(dependencies: ApiDependencies): FastifyInstance {
         }
         return reply.code(201).send(result);
       });
+      app.get<{ Querystring: { limit?: number; offset?: number } }>("/api/v1/projects", {
+        preHandler: identityGuard,
+        schema: { querystring: { type: "object", additionalProperties: false, properties: { limit: { type: "integer", minimum: 1, maximum: 100, default: 50 }, offset: { type: "integer", minimum: 0, maximum: 1000000, default: 0 } } } },
+      }, async (request, reply) => {
+        const context = request.organizationContext;
+        if (!context) return reply.code(401).send({ error: { code: "AUTHENTICATION_REQUIRED", message: "Authenticated organization context is required.", requestId: request.id } });
+        const result = await dependencies.projects!.list(context, { limit: request.query.limit ?? 50, offset: request.query.offset ?? 0 });
+        if (!result.ok) return reply.code(result.code === "forbidden" ? 403 : 400).send({ error: { code: result.code.toUpperCase(), message: result.message, requestId: request.id } });
+        return result;
+      });
       app.get<{ Params: { projectId: string } }>("/api/v1/projects/:projectId", {
         preHandler: identityGuard, schema: { params: { type: "object", additionalProperties: false, required: ["projectId"], properties: { projectId: { type: "string", format: "uuid" } } } },
       }, async (request, reply) => {
@@ -122,6 +132,16 @@ export function buildApiApp(dependencies: ApiDependencies): FastifyInstance {
           return reply.code(status).send({ error: { code: result.code.toUpperCase(), message: result.message, requestId: request.id } });
         }
         return reply.code(201).send(result);
+      });
+      app.get<{ Querystring: { limit?: number; offset?: number; projectId?: string } }>("/api/v1/tasks", {
+        preHandler: identityGuard,
+        schema: { querystring: { type: "object", additionalProperties: false, properties: { limit: { type: "integer", minimum: 1, maximum: 100, default: 50 }, offset: { type: "integer", minimum: 0, maximum: 1000000, default: 0 }, projectId: { type: "string", format: "uuid" } } } },
+      }, async (request, reply) => {
+        const context = request.organizationContext;
+        if (!context) return reply.code(401).send({ error: { code: "AUTHENTICATION_REQUIRED", message: "Authenticated organization context is required.", requestId: request.id } });
+        const result = await dependencies.tasks!.list(context, { limit: request.query.limit ?? 50, offset: request.query.offset ?? 0, ...(request.query.projectId ? { projectId: request.query.projectId } : {}) });
+        if (!result.ok) return reply.code(result.code === "forbidden" ? 403 : 400).send({ error: { code: result.code.toUpperCase(), message: result.message, requestId: request.id } });
+        return result;
       });
       app.get<{ Params: { taskId: string } }>("/api/v1/tasks/:taskId", {
         preHandler: identityGuard, schema: { params: { type: "object", additionalProperties: false, required: ["taskId"], properties: { taskId: { type: "string", format: "uuid" } } } },

@@ -129,3 +129,23 @@ test("project portfolio cards expose deterministic work-health signals from loca
   assert.match(html, /No flagged issues/);
   assert.match(html, /Overdue .*Blocked .*Contract needed .*Unassigned/);
 });
+
+
+test("workspace navigation and modal interactions include keyboard and assistive-technology basics", async () => {
+  const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  assert.match(html, /class="skip-link" href="#mainContent"/);
+  assert.match(html, /id="mainContent" tabindex="-1"/);
+  assert.match(html, /aria-label="Primary navigation"/);
+  assert.match(html, /setAttribute\("aria-current","page"\)/);
+  assert.match(html, /prefers-reduced-motion:reduce/);
+  assert.match(html, /:focus-visible/);
+  assert.match(html, /role="dialog" aria-modal="true" aria-labelledby="modalTitle"/);
+  assert.match(html, /e\.key==="Escape"/);
+  assert.match(html, /if\(e.key==="Tab"\)/);
+  assert.match(html, /modalReturnFocus\.focus\(\)/);
+});
+
+test("founder workspace exposes a global task-capture action", async () => {
+  const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  assert.match(html, /data-action="new-task">＋ Capture work/);
+});

@@ -379,3 +379,11 @@ This is the acceptance target for the full vision. The phases above are the deli
 - Confirmed that the conceptual model includes a project Milestone and typed TaskDependency concepts, but the executable Project aggregate and SQL proofs do not yet implement milestone persistence, while the current Task aggregate's blocker list is not a typed task-to-task dependency graph.
 - Identified a cross-layer status mismatch: the browser-local workspace uses project states such as `planning`, `active`, `paused`, `completed` and task states such as `todo`, `in_progress`, `review`, `done`, `blocked`; the backend Project and Task domains use different state sets. No mapping/API contract currently connects them.
 - Added a dedicated gap audit. No guessed milestone fields, dependency semantics or status mappings were introduced.
+
+
+### Founder workspace navigation and accessibility increment — 2026-12-04
+
+- Added skip navigation, named navigation landmark, current-page announcement, visible keyboard focus and reduced-motion support.
+- Improved task modal keyboard behavior with dialog semantics, initial focus, Escape close, focus containment and focus return.
+- Added a persistent global task-capture action.
+- This is an incremental accessibility/usability improvement to the existing browser-local prototype. It is not a completed WCAG audit, screen-reader validation or API-backed application.

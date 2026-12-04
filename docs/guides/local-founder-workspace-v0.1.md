@@ -97,3 +97,13 @@ The Founder overview now includes a company-wide attention roll-up for overdue t
 ## Project detail view
 
 Open a project from the portfolio to see its saved project fields, linked task records, deterministic task-health counts and planning briefs associated through the existing `projectId`. The view does not create or infer milestones, budgets, timelines, dependencies or project goals that are not currently stored. Use the existing project editor to update the fields already supported, and create tasks from the detail view with the selected project prefilled.
+
+
+## Navigation and interaction improvements — 2026-12-04
+
+- Added a keyboard skip link and named primary navigation landmark.
+- The selected workspace area now exposes `aria-current="page"`; the project detail view keeps Projects active.
+- Added visible keyboard focus treatment and reduced-motion support.
+- The task modal now has dialog semantics, focuses its first field, closes with Escape, traps Tab/Shift+Tab focus and returns focus to its opener.
+- Added a persistent global Capture work action.
+- These changes improve keyboard navigation in the existing local HTML workspace. They do not replace a full accessibility audit, screen-reader testing, or a future component-system implementation.

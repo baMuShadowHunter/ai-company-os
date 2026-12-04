@@ -85,7 +85,9 @@ test("approved planning briefs create unassigned task drafts with accountable ma
 
 test("tasks without complete contracts cannot move into execution, review or done", async () => {
   const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
-  assert.match(html, /value="in_progress"/);\n  assert.equal((html.match(/value="review" disabled/g) || []).length, 2);\n  assert.equal((html.match(/value="done" disabled/g) || []).length, 2);
+  assert.match(html, /value="in_progress"/);
+  assert.equal((html.match(/value="review" disabled/g) || []).length, 2);
+  assert.equal((html.match(/value="done" disabled/g) || []).length, 2);
   assert.match(html, /!taskContractComplete\(t\)/);
   assert.match(html, /This task is not ready to execute/);
 });

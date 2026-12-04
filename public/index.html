@@ -224,19 +224,19 @@ function exportDailyBrief(){
   {title:"Blocked",items:open.filter(function(t){return t.status==="blocked";})},
   {title:"Unscheduled",items:open.filter(function(t){return !t.dueDate;})}
  ];
- function clean(value){return String(value==null?"":value).replace(/\\r?\\n/g," ").trim();}
+ function clean(value){return String(value==null?"":value).replace(/\r?\n/g," ").trim();}
  function taskLine(t){
   var lines=["- [ ] **"+clean(t.title)+"** — "+clean(projectName(t.projectId))+" | "+clean(t.department||"Unassigned")+" | "+clean(t.assignee||"Unassigned")+" | "+clean(t.priority||"No priority")+" | "+(t.dueDate||"No due date")];
   if(t.deliverable)lines.push("  - Deliverable: "+clean(t.deliverable));
   if(Array.isArray(t.acceptanceCriteria)&&t.acceptanceCriteria.length)lines.push("  - Acceptance: "+t.acceptanceCriteria.map(clean).join("; "));
   if(t.evidenceRequired)lines.push("  - Evidence required: "+clean(t.evidenceRequired));
   if(t.description)lines.push("  - Context: "+clean(t.description));
-  return lines.join("\\n");
+  return lines.join("\n");
  }
  var total=groups.reduce(function(sum,g){return sum+g.items.length;},0);
  var lines=["# Founder daily brief — "+today,"","Generated from the records currently saved in this browser workspace. This is a deterministic status export, not an AI-generated assessment or proof that work was performed.","","## Snapshot","","- Active projects: "+state.projects.filter(function(p){return p.status==="active";}).length,"- Open tasks: "+open.length,"- Overdue: "+groups[0].items.length,"- Due today: "+groups[1].items.length,"- Awaiting review: "+groups[2].items.length,"- Blocked: "+groups[3].items.length,"- Unscheduled: "+groups[4].items.length,"- Items in listed queues (may overlap): "+total];
- groups.forEach(function(g){lines.push("","## "+g.title,"",g.items.length?g.items.map(taskLine).join("\\n"):"- None");});
- var blob=new Blob([lines.join("\\n")+"\\n"],{type:"text/markdown;charset=utf-8"});
+ groups.forEach(function(g){lines.push("","## "+g.title,"",g.items.length?g.items.map(taskLine).join("\n"):"- None");});
+ var blob=new Blob([lines.join("\n")+"\n"],{type:"text/markdown;charset=utf-8"});
  var url=URL.createObjectURL(blob),a=document.createElement("a");
  a.href=url;a.download="company-os-daily-brief-"+today+".md";a.click();URL.revokeObjectURL(url);
 }

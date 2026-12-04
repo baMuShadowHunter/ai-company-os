@@ -26,6 +26,10 @@ Open `http://127.0.0.1:4317`. Keep the terminal open while using the workspace. 
 - Initial role profiles for the owner/CEO, CTO, CFO, COO, CMO, product, engineering, design, content/editing and research responsibilities.
 - Add custom workforce role profiles.
 - Export all workspace data as a JSON backup and restore it through Import backup.
+- Create founder-authored planning briefs linked to a project and an accountable workforce role profile.
+- Record the desired outcome, proposed tasks, evidence/context, constraints/assumptions and anticipated risks before review.
+- Approve or reject a planning brief with a mandatory founder rationale. Approval creates the proposed tasks on the task board; rejection creates no tasks.
+- Keep the source planning brief linked to each task created from an approved plan.
 
 ## Data and security boundary
 
@@ -44,6 +48,8 @@ Open `http://127.0.0.1:4317`. Keep the terminal open while using the workspace. 
 - No multi-user collaboration.
 - No server-side audit history.
 - No AI planning, model calls, agent delegation or automatic execution.
+- Planning briefs are manually authored by the founder; selecting a manager profile does not cause an AI manager to generate, review or execute the plan.
+- Approved plans create draft tasks only; they do not run work, grant tool access or perform external actions.
 - No real budget ledger or external financial actions.
 - No persistent Knowledge Factory or connector sync.
 

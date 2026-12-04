@@ -208,6 +208,9 @@ export class WorkforceProfileService {
       return { ok: false, code: "invalid_input", message: "A profile ID and non-negative expected version are required." };
     }
 
+    if (!(await this.authorized(context, "workforce.read", profileId))) {
+      return { ok: false, code: "forbidden", message: "The principal cannot read this workforce profile." };
+    }
     const current = await this.dependencies.profiles.findById(context.organizationId, profileId);
     if (!current || current.organizationId !== context.organizationId) {
       return { ok: false, code: "not_found", message: "The workforce profile was not found." };

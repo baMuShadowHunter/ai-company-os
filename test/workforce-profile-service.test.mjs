@@ -155,12 +155,24 @@ test("wrong principal kind is rejected before domain mutation", async () => {
 });
 
 test("reporting line cannot point to a specialist or inactive manager", async () => {
-  const { service, calls } = setup();
+  const { service, calls, store } = setup();
+  store.set("specialist-2", { ...existing, id: "specialist-2", name: "Another Specialist" });
   const result = await service.transition(context, existing.id, {
-    type: "set_reporting_line", reportsToProfileId: "profile-1",
+    type: "set_reporting_line", reportsToProfileId: "specialist-2",
   }, 0);
   assert.equal(result.ok, false);
   if (!result.ok) assert.equal(result.code, "manager_not_available");
+  assert.equal(calls.update.length, 0);
+});
+
+test("transition checks exact-resource read permission before loading the profile", async () => {
+  const { service, calls } = setup({ allowed: false });
+  const result = await service.transition(context, existing.id, {
+    type: "suspend", reason: "Pause",
+  }, 0);
+  assert.equal(result.ok, false);
+  if (!result.ok) assert.equal(result.code, "forbidden");
+  assert.equal(calls.find.length, 0);
   assert.equal(calls.update.length, 0);
 });
 

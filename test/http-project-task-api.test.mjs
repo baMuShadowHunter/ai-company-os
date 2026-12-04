@@ -158,7 +158,7 @@ test("project and task collection endpoints require authentication and enforce b
     },
   });
   try {
-    const unauthenticated = await app.inject({ method: "GET", url: "/api/v1/projects" });
+    const unauthenticated = await app.inject({ method: "GET", url: "/api/v1/projects", headers: { "x-organization-id": organizationId } });
     assert.equal(unauthenticated.statusCode, 401);
     const projects = await app.inject({ method: "GET", url: "/api/v1/projects?limit=20&offset=40", headers: authHeaders });
     assert.equal(projects.statusCode, 200);

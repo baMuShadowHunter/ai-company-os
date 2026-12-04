@@ -1,9 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
-import { resolve } from "node:path";
+import { basename, extname, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import fastifyStatic from "@fastify/static";
 import Fastify, { type FastifyInstance } from "fastify";
 import type { OrganizationContextDependencies } from "../../application/identity/organization-context-service.ts";
 import type { WorkforceHiringService, AssessWorkforceGapCommand } from "../../application/workforce/workforce-hiring-service.ts";
@@ -62,8 +61,33 @@ export function buildApiApp(dependencies: ApiDependencies): FastifyInstance {
   app.get("/", async (_request, reply) => { const html = await readFile(new URL("../../../public/index.html", import.meta.url), "utf8"); return reply.type("text/html; charset=utf-8").send(html); });
   const frontendDist = resolve(fileURLToPath(new URL("../../../dist", import.meta.url)));
   if (existsSync(frontendDist)) {
-    app.register(fastifyStatic, { root: frontendDist, prefix: "/app/", decorateReply: false });
     app.get("/app", async (_request, reply) => reply.redirect("/app/"));
+    app.get("/app/", async (_request, reply) => {
+      const html = await readFile(resolve(frontendDist, "index.html"), "utf8");
+      return reply.type("text/html; charset=utf-8").send(html);
+    });
+    app.get<{ Params: { assetName: string } }>("/app/assets/:assetName", async (request, reply) => {
+      const assetName = request.params.assetName;
+      if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,180}$/.test(assetName) || basename(assetName) !== assetName) {
+        return reply.code(404).send({ error: { code: "NOT_FOUND", message: "The requested resource was not found.", requestId: request.id } });
+      }
+      const assetPath = resolve(frontendDist, "assets", assetName);
+      const assetsRoot = resolve(frontendDist, "assets") + sep;
+      if (!assetPath.startsWith(assetsRoot)) {
+        return reply.code(404).send({ error: { code: "NOT_FOUND", message: "The requested resource was not found.", requestId: request.id } });
+      }
+      try {
+        const contents = await readFile(assetPath);
+        const contentType: Record<string, string> = {
+          ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
+          ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg",
+          ".webp": "image/webp", ".ico": "image/x-icon", ".woff2": "font/woff2",
+        };
+        return reply.type(contentType[extname(assetName)] ?? "application/octet-stream").send(contents);
+      } catch {
+        return reply.code(404).send({ error: { code: "NOT_FOUND", message: "The requested resource was not found.", requestId: request.id } });
+      }
+    });
   }
   app.get("/workspace-storage.js", async (_request, reply) => { const source = await readFile(new URL("../../../public/workspace-storage.js", import.meta.url), "utf8"); return reply.type("text/javascript; charset=utf-8").send(source); });
   app.get("/health/live", { schema: { response: { 200: healthResponseSchema } } }, async () => ({ status: "ok" as const }));

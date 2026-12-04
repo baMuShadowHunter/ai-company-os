@@ -20,6 +20,7 @@ Open `http://127.0.0.1:4317`. Keep the terminal open while using the workspace. 
 
 - Founder overview with portfolio, open-task, review and workforce counts.
 - A date-aware Today operating queue for overdue tasks, tasks due today, work awaiting review, blocked work and unscheduled tasks. Queue items can be opened or have their status updated.
+- Responsive laptop and Android/mobile layout: horizontally scrollable navigation, touch-sized controls, readable form fields, safe-area spacing and bottom-sheet editing dialogs.
 - Export a Markdown daily brief from the Today view. It reports the current local records and explicitly does not claim AI analysis or verified execution.
 - Project creation and portfolio view for existing products, new products, internal initiatives, marketing/growth, content/editing, research, operations and other work.
 - Task creation with project, department, assignee profile, priority, due date and description. New manually created or edited tasks require a concrete expected deliverable, at least one acceptance criterion (one per line) and a stated evidence requirement.

@@ -318,3 +318,11 @@ This is the acceptance target for the full vision. The phases above are the deli
 - Added a Markdown export from the Today view with portfolio/open-task counts and overdue, due-today, review, blocked and unscheduled queues.
 - The export labels its provenance: it is generated from the current browser-local records, not an AI assessment or proof of execution.
 - Added regression assertions and updated the local workspace run guide and README.
+
+
+### Cross-device founder workspace usability — 2026-12-04
+
+- Improved the narrow-screen navigation and touch targets, made import/export actions fit mobile widths, and added safe-area spacing.
+- Changed edit/create dialogs to mobile bottom sheets with a scrollable content area and sticky form actions.
+- Kept the desktop layout unchanged outside the existing 760px breakpoint.
+- Added static regression assertions for the responsive safeguards. Browser/device visual QA remains to be performed by the founder on the actual laptop and Android devices.

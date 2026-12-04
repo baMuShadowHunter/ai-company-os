@@ -44,3 +44,14 @@ test("daily founder brief exports the live queue with an honest provenance state
   assert.match(html, /not an AI-generated assessment/);
   assert.match(html, /company-os-daily-brief-/);
 });
+
+
+test("founder workspace includes laptop and mobile touch-layout safeguards", async () => {
+  const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  assert.match(html, /env\(safe-area-inset-top\)/);
+  assert.match(html, /scrollbar-width:none/);
+  assert.match(html, /min-height:42px/);
+  assert.match(html, /font-size:16px;min-height:42px/);
+  assert.match(html, /max-height:92dvh/);
+  assert.match(html, /align-items:flex-end;padding:0/);
+});

@@ -1,14 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { Script } from "node:vm";
-
-test("founder workspace inline JavaScript parses successfully", async () => {
+test("founder workspace loads its tested browser storage module", async () => {
   const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
-  const start = html.indexOf("<script>");
-  const end = html.indexOf("</script>", start);
-  assert.ok(start >= 0 && end > start, "expected one inline workspace script");
-  assert.doesNotThrow(() => new Script(html.slice(start + 8, end), { filename: "public/index.html" }));
+  assert.match(html, /<script type="module">/);
+  assert.match(html, /import \{ readWorkspaceState \} from "\.\/workspace-storage\.js";/);
+  const storageModule = await import("../public/workspace-storage.js");
+  assert.equal(typeof storageModule.readWorkspaceState, "function");
 });
 
 test("task editor defines a verifiable task contract and marks legacy tasks", async () => {
@@ -69,7 +67,10 @@ test("backup restore validates record structure and creates a pre-restore safety
   assert.match(html, /company-os-backup-v1/);
   assert.match(html, /Invalid .* record at row/);
   assert.match(html, /company-os-pre-restore-safety-/);
-  assert.match(html, /A downloadable backup of the current data will be created first/);
+  assert.match(html, /A downloadable backup of the current workspace will be created first/);
+  assert.match(html, /storageRecoveryNotice/);
+  assert.match(html, /Export original saved data/);
+  assert.match(html, /Workspace storage is in recovery mode/);
   assert.match(html, /Restore was not saved because browser storage failed/);
 });
 

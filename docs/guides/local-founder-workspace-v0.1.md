@@ -77,3 +77,8 @@ These limitations are deliberate for the first local usability slice. The next e
 - If writing restored data to browser storage fails, the in-memory previous workspace is restored and an explicit error is shown.
 - Normal saves now report browser storage failures rather than silently implying that changes were persisted.
 - Backups remain device/browser-specific JSON files. This does not provide cloud sync, encryption, or automatic backup scheduling.
+
+
+## Approved plans and task readiness
+
+Approving a planning brief now creates **unassigned task drafts**, not falsely assigned work. Each draft records the selected manager as accountable and retains its source planning brief. Before a task can move into In progress, In review or Done, its deliverable, at least one acceptance criterion and evidence requirement must be defined. Completing the task editor establishes that contract. This is a client-side workflow guard; it is not a substitute for server-side authorization or lifecycle enforcement.

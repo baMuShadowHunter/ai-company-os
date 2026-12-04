@@ -334,3 +334,12 @@ This is the acceptance target for the full vision. The phases above are the deli
 - Restore now previews collection counts, downloads a pre-restore safety backup, and preserves the previous in-memory state if browser storage rejects the write.
 - Normal workspace saves now surface browser storage failures explicitly.
 - This is client-side recovery hardening only. It does not provide cross-device sync, encrypted cloud backup, or guaranteed recovery after device/browser loss.
+
+
+### Planning approval and task-readiness guard — 2026-12-04
+
+- Approved plans now create unassigned task drafts with an explicit accountable-manager reference and source-plan link.
+- Approval validates that the project, manager and proposed task list still exist.
+- Generated drafts are visibly marked as needing a task contract; the manager is not misrepresented as the assignee.
+- Tasks without deliverable, acceptance criteria and evidence requirements cannot be moved into in-progress, review or done through the local workspace status control.
+- This is browser-side workflow guidance only. The same rules must be enforced by the authenticated task API before multi-user or agent execution.

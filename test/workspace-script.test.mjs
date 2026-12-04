@@ -72,3 +72,20 @@ test("backup restore validates record structure and creates a pre-restore safety
   assert.match(html, /A downloadable backup of the current data will be created first/);
   assert.match(html, /Restore was not saved because browser storage failed/);
 });
+
+
+test("approved planning briefs create unassigned task drafts with accountable managers and missing contracts", async () => {
+  const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  assert.match(html, /accountableManagerProfileId:manager\.id/);
+  assert.match(html, /assignee:""/);
+  assert.match(html, /executionReadiness:"needs_contract"/);
+  assert.match(html, /Each task must receive a deliverable, acceptance criteria and evidence requirement before execution/);
+  assert.match(html, /Accountable manager:/);
+});
+
+test("tasks without complete contracts cannot move into execution, review or done", async () => {
+  const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  assert.match(html, /\["in_progress","review","done"\]/);
+  assert.match(html, /!taskContractComplete\(t\)/);
+  assert.match(html, /This task is not ready to execute/);
+});

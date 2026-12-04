@@ -20,3 +20,17 @@ test("task editor defines a verifiable task contract and marks legacy tasks", as
   assert.match(html, /acceptanceCriteria:criteria/);
   assert.match(html, /Contract needed/);
 });
+
+
+test("founder workspace provides a date-aware daily operating queue", async () => {
+  const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  assert.match(html, /data-view="today"/);
+  assert.match(html, /id="view-today"/);
+  assert.match(html, /function renderToday\(\)/);
+  assert.match(html, /todayOverdueList/);
+  assert.match(html, /todayDueList/);
+  assert.match(html, /todayReviewList/);
+  assert.match(html, /todayBlockedList/);
+  assert.match(html, /todayUnscheduledList/);
+  assert.match(html, /localDateKey\(new Date\(\)\)/);
+});

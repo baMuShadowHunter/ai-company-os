@@ -302,3 +302,12 @@ At minimum, it must demonstrate this complete, repeatable flow:
 12. The workflow can survive interruption, retry safely and be audited later.
 
 This is the acceptance target for the full vision. The phases above are the delivery path toward it; no phase should be reported complete without its exit evidence.
+
+
+## 10. Daily founder workflow increment — 2026-12-04
+
+- Added a date-aware **Today** workspace view for overdue tasks, tasks due today, work awaiting review, blocked work and unscheduled open work.
+- Each queue row shows its project, department, assignee and priority, and supports opening the task or changing its status.
+- Counts and queues are derived from the existing local workspace state; no synthetic AI activity or backend sync is implied.
+- Added static regression coverage for the daily queue and its five work categories.
+- This improves day-to-day usability of the local founder workspace. It does not change the current boundary: data remains in browser local storage, backups remain manual, and AI managers/workers are not connected.

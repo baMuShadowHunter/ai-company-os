@@ -18,6 +18,7 @@
   <div class="brand"><div class="brand-mark">OS</div><div><strong>COMPANY OS</strong><small>Founder workspace · v0.1</small></div></div>
   <div><div class="nav-label">WORKSPACE</div><nav class="nav">
     <button class="active" data-view="overview"><span class="ico">◫</span>Overview</button>
+    <button data-view="today"><span class="ico">◷</span>Today</button>
     <button data-view="projects"><span class="ico">▦</span>Projects</button>
     <button data-view="tasks"><span class="ico">☷</span>Tasks & work</button>
     <button data-view="people"><span class="ico">♙</span>AI workforce</button>
@@ -49,6 +50,22 @@
     <div class="list-row"><div><b>AI execution & delegation</b><small>No model or worker runtime connected</small></div><span class="badge">Not connected</span></div>
     <div class="list-row"><div><b>Shared knowledge & integrations</b><small>No external accounts or source sync configured</small></div><span class="badge">Not connected</span></div>
   </div></div>
+</section>
+<section class="view" id="view-today">
+  <div class="section-title"><div><h2>Today's operating queue</h2><p id="todayDate">Prioritise overdue work, today's commitments and items needing your attention.</p></div><button class="btn primary" data-action="new-task">＋ Capture work</button></div>
+  <div class="stats">
+    <div class="stat"><div class="stat-top"><span>Overdue</span><span class="symbol">!</span></div><strong id="todayOverdue">0</strong><small>Open tasks past due</small></div>
+    <div class="stat"><div class="stat-top"><span>Due today</span><span class="symbol">◷</span></div><strong id="todayDue">0</strong><small>Today's commitments</small></div>
+    <div class="stat"><div class="stat-top"><span>Needs review</span><span class="symbol">◇</span></div><strong id="todayReview">0</strong><small>Waiting for your review</small></div>
+    <div class="stat"><div class="stat-top"><span>Blocked</span><span class="symbol">Ⅱ</span></div><strong id="todayBlocked">0</strong><small>Needs intervention</small></div>
+  </div>
+  <div class="grid-two">
+    <div class="panel"><div class="panel-head"><h3>Overdue work</h3><span class="badge red">Act first</span></div><div id="todayOverdueList" class="list"></div></div>
+    <div class="panel"><div class="panel-head"><h3>Due today</h3><span class="badge amber">Today's focus</span></div><div id="todayDueList" class="list"></div></div>
+    <div class="panel"><div class="panel-head"><h3>Waiting for review</h3><div class="muted">Owner attention</div></div><div id="todayReviewList" class="list"></div></div>
+    <div class="panel"><div class="panel-head"><h3>Blocked work</h3><div class="muted">Resolve or re-plan</div></div><div id="todayBlockedList" class="list"></div></div>
+  </div>
+  <div class="panel" style="margin-top:15px"><div class="panel-head"><h3>Unscheduled open work</h3><span class="muted">Add due dates when you commit to timing</span></div><div id="todayUnscheduledList" class="list"></div></div>
 </section>
 <section class="view" id="view-projects">
   <div class="section-title"><div><h2>Project portfolio</h2><p>Manage existing products, new ideas and every other kind of work.</p></div><button class="btn primary" data-action="new-project">＋ New project</button></div>
@@ -108,7 +125,7 @@ function personName(pid){var p=state.people.find(function(x){return x.id===pid;}
 function isManagerProfile(p){return !!p.isManager||["Founder / CEO","CTO","CFO","COO","CMO","Product Manager"].indexOf(p.name)>=0;}
 function statusLabel(s){return ({active:"Active",planning:"Planning",paused:"Paused",completed:"Completed",todo:"To do",in_progress:"In progress",review:"In review",done:"Done",blocked:"Blocked"})[s]||s;}
 function badgeClass(s){return s==="active"||s==="done"||s==="completed"?"green":s==="review"||s==="planning"||s==="in_progress"?"amber":s==="blocked"||s==="paused"?"red":"";}
-function showView(name){document.querySelectorAll(".view").forEach(function(v){v.classList.toggle("active",v.id==="view-"+name);});document.querySelectorAll("[data-view]").forEach(function(b){b.classList.toggle("active",b.dataset.view===name);});var titles={overview:"Founder overview",projects:"Projects",tasks:"Tasks & work",people:"AI workforce",decisions:"CEO decisions",plans:"Plans & reviews"};document.getElementById("pageTitle").textContent=titles[name]||"Founder workspace";}
+function showView(name){document.querySelectorAll(".view").forEach(function(v){v.classList.toggle("active",v.id==="view-"+name);});document.querySelectorAll("[data-view]").forEach(function(b){b.classList.toggle("active",b.dataset.view===name);});var titles={overview:"Founder overview",today:"Today",projects:"Projects",tasks:"Tasks & work",people:"AI workforce",decisions:"CEO decisions",plans:"Plans & reviews"};document.getElementById("pageTitle").textContent=titles[name]||"Founder workspace";}
 function empty(message,detail){return '<div class="empty"><b>'+esc(message)+'</b>'+esc(detail||"")+'</div>';}
 function render(){
  document.getElementById("statProjects").textContent=state.projects.filter(function(p){return p.status==="active";}).length;
@@ -119,7 +136,32 @@ function render(){
  document.getElementById("overviewProjects").innerHTML=op.length?op.map(function(p){return '<div class="list-row"><div><b>'+esc(p.name)+'</b><small>'+esc(p.key)+' · '+esc(p.type)+'</small></div><span class="badge '+badgeClass(p.status)+'">'+esc(statusLabel(p.status))+'</span></div>';}).join(""):empty("No projects yet","Create your first project to start building your portfolio.");
  var ot=sortTasks(state.tasks.filter(function(t){return t.status!=="done";})).slice(0,5);
  document.getElementById("overviewTasks").innerHTML=ot.length?ot.map(function(t){return '<div class="list-row"><div><b>'+esc(t.title)+'</b><small>'+esc(projectName(t.projectId))+' · '+esc(t.department)+'</small></div><span class="badge '+badgeClass(t.status)+'">'+esc(statusLabel(t.status))+'</span></div>';}).join(""):empty("No open tasks","Add work to a project and track it here.");
- renderProjects();renderTasks();renderPeople();renderDecisions();renderPlans();
+ renderToday();renderProjects();renderTasks();renderPeople();renderDecisions();renderPlans();
+}
+function localDateKey(date){return date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0")+"-"+String(date.getDate()).padStart(2,"0");}
+function renderToday(){
+ var today=localDateKey(new Date());
+ document.getElementById("todayDate").textContent=new Date().toLocaleDateString(undefined,{weekday:"long",year:"numeric",month:"long",day:"numeric"})+" · Live view of your local workspace";
+ var open=state.tasks.filter(function(t){return t.status!=="done";});
+ var overdue=open.filter(function(t){return t.dueDate&&t.dueDate<today;});
+ var due=open.filter(function(t){return t.dueDate===today;});
+ var review=open.filter(function(t){return t.status==="review";});
+ var blocked=open.filter(function(t){return t.status==="blocked";});
+ var unscheduled=open.filter(function(t){return !t.dueDate;});
+ document.getElementById("todayOverdue").textContent=overdue.length;
+ document.getElementById("todayDue").textContent=due.length;
+ document.getElementById("todayReview").textContent=review.length;
+ document.getElementById("todayBlocked").textContent=blocked.length;
+ function rows(items,emptyTitle,emptyDetail){
+  return items.length?sortTasks(items).map(function(t){
+   return '<div class="list-row"><div><b>'+esc(t.title)+'</b><small>'+esc(projectName(t.projectId))+' · '+esc(t.department||"Unassigned")+' · '+esc(t.priority||"No priority")+(t.dueDate?' · Due '+esc(t.dueDate):'')+'</small><small>'+esc(t.assignee||"Unassigned")+'</small></div><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><select class="field" data-task-status="'+esc(t.id)+'" aria-label="Update status for '+esc(t.title)+'"><option value="todo" '+(t.status==="todo"?"selected":"")+'>To do</option><option value="in_progress" '+(t.status==="in_progress"?"selected":"")+'>In progress</option><option value="review" '+(t.status==="review"?"selected":"")+'>In review</option><option value="done" '+(t.status==="done"?"selected":"")+'>Done</option><option value="blocked" '+(t.status==="blocked"?"selected":"")+'>Blocked</option></select><button class="btn small ghost" data-edit-task="'+esc(t.id)+'">Open</button></div></div>';
+  }).join(""):empty(emptyTitle,emptyDetail);
+ }
+ document.getElementById("todayOverdueList").innerHTML=rows(overdue,"No overdue tasks","Nothing is past its due date.");
+ document.getElementById("todayDueList").innerHTML=rows(due,"No tasks due today","Add a due date when scheduling a commitment.");
+ document.getElementById("todayReviewList").innerHTML=rows(review,"No work awaiting review","Tasks moved to review will appear here.");
+ document.getElementById("todayBlockedList").innerHTML=rows(blocked,"No blocked work","Blocked tasks will appear here for intervention.");
+ document.getElementById("todayUnscheduledList").innerHTML=rows(unscheduled,"All open tasks are scheduled","Every open task currently has a due date.");
 }
 function renderProjects(){
  var q=(document.getElementById("projectSearch").value||"").toLowerCase(),f=document.getElementById("projectFilter").value;

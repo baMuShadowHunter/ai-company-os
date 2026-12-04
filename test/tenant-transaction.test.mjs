@@ -49,7 +49,7 @@ test("tenant transaction uses one client and sets tenant context transaction-loc
     "SELECT 1",
     "COMMIT",
   ]);
-  assert.deepEqual(fake.calls[1].values, [organizationId]);
+  assert.deepEqual(fake.calls[2].values, [organizationId]);
   assert.equal(fake.releases.length, 1);
   assert.equal(fake.releases[0], undefined);
 });

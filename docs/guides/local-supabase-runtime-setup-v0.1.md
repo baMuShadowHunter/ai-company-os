@@ -9,7 +9,7 @@ A dedicated `company_os_backend` login has been created in the AICompany databas
 - `company_identity_reader` — the Auth verifier and membership reader switch to this role inside read-only transactions.
 - `company_os_runtime` — tenant repositories switch to this role inside organization-scoped transactions.
 
-The backend role has no password set yet. Set its password through a secure Supabase database-role control. Do not paste it into ChatGPT, source code, GitHub, or issue logs. The runtime role is not the Supabase `service_role` API key.
+The backend role is a non-inheriting login. Its connection password is never included in source code or `.env.example`; review or set the credential through a secure Supabase database-role control before connecting. Do not paste it into ChatGPT, source code, GitHub, or issue logs. The runtime role is not the Supabase `service_role` API key.
 
 ## Environment
 

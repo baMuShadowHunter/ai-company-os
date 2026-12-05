@@ -9,7 +9,7 @@ const task = (id, projectId, title) => ({ id, projectId, title });
 test("unmatched projects are create candidates but preview never enables writes", () => {
   const result = buildMigrationPreview(workspace([project("p1", "new", "New")]), { projects: [], tasks: [] }, "2026-12-05T00:00:00.000Z");
   assert.equal(result.projects[0].status, "candidate_create");
-  assert.equal(result.projects[0].localStatus, "active");
+  assert.equal(result.projects[0].localStatus, "active");\n  assert.equal(result.projects[0].cloudStatusMapping, "direct");
   assert.equal(result.summary.candidateCreate, 1);
   assert.equal(result.writesEnabled, false);
   assert.equal(result.generatedAt, "2026-12-05T00:00:00.000Z");
@@ -51,7 +51,7 @@ test("local project statuses are classified conservatively without rejecting val
   const statuses = ["planning", "active", "paused", "completed"];
   const result = buildMigrationPreview(workspace(statuses.map((status, index) => project("p" + index, "key-" + index, status, status))), { projects: [], tasks: [] });
   assert.deepEqual(result.projects.map(item => item.status), statuses.map(() => "candidate_create"));
-  assert.deepEqual(result.projects.map(item => item.localStatus), statuses);
+  assert.deepEqual(result.projects.map(item => item.localStatus), statuses);\n  assert.deepEqual(result.projects.map(item => item.cloudStatusMapping), ["requires_review", "direct", "requires_review", "requires_review"]);\n  assert.match(result.projects[0].reason, /defaults to active/);
   assert.ok(result.projects.every(item => /status conversion/.test(item.reason)));
 });
 

@@ -10,7 +10,7 @@ The backend exposes authenticated project/task collection endpoints, but the Fou
 
 ## Decision
 
-- After a Supabase session is restored and the API verifies current organization membership, request up to 50 cloud projects and 50 cloud tasks using authenticated GET endpoints.
+- After a Supabase session is restored and the API verifies current organization membership, fetch all cloud projects and tasks through authenticated GET endpoints in pages of 50, subject to a 5,000-record safety limit per collection. Validate each returned offset, page size and reported total; fail closed on incomplete or changing totals.
 - Send the bearer access token and selected organization ID on every request. The server independently verifies token, membership, tenant scope and read permission.
 - Render the response in a distinct **Cloud workspace · read-only** section, with manual refresh and visible loading/error/empty states.
 - Use `Cache-Control: no-store` for authenticated API responses and `cache: no-store` in browser fetches.
@@ -24,5 +24,5 @@ The backend exposes authenticated project/task collection endpoints, but the Fou
 ## Limits
 
 - CI uses mocked Supabase and API responses. Live account sign-in and live database reads still require local restricted `DATABASE_URL` configuration.
-- The snapshot is bounded to 50 records per collection and does not yet implement pagination controls.
-- No cloud create/update/delete, local/cloud migration, synchronization, conflict resolution or offline reconciliation is implemented.
+- The panel automatically reads paginated inventories up to 5,000 records per collection. Offset/total validation detects incomplete or changing totals, but offset pagination is not a transactionally consistent database snapshot and does not capture per-record versions.
+- A read-only local-to-cloud migration preview classifies project-key candidates and task identity risks. It exposes that cloud project creation defaults to `active`: local `active` maps directly, while `planning`, `paused` and `completed` require an explicit status decision. No cloud create/update/delete, local/cloud migration writes, synchronization, conflict resolution or offline reconciliation is implemented.

@@ -44,7 +44,7 @@ Do not enable local-to-cloud writes or automatic synchronization until all of th
 
 ## Consequences
 
-- The first cloud-connected milestone remains read-only until live database access and full-page inventory are verified.
+- The first cloud-connected milestone remains read-only. Full paginated inventory has been implemented, but live database access, transactionally consistent snapshots and per-record version revalidation are not yet verified.
 - The next implementation slices should be: (a) define a versioned inventory/read model and commit-time revalidation, (b) define and persist source identity/idempotency, (c) expand the dry-run preview into explicit field/owner mapping and conflict states, and only then (d) add CEO-confirmed writes.
 - Workforce profiles, CEO decisions and plans remain local-only until dedicated cloud schemas, authorization and APIs exist. They must not be silently discarded or flattened into project/task descriptions.
 - This decision intentionally delays sync rather than risk corrupting or duplicating company records.

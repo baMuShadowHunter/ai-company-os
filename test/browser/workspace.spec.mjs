@@ -225,6 +225,8 @@ test("Supabase sign-in verifies organization without uploading browser-local rec
  await expect(page.getByText("Cloud-only task 0",{exact:true})).toBeVisible();
  await expect(page.getByText("Cloud project on page two",{exact:true})).toBeVisible();
  await expect(page.getByText("Cloud task on page two",{exact:true})).toBeVisible();
+ await expect(page.getByText(/cloud-demo-50 · active · v4/)).toBeVisible();
+ await expect(page.getByText(/ready · v2 · project cloud-project-0/)).toBeVisible();
  await expect(page.getByRole("heading",{name:"Local → cloud migration preview"})).toBeVisible();
  await expect(page.getByText("Writes disabled",{exact:true})).toBeVisible();
  await expect(page.getByText(/local status: planning · cloud status mapping: requires review · candidate create/)).toBeVisible();

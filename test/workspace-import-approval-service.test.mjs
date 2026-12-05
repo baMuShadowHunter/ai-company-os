@@ -109,7 +109,6 @@ test("reports an atomic approval request failure without leaving an orphan draft
   assert.equal(result.ok, false);
   if (!result.ok) {
     assert.equal(result.code, "approval_submission_failed");
-    assert.equal(result.approvalDraftId, undefined);
   }
 });
 

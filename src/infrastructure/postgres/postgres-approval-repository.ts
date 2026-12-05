@@ -1,6 +1,7 @@
 import type { Pool, PoolClient } from "pg";
 import {
   transitionApproval,
+  type ApprovalCommand,
   type ApprovalRequest,
   type ApprovalState,
   type ApprovalTransitionResult,

@@ -63,7 +63,7 @@ test("approval inbox requires approval.read and enforces bounded pagination", as
  assert.deepEqual(result,{items:[],total:0,limit:25,offset:50,state:"requested"});
  assert.equal(calls[0].input.permission,"approval.read");
  assert.deepEqual(calls[1],{type:"list",org,options:{limit:25,offset:50,state:"requested"}});
- await assert.rejects(()=>service.list(human,{limit:101,offset:0}),/bounded pagination/);
+ await assert.rejects(()=>service.list(human,{limit:101,offset:0}),/limit from 1 to 100/);
 });
 test("unauthorized principals cannot read the approval inbox", async () => {
  const {service}=setup(false);

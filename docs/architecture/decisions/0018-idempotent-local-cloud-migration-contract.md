@@ -1,0 +1,50 @@
+# ADR 0018: Require an explicit, idempotent migration contract before local/cloud sync
+
+- Status: Accepted
+- Date: 2026-12-05
+- Depends on: ADR 0016 and ADR 0017
+
+## Context
+
+The Founder workspace stores local projects, tasks, workforce profiles, CEO decisions and plans in `company-os.local.v1`. The authenticated cloud API currently supports project/task creation and reads, plus task transitions. The cloud workspace panel reads at most 50 projects and 50 tasks per request and keeps those records separate from local data.
+
+The local and cloud models are not interchangeable:
+
+- Local project IDs and owner fields are browser-workspace identifiers/text; cloud project creation requires a server-owned UUID and an active organization principal as owner.
+- Local project statuses are UI workflow values; the cloud project domain currently supports only `active` and `archived`.
+- Local task statuses and assignment fields are not cloud task states/principal IDs. Cloud task creation starts in `draft`; the domain has explicit state transitions and version checks.
+- Local acceptance criteria are strings; cloud criteria are structured objects with IDs and descriptions.
+- Local people, decisions and plans do not have corresponding authenticated cloud write APIs in this slice.
+- A project key can help identify a likely project match, but a task title/project pair is not a safe unique identity. A network retry after an uncertain create response could otherwise create duplicates.
+
+Therefore a direct JSON upload, field-copy, or best-effort merge would risk incorrect ownership, status changes, duplicate records and loss of local-only information.
+
+## Decision
+
+Do not enable local-to-cloud writes or automatic synchronization until all of the following are implemented and verified:
+
+1. **Read-only inventory first.** Fetch every cloud project/task page, record totals and versions, and retain a stable snapshot timestamp. Do not assume the first page represents the whole organization.
+2. **Explicit mapping preview.** Show each local record, its proposed cloud mapping, any matched cloud record, unresolved owner/manager/assignee references, unsupported status values and fields that will remain local-only.
+3. **No implicit identity conversion.** Resolve local human/role labels to active organization principal IDs through a verified directory. Never treat a local profile ID or display name as a cloud principal ID.
+4. **Conservative project matching.** Use the organization-scoped project key as a candidate match only. Require review when the key matches but the name/ownership differs. Never silently overwrite a cloud project.
+5. **Durable idempotency.** Add a server-side import ledger/source identity (organization, source workspace identity, entity kind, local record ID, target cloud ID, source fingerprint, outcome) and enforce uniqueness transactionally. A retry must return the original outcome rather than create a second record.
+6. **Version-aware conflict handling.** Capture cloud versions and compare them again at commit time. A changed or archived target becomes a conflict requiring a new preview; never last-write-wins.
+7. **Small, resumable batches.** Persist per-record outcomes and allow safe retry of only records whose outcome is known not to have committed. An unknown network outcome must be reconciled through the idempotency ledger before retry.
+8. **CEO confirmation.** Display create/update counts, skipped records, conflicts, unresolved mappings, and local-only data. Require an explicit confirmation for the exact preview version before any write.
+9. **Preserve the source.** Keep the local workspace and its pre-migration backup unchanged. Never delete local data as a side effect of cloud import.
+10. **Evidence and audit.** Persist who approved the import, preview/snapshot identifiers, mapping decisions, request idempotency keys, server outcomes and timestamps.
+
+## Current implementation boundary
+
+- Supabase Auth sign-in and organization membership verification are implemented in the UI/API path, but live verification still depends on owner-side restricted database configuration.
+- The React cloud panel is a separate read-only snapshot; it does not mutate browser-local records or cloud records.
+- Project/task APIs are authenticated and tenant-scoped, but the current create endpoints do not expose a migration-specific idempotency contract or a durable local-to-cloud mapping ledger.
+- The cloud project/task collection endpoints support bounded pagination (limit/offset); the current UI snapshot requests only the first 50 records from each collection.
+- No import preview, import ledger, conflict resolver, offline queue, or local/cloud synchronization is implemented.
+
+## Consequences
+
+- The first cloud-connected milestone remains read-only until live database access and full-page inventory are verified.
+- The next implementation slices should be: (a) complete cloud inventory pagination and snapshot consistency, (b) define and persist source identity/idempotency, (c) implement a dry-run preview with explicit mapping and conflict states, and only then (d) add CEO-confirmed writes.
+- Workforce profiles, CEO decisions and plans remain local-only until dedicated cloud schemas, authorization and APIs exist. They must not be silently discarded or flattened into project/task descriptions.
+- This decision intentionally delays sync rather than risk corrupting or duplicating company records.

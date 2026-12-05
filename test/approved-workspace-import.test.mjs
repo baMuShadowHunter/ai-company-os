@@ -63,6 +63,9 @@ test("verifies approved state, exact tenant/workspace target, canonical snapshot
   assert.equal(result.binding.payloadHash, value.snapshot.payloadHash);
   assert.equal(result.snapshot.sourceRecords.projects.length, 1);
   assert.equal(result.snapshot.principalMappings.resolved.projectOwnerPrincipalIds["local-p1"], principalId);
+  assert.equal(Object.isFrozen(result.snapshot.sourceRecords.projects), true);
+  assert.equal(Object.isFrozen(result.snapshot.sourceRecords.projects[0]), true);
+  assert.equal(Object.isFrozen(result.snapshot.principalMappings.resolved.projectOwnerPrincipalIds), true);
 });
 
 test("rejects drafts, requested or rejected approvals before reading their snapshot", () => {

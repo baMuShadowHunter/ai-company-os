@@ -1,5 +1,5 @@
 -- Assertions run after applying the real approval migration in an isolated PostgreSQL database.
-DO $$
+DO $assertfirst$
 DECLARE table_name text;
 BEGIN
   FOREACH table_name IN ARRAY ARRAY['approval_requests','approval_payload_snapshots','approval_events'] LOOP
@@ -24,7 +24,7 @@ BEGIN
     OR has_table_privilege('company_os_runtime','public.approval_events','UPDATE,DELETE') THEN
     RAISE EXCEPTION 'approval events must be append-only';
   END IF;
-END $;
+END $assertfirst$;
 
 DO $assert$
 BEGIN

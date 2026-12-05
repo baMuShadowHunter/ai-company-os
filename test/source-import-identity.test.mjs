@@ -4,7 +4,7 @@ import { canonicalizeSourcePayload, decideImportReplay, fingerprintSourceRecord,
 const identity = { organizationId: "10000000-0000-4000-8000-000000000001", sourceWorkspaceId: "workspace-a", sourceRecordKind: "project", sourceRecordId: "local-project-1" };
 const payload = { name: "AI Company OS", status: "active", labels: ["product", "internal"] };
 const fingerprint = fingerprintSourceRecord("mapping-v1", payload);
-const existing = { ledgerId: "ledger-1", identity, sourceFingerprint: fingerprint, idempotencyKey: "request-1", targetRecordId: "cloud-project-1", committedAt: "2026-12-05T10:00:00.000Z" };
+const existing = { ledgerId: "ledger-1", identity, sourceFingerprint: fingerprint, idempotencyKey: "request-1", targetRecordId: "cloud-project-1", outcome: "created", committedAt: "2026-12-05T10:00:00.000Z" };
 
 test("source identity validates and normalizes organization UUID casing", () => {
   assert.equal(validateSourceRecordIdentity({ ...identity, organizationId: identity.organizationId.toUpperCase() }).organizationId, identity.organizationId);

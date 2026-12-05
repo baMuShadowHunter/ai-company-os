@@ -12,7 +12,8 @@ export interface ExistingImportRecord {
   readonly identity: SourceRecordIdentity;
   readonly sourceFingerprint: string;
   readonly idempotencyKey: string;
-  readonly targetRecordId: string;
+  readonly targetRecordId: string | null;
+  readonly outcome: "created" | "reused" | "skipped";
   readonly committedAt: string;
 }
 export type ImportReplayDecision =

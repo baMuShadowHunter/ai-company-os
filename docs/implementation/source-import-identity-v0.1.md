@@ -34,3 +34,7 @@ The module does not create cloud records, trust client fingerprints, authenticat
 ## Verification target
 
 GitHub Actions must run the new source-identity tests and the existing full domain/API, type-check, build, browser and PostgreSQL proof suite. This record will be updated with the exact run evidence after CI completes.
+
+## Read-only PostgreSQL reconciliation adapter
+
+A tenant-scoped read adapter now loads both source-identity and idempotency-key matches from the immutable ledger in one repeatable-read transaction. The pure replay decision function can therefore reconcile a previously committed result or fail closed when the two unique-key lookups resolve to different rows. This adapter does not insert targets or ledger rows and does not enable sync.

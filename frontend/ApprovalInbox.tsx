@@ -12,6 +12,10 @@ interface ApprovalItem {
     payloadHash: string; previewHash: string | null; payloadSnapshot: string;
   } | null;
 }
+interface ApprovalEvent {
+  id: string; fromState: string; toState: string; actorPrincipalId: string | null; actorKind: string;
+  previousVersion: number; newVersion: number; reason: string; occurredAt: string;
+}
 interface InboxResponse { page: { items: ApprovalItem[]; total: number; limit: number; offset: number; }; }
 async function readError(response: Response): Promise<string> {
   try { const body = await response.json() as { error?: { message?: string } }; return body.error?.message ?? "The approval request could not be completed."; }
@@ -26,6 +30,9 @@ export function ApprovalInbox({ accessToken, context }: { accessToken: string; c
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [histories, setHistories] = useState<Record<string, ApprovalEvent[]>>({});
+  const [historyLoadingId, setHistoryLoadingId] = useState<string | null>(null);
+  const [historyError, setHistoryError] = useState("");
   useEffect(() => {
     let active = true;
     setLoading(true); setError("");
@@ -37,6 +44,21 @@ export function ApprovalInbox({ accessToken, context }: { accessToken: string; c
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [accessToken, context.organizationId, offset, refresh]);
+  const loadHistory = async (approvalRequestId: string) => {
+    if (Object.prototype.hasOwnProperty.call(histories, approvalRequestId) || historyLoadingId) return;
+    setHistoryLoadingId(approvalRequestId); setHistoryError("");
+    try {
+      const response = await fetch("/api/v1/approvals/" + approvalRequestId + "/events", {
+        headers: { authorization: "Bearer " + accessToken, "x-organization-id": context.organizationId, accept: "application/json" },
+        cache: "no-store",
+      });
+      if (!response.ok) throw new Error(await readError(response));
+      const result = await response.json() as { events: ApprovalEvent[] };
+      setHistories(current => ({ ...current, [approvalRequestId]: result.events }));
+    } catch (reason) {
+      setHistoryError(reason instanceof Error ? reason.message : "Approval history could not be loaded.");
+    } finally { setHistoryLoadingId(null); }
+  };
   const decide = async (item: ApprovalItem, outcome: "approved" | "rejected") => {
     const approval = item.approval;
     if (context.principalKind !== "human" || approval.requesterPrincipalId === context.principalId || busyId) return;
@@ -75,6 +97,9 @@ export function ApprovalInbox({ accessToken, context }: { accessToken: string; c
           <p className="approval-meta">Submitted {new Date(approval.createdAt).toLocaleString()} · Expires {approval.expiresAt ? new Date(approval.expiresAt).toLocaleString() : "not set"}</p>
           <p className="approval-digest">Payload digest: <code>{approval.payloadHash ?? "Not available"}</code></p>
           {item.snapshot ? <details className="approval-evidence"><summary>Inspect immutable action payload</summary><pre>{item.snapshot.payloadSnapshot}</pre>{item.snapshot.previewHash && <small>Preview digest: {item.snapshot.previewHash}</small>}</details> : <p className="approval-meta">Immutable payload snapshot is not available; do not approve this request.</p>}
+          <div className="approval-history-control"><button className="text-button" type="button" onClick={() => void loadHistory(approval.id)} disabled={historyLoadingId === approval.id}>{historyLoadingId === approval.id ? "Loading history…" : histories[approval.id] ? "History loaded" : "Load decision history"}</button></div>
+          {historyError && <p className="auth-message error" role="alert">{historyError}</p>}
+          {histories[approval.id] && <ol className="approval-history">{histories[approval.id].length ? histories[approval.id].map(event => <li key={event.id}><div><strong>{event.fromState.replaceAll("_"," ")} → {event.toState.replaceAll("_"," ")}</strong><span>v{event.previousVersion} → v{event.newVersion} · {new Date(event.occurredAt).toLocaleString()}</span></div><p>{event.reason}</p><small>{event.actorKind} · {event.actorPrincipalId ?? "System actor"}</small></li>) : <li className="approval-no-history">No state transitions have been recorded yet.</li>}</ol>}
           {isRequester && <p className="approval-warning">You submitted this request. A different authorized human must decide it.</p>}
           {context.principalKind !== "human" && <p className="approval-warning">Only a verified human principal can make this decision.</p>}
           <div className="approval-actions"><button className="button primary compact" type="button" onClick={() => void decide(item, "approved")} disabled={!canDecide || !item.snapshot || !!busyId}>{busyId === approval.id ? "Saving…" : "Approve"}</button>

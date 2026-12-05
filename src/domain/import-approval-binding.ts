@@ -1,5 +1,5 @@
 import { canonicalizeSourcePayload, fingerprintSourceRecord, validateSourceRecordIdentity, type SourceRecordKind } from "./source-import-identity.ts";
-import type { ReviewedPrincipalMapping, ImportPrincipalMappingResult } from "./import-principal-mapping.ts";
+import type { LocalImportPerson, ReviewedPrincipalMapping, ImportPrincipalMappingResult } from "./import-principal-mapping.ts";
 export type ImportDecisionAction = "create" | "reuse" | "skip";
 export interface ReviewedImportDecision {
   readonly sourceRecordKind: SourceRecordKind;
@@ -10,7 +10,7 @@ export interface ReviewedImportDecision {
   readonly expectedTargetVersion: number | null;
   readonly statusDecision: string | null;
 }
-export interface ImportSourceRecords { readonly projects: readonly Record<string, unknown>[]; readonly tasks: readonly Record<string, unknown>[]; readonly people: readonly Record<string, unknown>[]; }
+export interface ImportSourceRecords { readonly projects: readonly Record<string, unknown>[]; readonly tasks: readonly Record<string, unknown>[]; readonly people: readonly LocalImportPerson[]; }
 export interface ImportApprovalBinding {
   readonly actionType: "company.workspace_import.commit";
   readonly target: { readonly resourceType: "company_workspace_import"; readonly resourceId: string };

@@ -199,8 +199,8 @@ test("Supabase sign-in verifies organization without uploading browser-local rec
  }}));
  await page.route("**/api/v1/identity/organizations",async route=>{expect(route.request().headers().authorization).toBe("Bearer browser-test-access-token");await route.fulfill({json:{organizations:[{organizationId,slug:"personal-company",displayName:"Personal Company",status:"active"}]}});});
  await page.route("**/api/v1/identity/context",async route=>{const h=route.request().headers();expect(h.authorization).toBe("Bearer browser-test-access-token");expect(h["x-organization-id"]).toBe(organizationId);await route.fulfill({json:{principalId:"10000000-0000-4000-8000-000000000001",principalKind:"human",organizationId}});});
- const cloudProjects=Array.from({length:51},(_,index)=>({id:"cloud-project-"+index,key:"cloud-demo-"+index,name:index===50?"Cloud project on page two":"Cloud-only project "+index,status:"active"}));
- const cloudTasks=Array.from({length:51},(_,index)=>({id:"cloud-task-"+index,projectId:"cloud-project-0",title:index===50?"Cloud task on page two":"Cloud-only task "+index,state:"ready"}));
+ const cloudProjects=Array.from({length:51},(_,index)=>({id:"cloud-project-"+index,key:"cloud-demo-"+index,name:index===50?"Cloud project on page two":"Cloud-only project "+index,status:"active",version:4}));
+ const cloudTasks=Array.from({length:51},(_,index)=>({id:"cloud-task-"+index,projectId:"cloud-project-0",title:index===50?"Cloud task on page two":"Cloud-only task "+index,state:"ready",version:2}));
  await page.route(/\/api\/v1\/projects\?limit=50&offset=\d+$/,async route=>{
   const h=route.request().headers(),url=new URL(route.request().url()),offset=Number(url.searchParams.get("offset"));
   expect(route.request().method()).toBe("GET");expect(h.authorization).toBe("Bearer browser-test-access-token");expect(h["x-organization-id"]).toBe(organizationId);

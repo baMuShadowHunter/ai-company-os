@@ -17,9 +17,11 @@ test("unmatched projects are create candidates but preview never enables writes"
 });
 
 test("matching project keys require review even when names match", () => {
-  const result = buildMigrationPreview(workspace([project("p1", "same", "Same")]), { projects: [{ id: "c1", key: " SAME ", name: "Same", status: "active" }], tasks: [] });
+  const result = buildMigrationPreview(workspace([project("p1", "same", "Same")]), { projects: [{ id: "c1", key: " SAME ", name: "Same", status: "active", version: 3 }], tasks: [] });
   assert.equal(result.projects[0].status, "candidate_match_review");
   assert.deepEqual(result.projects[0].candidateCloudProjectIds, ["c1"]);
+  assert.deepEqual(result.projects[0].candidateCloudProjectVersions, [{ id: "c1", version: 3 }]);
+  assert.deepEqual(result.cloudVersions.projects, [{ id: "c1", version: 3 }]);
 });
 
 test("duplicate local and cloud keys remain ambiguous", () => {
@@ -42,7 +44,7 @@ test("unsupported project states are kept local and block dependent tasks", () =
 test("tasks are never matched by title and require durable idempotency", () => {
   const result = buildMigrationPreview(workspace([project("p1", "same", "Same")], [task("t1", "p1", "Repeated")]), {
     projects: [{ id: "c1", key: "same", name: "Same", status: "active" }],
-    tasks: [{ id: "ct1", projectId: "c1", title: "Repeated", state: "ready" }],
+    tasks: [{ id: "ct1", projectId: "c1", title: "Repeated", state: "ready", version: 2 }],
   });
   assert.equal(result.tasks[0].status, "manual_identity_review");
   assert.match(result.tasks[0].reason, /idempotency/);
@@ -62,4 +64,9 @@ test("unknown project statuses remain local and dependent tasks stay blocked", (
   const result = buildMigrationPreview(workspace([project("p1", "custom", "Custom", "custom-state")], [task("t1", "p1", "Task")]), { projects: [], tasks: [] });
   assert.equal(result.projects[0].status, "unsupported_status");
   assert.equal(result.tasks[0].status, "blocked_unmapped_project");
+});
+
+test("version evidence is mandatory for every cloud inventory record", () => {
+  assert.throws(() => buildMigrationPreview(workspace([]), { projects: [{ id: "c1", key: "x", name: "X", status: "active" }], tasks: [] }), /missing a valid version/);
+  assert.throws(() => buildMigrationPreview(workspace([]), { projects: [], tasks: [{ id: "t1", projectId: "p1", title: "Task", state: "ready", version: -1 }] }), /missing a valid version/);
 });

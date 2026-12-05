@@ -6,8 +6,8 @@ import type { WorkspaceState } from "./workspace";
 interface PublicClientConfig{authConfigured:boolean;supabaseUrl?:string;supabasePublishableKey?:string;}
 interface Organization{organizationId:string;slug:string;displayName:string;status:"active";}
 interface OrganizationContext{principalId:string;principalKind:string;organizationId:string;}
-interface CloudProject{id:string;key:string;name:string;status:string;}
-interface CloudTask{id:string;projectId:string;title:string;state:string;}
+interface CloudProject{id:string;key:string;name:string;status:string;version:number;}
+interface CloudTask{id:string;projectId:string;title:string;state:string;version:number;}
 interface CloudPage<T>{ok:true;page:{items:T[];total:number;limit:number;offset:number;}}
 interface CloudSnapshot{projects:CloudProject[];tasks:CloudTask[];projectTotal:number;taskTotal:number;snapshotAt:string;}
 const CLOUD_PAGE_SIZE=50;
@@ -108,13 +108,13 @@ export function CloudAccountPanel({onClose,localWorkspace}:{onClose:()=>void;loc
      <div><strong>{migrationPreview.summary.ambiguous}</strong><span>Ambiguous projects</span></div><div><strong>{migrationPreview.summary.blockedTasks}</strong><span>Tasks blocked by project identity</span></div>
      <div><strong>{migrationPreview.summary.manualTaskReview}</strong><span>Tasks needing identity review</span></div><div><strong>{migrationPreview.summary.localOnly}</strong><span>Projects kept local</span></div>
     </div><div className="migration-records"><h5>Project classification</h5>
-     {migrationPreview.projects.length?<ul>{migrationPreview.projects.map(item=><li key={item.localProjectId}><div><strong>{item.localName}</strong><span>{item.localKey} · local status: {item.localStatus} · cloud status mapping: {item.cloudStatusMapping.replaceAll("_"," ")} · {item.status.replaceAll("_"," ")}</span></div><p>{item.reason}</p>{item.candidateCloudProjectIds.length>0&&<small>Cloud candidate IDs: {item.candidateCloudProjectIds.join(", ")}</small>}</li>)}</ul>:<p>No local projects to classify.</p>}
+     {migrationPreview.projects.length?<ul>{migrationPreview.projects.map(item=><li key={item.localProjectId}><div><strong>{item.localName}</strong><span>{item.localKey} · local status: {item.localStatus} · cloud status mapping: {item.cloudStatusMapping.replaceAll("_"," ")} · {item.status.replaceAll("_"," ")}</span></div><p>{item.reason}</p>{item.candidateCloudProjectVersions.length>0&&<small>Cloud candidates with captured versions: {item.candidateCloudProjectVersions.map(candidate=>candidate.id+" · v"+candidate.version).join(", ")}</small>}</li>)}</ul>:<p>No local projects to classify.</p>}
      <h5>Task classification</h5>{migrationPreview.tasks.length?<ul>{migrationPreview.tasks.map(item=><li key={item.localTaskId}><div><strong>{item.localTitle}</strong><span>{item.status.replaceAll("_"," ")}</span></div><p>{item.reason}</p></li>)}</ul>:<p>No local tasks to classify.</p>}
-    </div><p className="cloud-data-footnote">Workspace {migrationPreview.workspaceId} · Preview generated {new Date(migrationPreview.generatedAt).toLocaleString()}. Project key matches are candidates for human review, not proof of identity. Task titles are never used as identity. A future migration requires explicit field mapping, authorization and server-side idempotency.</p>
+    </div><p className="cloud-data-footnote">Workspace {migrationPreview.workspaceId} · Preview generated {new Date(migrationPreview.generatedAt).toLocaleString()}. Project key matches are candidates for human review, not proof of identity. The preview captures every cloud record version for future compare-and-swap revalidation; it is not a reservation and versions must be rechecked before writes. Task titles are never used as identity. A future migration requires explicit field mapping, authorization and server-side idempotency.</p>
    </section>}
    {cloudData&&<div className="cloud-data-grid">
-    <div><h4>Projects ({cloudData.projectTotal})</h4>{cloudData.projects.length?<ul>{cloudData.projects.map(project=><li key={project.id}><strong>{project.name}</strong><span>{project.key} · {project.status}</span></li>)}</ul>:<p>No cloud projects yet.</p>}</div>
-    <div><h4>Tasks ({cloudData.taskTotal})</h4>{cloudData.tasks.length?<ul>{cloudData.tasks.map(task=><li key={task.id}><strong>{task.title}</strong><span>{task.state} · project {task.projectId}</span></li>)}</ul>:<p>No cloud tasks yet.</p>}</div>
+    <div><h4>Projects ({cloudData.projectTotal})</h4>{cloudData.projects.length?<ul>{cloudData.projects.map(project=><li key={project.id}><strong>{project.name}</strong><span>{project.key} · {project.status} · v{project.version}</span></li>)}</ul>:<p>No cloud projects yet.</p>}</div>
+    <div><h4>Tasks ({cloudData.taskTotal})</h4>{cloudData.tasks.length?<ul>{cloudData.tasks.map(task=><li key={task.id}><strong>{task.title}</strong><span>{task.state} · v{task.version} · project {task.projectId}</span></li>)}</ul>:<p>No cloud tasks yet.</p>}</div>
    </div>}
    {cloudData&&<p className="cloud-data-footnote">Complete paginated inventory: {cloudData.projects.length} of {cloudData.projectTotal} projects and {cloudData.tasks.length} of {cloudData.taskTotal} tasks, read at {new Date(cloudData.snapshotAt).toLocaleString()}. This is a read-only snapshot, not a transactionally consistent database snapshot; changes made while pages are being read may require refreshing. Local records are not merged.</p>}
   </section>}

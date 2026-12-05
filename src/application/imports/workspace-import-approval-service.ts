@@ -115,7 +115,7 @@ export class WorkspaceImportApprovalService {
     let policy: { readonly policyVersion: string; readonly expiresAt: string };
     try {
       policy = await this.policy.resolve({ context, requestedAt });
-      if (!policy || typeof policy.policyVersion !== "string" || !policy.policyVersion.trim() ||
+      if (!Number.isFinite(Date.parse(requestedAt)) || !policy || typeof policy.policyVersion !== "string" || !policy.policyVersion.trim() ||
           policy.policyVersion.length > 200 || typeof policy.expiresAt !== "string" ||
           !Number.isFinite(Date.parse(policy.expiresAt)) || Date.parse(policy.expiresAt) <= Date.parse(requestedAt)) {
         throw new TypeError("The approval policy returned an invalid version or expiry.");

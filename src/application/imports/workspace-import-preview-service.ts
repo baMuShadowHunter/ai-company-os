@@ -13,8 +13,8 @@ const MAX_INVENTORY = 5000;
 
 export interface LocalWorkspaceImportSource {
   readonly workspaceId: string;
-  readonly projects: readonly Record<string, unknown>[];
-  readonly tasks: readonly Record<string, unknown>[];
+  readonly projects: readonly (Record<string, unknown> & { readonly id: string; readonly key: string; readonly name: string; readonly status?: string })[];
+  readonly tasks: readonly (Record<string, unknown> & { readonly id: string; readonly projectId: string; readonly title: string })[];
   readonly people: readonly LocalImportPerson[];
   readonly decisions?: readonly unknown[];
   readonly plans?: readonly unknown[];
@@ -91,6 +91,7 @@ export class WorkspaceImportPreviewService {
       cloudTasks = await loadTaskInventory(this.tasks, context);
     } catch (error) {
       if (error instanceof InventoryInconsistentError) return { ok: false, code: "inventory_inconsistent", message: error.message };
+      if (error instanceof InventoryForbiddenError) return { ok: false, code: "forbidden", message: error.message };
       return { ok: false, code: "inventory_unavailable", message: "The complete cloud project/task inventory could not be verified. Refresh later; no import action was created." };
     }
 
@@ -130,13 +131,14 @@ export class WorkspaceImportPreviewService {
   }
 }
 
+class InventoryForbiddenError extends Error { constructor(message: string) { super(message); this.name = "InventoryForbiddenError"; } }
 class InventoryInconsistentError extends Error {
   constructor(message: string) { super(message); this.name = "InventoryInconsistentError"; }
 }
 async function loadProjectInventory(service: Pick<ProjectService, "list">, context: OrganizationContext) {
   return loadPages(async offset => {
     const result = await service.list(context, { limit: PAGE_SIZE, offset });
-    if (!result.ok) throw new Error("Project inventory authorization or query failed.");
+    if (!result.ok) { if (result.code === "forbidden") throw new InventoryForbiddenError("Project inventory access is not authorized."); throw new InventoryInconsistentError("Project inventory pagination request was invalid."); }
     return {
       items: result.page.items.map(project => ({
         id: project.id, key: project.key, name: project.name, status: project.status, version: project.version,
@@ -148,7 +150,7 @@ async function loadProjectInventory(service: Pick<ProjectService, "list">, conte
 async function loadTaskInventory(service: Pick<TaskService, "list">, context: OrganizationContext) {
   return loadPages(async offset => {
     const result = await service.list(context, { limit: PAGE_SIZE, offset });
-    if (!result.ok) throw new Error("Task inventory authorization or query failed.");
+    if (!result.ok) { if (result.code === "forbidden") throw new InventoryForbiddenError("Task inventory access is not authorized."); throw new InventoryInconsistentError("Task inventory pagination request was invalid."); }
     return {
       items: result.page.items.map(task => ({
         id: task.id, projectId: task.projectId, title: task.title, state: task.state, version: task.version,
@@ -200,7 +202,9 @@ function validateSourceWorkspace(organizationId: string, value: unknown): LocalW
     if (!item || typeof item !== "object" || Array.isArray(item)) throw new TypeError(`Source project ${index + 1} is invalid.`);
     const project = item as Record<string, unknown>;
     if (typeof project.id !== "string" || typeof project.key !== "string" || typeof project.name !== "string" ||
-        !project.key.trim() || !project.name.trim()) throw new TypeError(`Source project ${index + 1} requires a stable ID, key and name.`);
+        !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(project.key) || project.key.length > 48 ||
+        !project.name.trim() || project.name.trim().length > 120 ||
+        (project.status !== undefined && typeof project.status !== "string")) throw new TypeError(`Source project ${index + 1} requires a stable ID, valid cloud-compatible key, bounded name and optional text status.`);
     validateSourceRecordIdentity({ organizationId, sourceWorkspaceId: source.workspaceId as string, sourceRecordKind: "project", sourceRecordId: project.id });
     if (projectIds.has(project.id)) throw new TypeError("Source workspace contains duplicate project IDs.");
     projectIds.add(project.id);
@@ -210,7 +214,8 @@ function validateSourceWorkspace(organizationId: string, value: unknown): LocalW
     if (!item || typeof item !== "object" || Array.isArray(item)) throw new TypeError(`Source task ${index + 1} is invalid.`);
     const task = item as Record<string, unknown>;
     if (typeof task.id !== "string" || typeof task.title !== "string" || typeof task.projectId !== "string" ||
-        !task.title.trim() || !task.projectId.trim()) throw new TypeError(`Source task ${index + 1} requires a stable ID, title and parent project ID.`);
+        !task.title.trim() || task.title.trim().length > 200 || !task.projectId.trim() ||
+        (task.description !== undefined && (typeof task.description !== "string" || task.description.length > 20000))) throw new TypeError(`Source task ${index + 1} requires a stable ID, bounded title, parent project ID and bounded optional description.`);
     validateSourceRecordIdentity({ organizationId, sourceWorkspaceId: source.workspaceId as string, sourceRecordKind: "task", sourceRecordId: task.id });
     if (taskIds.has(task.id)) throw new TypeError("Source workspace contains duplicate task IDs.");
     taskIds.add(task.id);

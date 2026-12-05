@@ -21,14 +21,14 @@ function setup(options = {}) {
     projects: { async list(_context, page) {
       calls.push(["projects", page.offset]);
       if (options.projectFailure) return { ok: false, code: "forbidden", message: "denied" };
-      const total = options.projectTotal ?? projects.length;
+      const total = typeof options.projectTotal === "function" ? options.projectTotal(page.offset) : options.projectTotal ?? projects.length;
       const slice = projects.slice(page.offset, page.offset + page.limit);
       return { ok: true, page: { items: slice, total, limit: page.limit, offset: page.offset } };
     } },
     tasks: { async list(_context, page) {
       calls.push(["tasks", page.offset]);
       if (options.taskFailure) return { ok: false, code: "forbidden", message: "denied" };
-      const total = options.taskTotal ?? tasks.length;
+      const total = typeof options.taskTotal === "function" ? options.taskTotal(page.offset) : options.taskTotal ?? tasks.length;
       const slice = tasks.slice(page.offset, page.offset + page.limit);
       return { ok: true, page: { items: slice, total, limit: page.limit, offset: page.offset } };
     } },
@@ -70,11 +70,11 @@ test("rejects an inventory larger than the bounded 5,000-record safety limit", a
   if (!result.ok) assert.equal(result.code, "inventory_inconsistent");
 });
 test("detects a cloud inventory total changing between pages", async () => {
-  const projects = Array.from({ length: 101 }, (_, i) => ({ id: "p" + i, key: "k" + i, name: "P" + i, status: "active", version: 0 }));
-  const { service } = setup({ projects, projectTotal: 101 });
+  const projects = Array.from({ length: 102 }, (_, i) => ({ id: "p" + i, key: "k" + i, name: "P" + i, status: "active", version: 0 }));
+  const { service } = setup({ projects, projectTotal: offset => offset === 0 ? 101 : 102 });
   const result = await service.prepare(context, { sourceWorkspace: source, principalMappings });
-  assert.equal(result.ok, true);
-  if (result.ok) assert.equal(result.preview.cloudCounts.projects, 101);
+  assert.equal(result.ok, false);
+  if (!result.ok) assert.equal(result.code, "inventory_inconsistent");
 });
 test("directory failure fails closed and creates no approval or cloud write", async () => {
   const { service } = setup({ directoryFailure: true });
@@ -90,6 +90,16 @@ test("unresolved owner mapping is returned as an explicit non-committable result
     assert.equal(result.principalMappings.safeToCommit, false);
     assert.equal(result.principalMappings.issues[0].code, "unresolved_reference");
   }
+});
+test("missing project or task read permission fails closed", async () => {
+  const projectDenied = setup({ projectFailure: true });
+  const projectResult = await projectDenied.service.prepare(context, { sourceWorkspace: source, principalMappings });
+  assert.equal(projectResult.ok, false);
+  if (!projectResult.ok) assert.equal(projectResult.code, "forbidden");
+  const taskDenied = setup({ taskFailure: true });
+  const taskResult = await taskDenied.service.prepare(context, { sourceWorkspace: source, principalMappings });
+  assert.equal(taskResult.ok, false);
+  if (!taskResult.ok) assert.equal(taskResult.code, "forbidden");
 });
 test("incomplete cloud pages fail closed", async () => {
   const projects = Array.from({ length: 101 }, (_, i) => ({ id: "p" + i, key: "k" + i, name: "P" + i, status: "active", version: 0 }));

@@ -33,7 +33,6 @@ export type SubmitWorkspaceImportApprovalResult =
       readonly code: "forbidden" | "invalid_preview" | "unresolved_principal_mapping" |
         "invalid_reviewed_decisions" | "policy_unavailable" | "approval_submission_failed";
       readonly message: string;
-      readonly approvalDraftId?: string;
       readonly preview?: import("../../domain/migration-preview.ts").MigrationPreview;
     };
 

@@ -24,7 +24,33 @@ BEGIN
     OR has_table_privilege('company_os_runtime','public.approval_events','UPDATE,DELETE') THEN
     RAISE EXCEPTION 'approval events must be append-only';
   END IF;
-END $$;
+END $;
+
+DO $assert$
+BEGIN
+  IF (SELECT count(*) FROM public.organization_role_permissions rp
+      JOIN public.organization_roles r ON r.organization_id=rp.organization_id AND r.id=rp.role_id
+      WHERE r.role_key='founder-ceo'
+        AND rp.permission_key IN ('approval.read','approval.request','approval.decide','approval.revoke')) <> 4 THEN
+    RAISE EXCEPTION 'Founder & CEO must receive only the intended human approval permissions';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM public.organization_role_permissions rp
+    JOIN public.organization_roles r ON r.organization_id=rp.organization_id AND r.id=rp.role_id
+    WHERE r.role_key='specialist'
+      AND rp.permission_key LIKE 'approval.%'
+  ) THEN
+    RAISE EXCEPTION 'Specialist role must not receive approval permissions';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM public.organization_role_permissions rp
+    JOIN public.organization_roles r ON r.organization_id=rp.organization_id AND r.id=rp.role_id
+    WHERE r.role_key='founder-ceo'
+      AND rp.permission_key IN ('approval.consume','approval.expire')
+  ) THEN
+    RAISE EXCEPTION 'Human founder role must not receive broker/expiry service permissions';
+  END IF;
+END $assert$;
 
 BEGIN;
 SET LOCAL ROLE company_os_runtime;

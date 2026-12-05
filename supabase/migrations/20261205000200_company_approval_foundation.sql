@@ -287,6 +287,17 @@ INSERT INTO public.permission_catalog(permission_key, description, risk_level) V
   ('approval.expire', 'Expire an approval after its recorded deadline.', 'high')
 ON CONFLICT (permission_key) DO NOTHING;
 
+-- The Founder & CEO may review and decide requests submitted by other principals.
+-- The approval domain rejects self-approval, and no agent/specialist receives these grants.
+INSERT INTO public.organization_role_permissions (organization_id, role_id, permission_key)
+SELECT role.organization_id, role.id, permission.permission_key
+FROM public.organization_roles AS role
+JOIN public.permission_catalog AS permission
+  ON permission.permission_key IN ('approval.read','approval.request','approval.decide','approval.revoke')
+WHERE role.role_key = 'founder-ceo'
+ON CONFLICT (organization_id, role_id, permission_key) DO NOTHING;
+
+
 COMMENT ON TABLE public.approval_requests IS 'Tenant-scoped approval lifecycle state. State changes require application authorization and append-only events in the same transaction.';
 COMMENT ON TABLE public.approval_payload_snapshots IS 'Immutable canonical payload snapshots bound to an approval request and SHA-256 digest.';
 COMMENT ON TABLE public.approval_events IS 'Append-only approval transition evidence; one versioned event per accepted state transition.';

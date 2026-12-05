@@ -23,9 +23,26 @@ CREATE TABLE public.permission_catalog (
   description text NOT NULL,
   risk_level text NOT NULL
 );
+CREATE TABLE public.organization_roles (
+  id uuid NOT NULL,
+  organization_id uuid NOT NULL REFERENCES public.organizations(id),
+  role_key text NOT NULL,
+  PRIMARY KEY (organization_id,id),
+  UNIQUE (organization_id,role_key)
+);
+CREATE TABLE public.organization_role_permissions (
+  organization_id uuid NOT NULL,
+  role_id uuid NOT NULL,
+  permission_key text NOT NULL REFERENCES public.permission_catalog(permission_key),
+  PRIMARY KEY (organization_id,role_id,permission_key),
+  FOREIGN KEY (organization_id,role_id) REFERENCES public.organization_roles(organization_id,id)
+);
 INSERT INTO public.organizations(id) VALUES
  ('10000000-0000-4000-8000-000000000001'),
  ('20000000-0000-4000-8000-000000000002');
+INSERT INTO public.organization_roles(id,organization_id,role_key) VALUES
+ ('f1000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001','founder-ceo'),
+ ('f2000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000001','specialist');
 INSERT INTO public.principal_memberships(id,principal_id,organization_id,status,valid_from) VALUES
  ('11000000-0000-4000-8000-000000000001','11000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001','active',now()),
  ('12000000-0000-4000-8000-000000000001','12000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001','active',now()),

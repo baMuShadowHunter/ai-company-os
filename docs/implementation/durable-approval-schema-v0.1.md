@@ -17,7 +17,7 @@
 - Runtime cannot delete approval requests or update/delete payload snapshots and events.
 - Database triggers prevent action-payload mutation after submission, decision-evidence mutation, invalid state transitions and version jumps.
 - Deferred constraint trigger requires a matching transition event in the same transaction; submitting a request also requires the exact payload snapshot.
-- Adds approval permission catalog entries, but intentionally does not grant approval authority to any role.
+- Adds approval permission catalog entries and grants only `approval.read/request/decide/revoke` to the Founder & CEO role. The approval domain enforces requester/approver separation; no AI agent or specialist receives these permissions. Broker consume/expiry permissions remain unassigned.
 
 ## Verification design
 

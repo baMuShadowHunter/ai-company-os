@@ -6,8 +6,28 @@ interface OrganizationContext{principalId:string;principalKind:string;organizati
 interface CloudProject{id:string;key:string;name:string;status:string;}
 interface CloudTask{id:string;projectId:string;title:string;state:string;}
 interface CloudPage<T>{ok:true;page:{items:T[];total:number;limit:number;offset:number;}}
-interface CloudSnapshot{projects:CloudProject[];tasks:CloudTask[];projectTotal:number;taskTotal:number;}
+interface CloudSnapshot{projects:CloudProject[];tasks:CloudTask[];projectTotal:number;taskTotal:number;snapshotAt:string;}
+const CLOUD_PAGE_SIZE=50;
+const CLOUD_INVENTORY_LIMIT=5000;
 async function responseError(response:Response):Promise<string>{try{const body=await response.json() as{error?:{message?:string}};return body.error?.message||"The Company OS API request failed.";}catch{return"The Company OS API returned an unreadable response.";}}
+async function fetchCompleteCloudInventory<T>(resource:"projects"|"tasks",headers:Record<string,string>):Promise<{items:T[];total:number}>{
+ const items:T[]=[];let expectedTotal:number|undefined;let offset=0;
+ while(true){
+  const response=await fetch(`/api/v1/${resource}?limit=${CLOUD_PAGE_SIZE}&offset=${offset}`,{headers,cache:"no-store"});
+  if(!response.ok)throw new Error(await responseError(response));
+  const result=await response.json() as CloudPage<T>;
+  if(expectedTotal===undefined)expectedTotal=result.page.total;
+  else if(result.page.total!==expectedTotal)throw new Error(`The cloud ${resource} count changed while it was being read. Refresh the inventory to obtain a consistent count; no local or cloud records were changed.`);
+  if(result.page.offset!==offset||result.page.limit!==CLOUD_PAGE_SIZE||result.page.items.length>CLOUD_PAGE_SIZE)throw new Error(`The cloud ${resource} API returned an unexpected page. The inventory is incomplete; no records were changed.`);
+  if(expectedTotal>CLOUD_INVENTORY_LIMIT)throw new Error(`The cloud ${resource} inventory contains ${expectedTotal} records, above the safe display limit of ${CLOUD_INVENTORY_LIMIT}. No partial inventory is being presented as complete.`);
+  items.push(...result.page.items);
+  if(items.length>=expectedTotal)break;
+  if(result.page.items.length===0)throw new Error(`The cloud ${resource} inventory ended before its reported total. Refresh and try again; no records were changed.`);
+  offset+=result.page.items.length;
+ }
+ if(items.length!==expectedTotal)throw new Error(`The cloud ${resource} inventory is incomplete (${items.length} of ${expectedTotal}). No records were changed.`);
+ return{items,total:expectedTotal??0};
+}
 export function CloudAccountPanel({onClose}:{onClose:()=>void}){
  const[config,setConfig]=useState<PublicClientConfig|null>(null),[configLoading,setConfigLoading]=useState(true),[client,setClient]=useState<SupabaseClient|null>(null),[session,setSession]=useState<Session|null>(null);
  const[organizations,setOrganizations]=useState<Organization[]>([]),[selectedOrganizationId,setSelectedOrganizationId]=useState(""),[verifiedContext,setVerifiedContext]=useState<OrganizationContext|null>(null);
@@ -36,13 +56,9 @@ export function CloudAccountPanel({onClose}:{onClose:()=>void}){
   let active=true;setCloudDataLoading(true);setCloudDataError("");
   const headers={authorization:"Bearer "+session.access_token,"x-organization-id":verifiedContext.organizationId,accept:"application/json"};
   Promise.all([
-   fetch("/api/v1/projects?limit=50",{headers,cache:"no-store"}),
-   fetch("/api/v1/tasks?limit=50",{headers,cache:"no-store"})
-  ]).then(async([projectResponse,taskResponse])=>{
-   if(!projectResponse.ok)throw new Error(await responseError(projectResponse));
-   if(!taskResponse.ok)throw new Error(await responseError(taskResponse));
-   return await Promise.all([projectResponse.json() as Promise<CloudPage<CloudProject>>,taskResponse.json() as Promise<CloudPage<CloudTask>>]);
-  }).then(([projects,tasks])=>{if(active)setCloudData({projects:projects.page.items,tasks:tasks.page.items,projectTotal:projects.page.total,taskTotal:tasks.page.total});})
+   fetchCompleteCloudInventory<CloudProject>("projects",headers),
+   fetchCompleteCloudInventory<CloudTask>("tasks",headers)
+  ]).then(([projects,tasks])=>{if(active)setCloudData({projects:projects.items,tasks:tasks.items,projectTotal:projects.total,taskTotal:tasks.total,snapshotAt:new Date().toISOString()});})
    .catch(error=>{if(active){setCloudData(null);setCloudDataError(error instanceof Error?error.message:"Cloud records could not be loaded.");}})
    .finally(()=>{if(active)setCloudDataLoading(false);});
   return()=>{active=false;};
@@ -82,7 +98,7 @@ export function CloudAccountPanel({onClose}:{onClose:()=>void}){
     <div><h4>Projects ({cloudData.projectTotal})</h4>{cloudData.projects.length?<ul>{cloudData.projects.map(project=><li key={project.id}><strong>{project.name}</strong><span>{project.key} · {project.status}</span></li>)}</ul>:<p>No cloud projects yet.</p>}</div>
     <div><h4>Tasks ({cloudData.taskTotal})</h4>{cloudData.tasks.length?<ul>{cloudData.tasks.map(task=><li key={task.id}><strong>{task.title}</strong><span>{task.state} · project {task.projectId}</span></li>)}</ul>:<p>No cloud tasks yet.</p>}</div>
    </div>}
-   {cloudData&&<p className="cloud-data-footnote">Showing up to 50 records per list. This view is read-only; local records are not merged.</p>}
+   {cloudData&&<p className="cloud-data-footnote">Complete paginated inventory: {cloudData.projects.length} of {cloudData.projectTotal} projects and {cloudData.tasks.length} of {cloudData.taskTotal} tasks, read at {new Date(cloudData.snapshotAt).toLocaleString()}. This is a read-only snapshot, not a transactionally consistent database snapshot; changes made while pages are being read may require refreshing. Local records are not merged.</p>}
   </section>}
   {message&&<p className={"auth-message "+messageKind} role={messageKind==="error"?"alert":"status"}>{message}</p>}
  </section>;

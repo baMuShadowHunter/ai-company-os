@@ -20,9 +20,11 @@ test("workspace import reconciliation API derives tenant from authenticated cont
     const denied = await app.inject({ method: "POST", url: "/api/v1/workspace-imports/reconcile", payload });
     assert.equal(denied.statusCode, 400);
     const response = await app.inject({ method: "POST", url: "/api/v1/workspace-imports/reconcile", headers, payload: { ...payload, organizationId: "20000000-0000-4000-8000-000000000002" } });
-    assert.equal(response.statusCode, 400);
+    assert.equal(response.statusCode, 200);
+    assert.equal("organizationId" in calls[0].input, false);
+    assert.equal("sourceFingerprint" in calls[0].input, false);
     const valid = await app.inject({ method: "POST", url: "/api/v1/workspace-imports/reconcile", headers, payload });
     assert.equal(valid.statusCode, 200);
-    assert.deepEqual(calls, [{ ctx: context, input: payload }]);
+    assert.deepEqual(calls, [{ ctx: context, input: payload }, { ctx: context, input: payload }]);
   } finally { await app.close(); }
 });

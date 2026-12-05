@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { createWorkspaceId, readWorkspace, summarizeWorkspace, validateBackup, WORKSPACE_STORAGE_KEY } from "../frontend/workspace.ts";
+import { backupEnvelope, createWorkspaceId, readWorkspace, summarizeWorkspace, validateBackup, WORKSPACE_STORAGE_KEY } from "../frontend/workspace.ts";
 
 function memoryStorage(initial = null) {
   let value = initial;
@@ -111,7 +111,7 @@ test("legacy local workspaces receive one durable identity without changing thei
 
 test("workspace identity survives backup export and restore validation", () => {
   const state = readWorkspace(memoryStorage()).state;
-  const restored = validateBackup(JSON.parse((await import("../frontend/workspace.ts")).backupEnvelope(state)));
+  const restored = validateBackup(JSON.parse(backupEnvelope(state)));
   assert.equal(restored.workspaceId, state.workspaceId);
 });
 

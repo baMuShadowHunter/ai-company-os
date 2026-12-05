@@ -22,7 +22,7 @@ test("resolves project owner and task accountable owner only through reviewed ac
 test("supports exact unique local profile names but rejects ambiguous names", () => {
   const byName = resolveImportPrincipalMappings({ ...base, projects: [{ id: "local-p1", owner: "Founder / CEO" }] });
   assert.equal(byName.projectOwnerPrincipalIds["local-p1"], p1);
-  const ambiguous = resolveImportPrincipalMappings({ ...base, people: [...base.people, { id: "person-alt", name: "Founder / CEO" }] });
+  const ambiguous = resolveImportPrincipalMappings({ ...base, projects: [{ id: "local-p1", owner: "Founder / CEO" }], people: [...base.people, { id: "person-alt", name: "Founder / CEO" }] });
   assert.equal(ambiguous.safeToCommit, false);
   assert.equal(ambiguous.issues[0].code, "ambiguous_reference");
 });

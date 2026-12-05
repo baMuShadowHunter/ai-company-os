@@ -34,22 +34,12 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 function nonBlank(value: unknown): value is string {
   return typeof value === "string" && value.trim().length > 0;
 }
-function records(value: unknown, label: string): Record<string, unknown>[] {
-  if (!Array.isArray(value)) throw new TypeError(`${label} must be an array.`);
-  return value.map((item) => {
-    if (!item || typeof item !== "object" || Array.isArray(item)) throw new TypeError(`${label} contains an invalid record.`);
-    return item as Record<string, unknown>;
-  });
-}
-
 /**
  * Resolve local owner references only through an explicit human-reviewed mapping
  * to an active principal in the authenticated organization directory.
  * This function performs no lookup, authorization, persistence, or cloud writes.
  */
 export function resolveImportPrincipalMappings(input: {
-  readonly organizationId: string;
-  readonly sourceWorkspaceId: string;
   readonly people: readonly LocalImportPerson[];
   readonly projects: readonly Record<string, unknown>[];
   readonly tasks: readonly Record<string, unknown>[];

@@ -20,6 +20,8 @@ export interface PersonRecord {
   reportsTo?: string; [key: string]: unknown;
 }
 export interface WorkspaceState {
+  /** Stable identity for this browser workspace; preserved in backups for safe migration provenance. */
+  workspaceId: string;
   projects: ProjectRecord[];
   tasks: TaskRecord[];
   people: PersonRecord[];
@@ -67,20 +69,28 @@ export const DEFAULT_PEOPLE: PersonRecord[] = [
   { id: "role-research", name: "Research Analyst", title: "Research & Analysis", department: "Research", kind: "AI role", responsibility: "Finds sources, compares options and prepares evidence-backed reports.", status: "Planned", roleLevel: "specialist", capabilities: [] },
 ];
 
+export function createWorkspaceId(): string {
+  if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
+  return "workspace-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2) + "-" + Math.random().toString(36).slice(2);
+}
 function emptyState(): WorkspaceState {
-  return { projects: [], tasks: [], people: DEFAULT_PEOPLE, decisions: [], plans: [] };
+  return { workspaceId: createWorkspaceId(), projects: [], tasks: [], people: DEFAULT_PEOPLE, decisions: [], plans: [] };
 }
 function recovery(kind: StorageRecovery["kind"], raw: string | null, message: string): WorkspaceRead {
   return { state: emptyState(), recovery: { kind, raw, message } };
 }
-export function readWorkspace(storage: Pick<Storage, "getItem">): WorkspaceRead {
+export function readWorkspace(storage: Pick<Storage, "getItem"> & Partial<Pick<Storage, "setItem">>): WorkspaceRead {
   let raw: string | null;
   try {
     raw = storage.getItem(WORKSPACE_STORAGE_KEY);
   } catch (error) {
     return recovery("unavailable", null, error instanceof Error ? error.message : "Browser storage could not be read.");
   }
-  if (raw === null) return { state: emptyState(), recovery: null };
+  if (raw === null) {
+    const state = emptyState();
+    try { storage.setItem?.(WORKSPACE_STORAGE_KEY, JSON.stringify(state)); } catch { /* Keep the in-memory workspace usable when browser storage is unavailable for writes. */ }
+    return { state, recovery: null };
+  }
   let value: unknown;
   try {
     value = JSON.parse(raw);
@@ -96,16 +106,19 @@ export function readWorkspace(storage: Pick<Storage, "getItem">): WorkspaceRead 
       return recovery("invalid-collection", raw, 'The "' + key + '" collection is not a valid array.');
     }
   }
-  return {
-    state: {
+  const workspaceId = typeof data.workspaceId === "string" && data.workspaceId.trim() ? data.workspaceId : createWorkspaceId();
+  const state: WorkspaceState = {
+      workspaceId,
       projects: (data.projects as ProjectRecord[] | undefined) ?? [],
       tasks: (data.tasks as TaskRecord[] | undefined) ?? [],
       people: (data.people as PersonRecord[] | undefined)?.length ? data.people as PersonRecord[] : DEFAULT_PEOPLE,
       decisions: (data.decisions as Array<Record<string, unknown>> | undefined) ?? [],
       plans: (data.plans as Array<Record<string, unknown>> | undefined) ?? [],
-    },
-    recovery: null,
-  };
+    };
+  if (data.workspaceId !== workspaceId) {
+    try { storage.setItem?.(WORKSPACE_STORAGE_KEY, JSON.stringify(state)); } catch { /* Do not discard readable legacy data if metadata persistence fails. */ }
+  }
+  return { state, recovery: null };
 }
 export function validateBackup(value: unknown): WorkspaceState {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("This is not a supported Company OS backup.");
@@ -135,6 +148,7 @@ export function validateBackup(value: unknown): WorkspaceState {
     });
   }
   return {
+    workspaceId: typeof data.workspaceId === "string" && data.workspaceId.trim() ? data.workspaceId : createWorkspaceId(),
     projects: data.projects as ProjectRecord[],
     tasks: data.tasks as TaskRecord[],
     people: data.people as PersonRecord[],

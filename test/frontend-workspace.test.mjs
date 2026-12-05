@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { readWorkspace, summarizeWorkspace, validateBackup, WORKSPACE_STORAGE_KEY } from "../frontend/workspace.ts";
+import { createWorkspaceId, readWorkspace, summarizeWorkspace, validateBackup, WORKSPACE_STORAGE_KEY } from "../frontend/workspace.ts";
 
 function memoryStorage(initial = null) {
   let value = initial;
@@ -15,7 +15,9 @@ test("React workspace uses the existing local workspace key and keeps the legacy
   const source = await readFile(new URL("../frontend/workspace.ts", import.meta.url), "utf8");
   assert.match(source, /company-os\.local\.v1/);
   assert.match(source, /company-os-backup-v1/);
-  assert.equal(readWorkspace(memoryStorage()).state.people.length, 10);
+  const initial = readWorkspace(memoryStorage());
+  assert.equal(initial.state.people.length, 10);
+  assert.match(initial.state.workspaceId, /^([0-9a-f-]{36}|workspace-)/);
 });
 
 test("workspace reader preserves valid existing local records without reshaping them", () => {
@@ -92,4 +94,27 @@ test("backup restore preview reports the exact record counts without changing th
   assert.deepEqual(summarizeWorkspace(state), {
     projects: 1, tasks: 2, people: 1, decisions: 1, plans: 0,
   });
+});
+
+
+test("legacy local workspaces receive one durable identity without changing their records", () => {
+  const existing = { projects: [{ id: "p1", name: "Existing", key: "existing", customField: "preserve" }], tasks: [], people: [{ id: "role-ceo", name: "Founder" }], decisions: [], plans: [] };
+  const storage = memoryStorage(JSON.stringify(existing));
+  const first = readWorkspace(storage);
+  const persisted = JSON.parse(storage.getItem(WORKSPACE_STORAGE_KEY));
+  const second = readWorkspace(storage);
+  assert.ok(first.state.workspaceId);
+  assert.equal(persisted.workspaceId, first.state.workspaceId);
+  assert.equal(second.state.workspaceId, first.state.workspaceId);
+  assert.equal(second.state.projects[0].customField, "preserve");
+});
+
+test("workspace identity survives backup export and restore validation", () => {
+  const state = readWorkspace(memoryStorage()).state;
+  const restored = validateBackup(JSON.parse((await import("../frontend/workspace.ts")).backupEnvelope(state)));
+  assert.equal(restored.workspaceId, state.workspaceId);
+});
+
+test("workspace IDs are unique across newly initialized browser workspaces", () => {
+  assert.notEqual(createWorkspaceId(), createWorkspaceId());
 });

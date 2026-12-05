@@ -85,6 +85,7 @@ export default function App() {
   const save = (next: WorkspaceState): boolean => {
     if (workspace.recovery) { setNotice("Storage recovery is active. Import a valid backup or explicitly reset this browser workspace before editing."); return false; }
     try {
+      if (!next.workspaceId) throw new Error("Workspace identity is missing. Reload the workspace before saving.");
       window.localStorage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(next));
       setWorkspace({ state: next, recovery: null });
       setNotice("Saved in this browser.");

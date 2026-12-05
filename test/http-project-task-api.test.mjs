@@ -190,3 +190,42 @@ test("serves the local workspace storage module required by the browser entry po
     await app.close();
   }
 });
+
+
+test("project and task inventory APIs preserve record versions for migration revalidation", async () => {
+  const project = {
+    id: projectId, organizationId, key: "versioned-project", name: "Versioned project",
+    ownerPrincipalId: principalId, createdByPrincipalId: principalId,
+    status: "active", version: 7, createdAt: "2026-12-05T00:00:00.000Z", updatedAt: "2026-12-05T00:00:00.000Z",
+  };
+  const task = {
+    id: taskId, organizationId, projectId, title: "Versioned task", description: "Version evidence",
+    createdByPrincipalId: principalId, accountableOwnerPrincipalId: principalId,
+    assigneePrincipalId: null, state: "ready", version: 4, workCycle: 1,
+    activeExecutionRunId: null, blockers: [], evidence: [], submittedByPrincipalId: null,
+    review: null, failureReason: null, cancellationReason: null, scope: null,
+    acceptanceCriteria: [], createdAt: "2026-12-05T00:00:00.000Z", updatedAt: "2026-12-05T00:00:00.000Z",
+  };
+  const app = buildApiApp({
+    async checkReadiness() { return true; },
+    organizationContext: identity(),
+    projects: {
+      async create() { throw new Error("unused"); }, async get() { throw new Error("unused"); },
+      async list(_ctx, page) { return { ok: true, page: { items: [project], total: 1, ...page } }; },
+    },
+    tasks: {
+      async create() { throw new Error("unused"); }, async get() { throw new Error("unused"); }, async transition() { throw new Error("unused"); },
+      async list(_ctx, page) { return { ok: true, page: { items: [task], total: 1, ...page } }; },
+    },
+  });
+  try {
+    const projects = await app.inject({ method: "GET", url: "/api/v1/projects", headers: authHeaders });
+    const tasks = await app.inject({ method: "GET", url: "/api/v1/tasks", headers: authHeaders });
+    assert.equal(projects.statusCode, 200);
+    assert.equal(tasks.statusCode, 200);
+    assert.equal(projects.json().page.items[0].version, 7);
+    assert.equal(tasks.json().page.items[0].version, 4);
+  } finally {
+    await app.close();
+  }
+});

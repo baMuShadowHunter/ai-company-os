@@ -1,0 +1,71 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createImportApprovalBinding } from "../src/domain/import-approval-binding.ts";
+import { fingerprintSourceRecord } from "../src/domain/source-import-identity.ts";
+const organizationId = "10000000-0000-4000-8000-000000000001";
+const workspaceId = "workspace-a";
+const preview = { workspaceId, generatedAt: "2026-12-05T10:00:00.000Z", writesEnabled: false, projects: [{ localProjectId: "local-p1", status: "candidate_create", cloudStatusMapping: "direct" }], tasks: [{ localTaskId: "local-t1", status: "manual_identity_review" }], cloudVersions: { projects: [{ id: "cloud-p1", version: 4 }], tasks: [{ id: "cloud-t1", version: 2 }] } };
+const projectFingerprint = fingerprintSourceRecord("source-v1", { id: "local-p1", name: "Project" });
+const taskFingerprint = fingerprintSourceRecord("source-v1", { id: "local-t1", title: "Task" });
+const decisions = [
+  { sourceRecordKind: "project", sourceRecordId: "local-p1", sourceFingerprint: projectFingerprint, action: "create", targetRecordId: null, expectedTargetVersion: null, statusDecision: null },
+  { sourceRecordKind: "task", sourceRecordId: "local-t1", sourceFingerprint: taskFingerprint, action: "reuse", targetRecordId: "cloud-t1", expectedTargetVersion: 2, statusDecision: null },
+];
+function build(overrides = {}) { return createImportApprovalBinding({ organizationId, sourceWorkspaceId: workspaceId, mappingContractVersion: "mapping-v1", preview, decisions, ...overrides }); }
+test("approval binding names a narrow action and exact tenant/workspace target", () => {
+  const binding = build();
+  assert.equal(binding.actionType, "company.workspace_import.commit");
+  assert.deepEqual(binding.target, { resourceType: "company_workspace_import", resourceId: organizationId + ":" + workspaceId });
+  assert.match(binding.previewHash, /^sha256:[a-f0-9]{64}$/);
+  assert.match(binding.payloadHash, /^sha256:[a-f0-9]{64}$/);
+});
+test("binding is deterministic when decision input order changes", () => {
+  const original = build();
+  const reordered = build({ decisions: [...decisions].reverse() });
+  assert.equal(original.payloadHash, reordered.payloadHash);
+  assert.equal(original.immutableSnapshot, reordered.immutableSnapshot);
+});
+test("changing the preview invalidates both preview and approval payload hashes", () => {
+  const original = build();
+  const changed = build({ preview: { ...preview, generatedAt: "2026-12-05T10:01:00.000Z" } });
+  assert.notEqual(original.previewHash, changed.previewHash);
+  assert.notEqual(original.payloadHash, changed.payloadHash);
+});
+test("changing a human-reviewed decision invalidates the approval payload", () => {
+  const original = build();
+  const changed = build({ decisions: decisions.map((item, index) => index === 0 ? { ...item, statusDecision: "active" } : item) });
+  assert.notEqual(original.payloadHash, changed.payloadHash);
+});
+test("every preview record must have exactly one reviewed decision", () => {
+  assert.throws(() => build({ decisions: decisions.slice(0, 1) }), /Every preview source record/);
+  assert.throws(() => build({ decisions: [...decisions, decisions[0]] }), /exactly once/);
+});
+test("approval binding rejects a different workspace identity or a write-enabled preview", () => {
+  assert.throws(() => build({ sourceWorkspaceId: "workspace-b" }), /does not match/);
+  assert.throws(() => build({ preview: { ...preview, writesEnabled: true } }), /read-only/);
+});
+test("reuse decision must match the captured cloud target version", () => {
+  assert.throws(() => build({ decisions: decisions.map(item => item.sourceRecordKind === "task" ? { ...item, expectedTargetVersion: 1 } : item) }), /does not match/);
+  assert.throws(() => build({ decisions: decisions.map(item => item.sourceRecordKind === "task" ? { ...item, targetRecordId: "missing" } : item) }), /does not match/);
+});
+test("create and skip decisions cannot smuggle an existing target", () => {
+  assert.throws(() => build({ decisions: decisions.map(item => item.sourceRecordKind === "project" ? { ...item, targetRecordId: "cloud-p1" } : item) }), /must not claim/);
+});
+test("all reviewed source fingerprints must be server-computed SHA-256 values", () => {
+  assert.throws(() => build({ decisions: decisions.map(item => item.sourceRecordKind === "project" ? { ...item, sourceFingerprint: "client-hash" } : item) }), /server-computed/);
+});
+test("duplicate cloud version evidence and duplicate preview identities fail closed", () => {
+  assert.throws(() => build({ preview: { ...preview, cloudVersions: { ...preview.cloudVersions, tasks: [...preview.cloudVersions.tasks, preview.cloudVersions.tasks[0]] } } }), /duplicate cloud task version/);
+  assert.throws(() => build({ preview: { ...preview, projects: [...preview.projects, preview.projects[0]] } }), /duplicate source record/);
+});
+test("a status decision is included in the immutable approval snapshot", () => {
+  const first = build({ decisions: decisions.map(item => item.sourceRecordKind === "project" ? { ...item, statusDecision: "active" } : item) });
+  const second = build({ decisions: decisions.map(item => item.sourceRecordKind === "project" ? { ...item, statusDecision: "archived" } : item) });
+  assert.notEqual(first.payloadHash, second.payloadHash);
+});
+test("non-active local project states cannot be approved without an explicit cloud status decision", () => {
+  const reviewPreview = { ...preview, projects: [{ ...preview.projects[0], cloudStatusMapping: "requires_review" }] };
+  assert.throws(() => build({ preview: reviewPreview }), /explicit reviewed cloud status/);
+  const approved = build({ preview: reviewPreview, decisions: decisions.map(item => item.sourceRecordKind === "project" ? { ...item, statusDecision: "active" } : item) });
+  assert.match(approved.payloadHash, /^sha256:/);
+});

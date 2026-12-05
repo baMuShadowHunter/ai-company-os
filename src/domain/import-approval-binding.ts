@@ -1,4 +1,5 @@
 import { canonicalizeSourcePayload, fingerprintSourceRecord, validateSourceRecordIdentity, type SourceRecordKind } from "./source-import-identity.ts";
+import type { LocalImportPerson, ReviewedPrincipalMapping, ImportPrincipalMappingResult } from "./import-principal-mapping.ts";
 export type ImportDecisionAction = "create" | "reuse" | "skip";
 export interface ReviewedImportDecision {
   readonly sourceRecordKind: SourceRecordKind;
@@ -9,7 +10,7 @@ export interface ReviewedImportDecision {
   readonly expectedTargetVersion: number | null;
   readonly statusDecision: string | null;
 }
-export interface ImportSourceRecords { readonly projects: readonly Record<string, unknown>[]; readonly tasks: readonly Record<string, unknown>[]; }
+export interface ImportSourceRecords { readonly projects: readonly Record<string, unknown>[]; readonly tasks: readonly Record<string, unknown>[]; readonly people: readonly LocalImportPerson[]; }
 export interface ImportApprovalBinding {
   readonly actionType: "company.workspace_import.commit";
   readonly target: { readonly resourceType: "company_workspace_import"; readonly resourceId: string };
@@ -49,6 +50,8 @@ export function createImportApprovalBinding(input: {
   readonly preview: unknown;
   readonly decisions: readonly ReviewedImportDecision[];
   readonly sourceRecords: ImportSourceRecords;
+  readonly reviewedPrincipalMappings: readonly ReviewedPrincipalMapping[];
+  readonly principalMappingResolution: ImportPrincipalMappingResult;
 }): ImportApprovalBinding {
   const identity = validateSourceRecordIdentity({ organizationId: input.organizationId, sourceWorkspaceId: input.sourceWorkspaceId, sourceRecordKind: "project", sourceRecordId: "approval-binding" });
   if (typeof input.mappingContractVersion !== "string" || !input.mappingContractVersion.trim() || input.mappingContractVersion.length > 200) throw new TypeError("A bounded mapping contract version is required.");
@@ -84,6 +87,36 @@ export function createImportApprovalBinding(input: {
   }
   if (sourceProjects.length !== projects.length || sourceTasks.length !== tasks.length) {
     throw new TypeError("Source record collections must match the preview project/task collections.");
+  }
+  const sourcePeople = recordArray(input.sourceRecords?.people, "source people");
+  if (sourcePeople.length !== Number((preview.sourceCounts as Record<string, unknown> | undefined)?.people ?? -1)) {
+    throw new TypeError("Complete source people records must match the preview people count exactly.");
+  }
+  const personIds = new Set<string>();
+  for (const person of sourcePeople) {
+    if (typeof person.id !== "string" || !person.id.trim() || typeof person.name !== "string" || !person.name.trim() || personIds.has(person.id)) {
+      throw new TypeError("Source people must contain unique stable IDs and non-empty names.");
+    }
+    personIds.add(person.id);
+  }
+  if (!Array.isArray(input.reviewedPrincipalMappings)) throw new TypeError("Explicit reviewed principal mappings are required.");
+  const reviewedPrincipalMappings = input.reviewedPrincipalMappings.map(mapping => {
+    if (!mapping || typeof mapping.localPersonId !== "string" || !personIds.has(mapping.localPersonId) ||
+        typeof mapping.principalId !== "string" || !mapping.principalId.trim()) {
+      throw new TypeError("Every reviewed principal mapping must reference a source person and a non-empty principal ID.");
+    }
+    return { localPersonId: mapping.localPersonId, principalId: mapping.principalId };
+  }).sort((left, right) => left.localPersonId.localeCompare(right.localPersonId));
+  if (new Set(reviewedPrincipalMappings.map(mapping => mapping.localPersonId)).size !== reviewedPrincipalMappings.length) {
+    throw new TypeError("A source person may have only one reviewed principal mapping.");
+  }
+  const principalMappingResolution = input.principalMappingResolution;
+  if (!principalMappingResolution || principalMappingResolution.safeToCommit !== true ||
+      !Array.isArray(principalMappingResolution.issues) || principalMappingResolution.issues.length !== 0 ||
+      !principalMappingResolution.projectOwnerPrincipalIds || typeof principalMappingResolution.projectOwnerPrincipalIds !== "object" ||
+      !principalMappingResolution.taskAccountableOwnerPrincipalIds || typeof principalMappingResolution.taskAccountableOwnerPrincipalIds !== "object" ||
+      !Array.isArray(principalMappingResolution.preservedLocalOnlyReferences)) {
+    throw new TypeError("Only a server-resolved, issue-free principal mapping result can be bound to CEO approval.");
   }
   const versions = readVersionInventory(preview);
   const seen = new Set<string>();
@@ -150,7 +183,9 @@ export function createImportApprovalBinding(input: {
   const previewHash = fingerprintSourceRecord(input.mappingContractVersion, preview);
   const immutableSnapshot = canonicalizeSourcePayload({
     mappingContractVersion: input.mappingContractVersion, preview,
-    sourceRecords: { projects: sourceProjects, tasks: sourceTasks }, decisions, previewHash,
+    sourceRecords: { projects: sourceProjects, tasks: sourceTasks, people: sourcePeople },
+    principalMappings: { reviewed: reviewedPrincipalMappings, resolved: principalMappingResolution },
+    decisions, previewHash,
   });
   if (immutableSnapshot.length > 2_000_000) throw new TypeError("The complete approved import snapshot exceeds the durable approval payload limit.");
   const payloadHash = fingerprintSourceRecord("company-import-approval-payload-v1", { actionType, target, previewHash, immutableSnapshot });

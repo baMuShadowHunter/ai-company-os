@@ -15,6 +15,7 @@ import type { ApprovalPayloadSnapshot, ApprovalService } from "../../application
 import { ApprovalForbiddenError, ApprovalHumanDecisionRequiredError } from "../../application/approvals/approval-service.ts";
 import { ApprovalVersionConflictError } from "../../infrastructure/postgres/postgres-approval-repository.ts";
 import type { WorkspaceImportReconciliationService } from "../../application/workspace-import-reconciliation-service.ts";
+import type { WorkspaceImportApprovalService, SubmitWorkspaceImportApprovalCommand } from "../../application/imports/workspace-import-approval-service.ts";
 import { ImportReconciliationForbiddenError } from "../../application/workspace-import-reconciliation-service.ts";
 import { createOrganizationContextGuard, readBearerCredential } from "./organization-context-guard.ts";
 import { resolveCredentialPrincipal } from "../../application/identity/organization-context-service.ts";
@@ -29,6 +30,7 @@ export interface ApiDependencies {
   readonly tasks?: TaskService;
   readonly approvals?: ApprovalService;
   readonly importReconciliation?: WorkspaceImportReconciliationService;
+  readonly workspaceImportApproval?: WorkspaceImportApprovalService;
 }
 const healthResponseSchema = { type: "object", additionalProperties: false, required: ["status"], properties: { status: { type: "string", enum: ["ok", "ready", "not_ready"] } } } as const;
 const gapBodySchema = {
@@ -126,6 +128,100 @@ export function buildApiApp(dependencies: ApiDependencies): FastifyInstance {
       if (!context) return reply.code(500).send({ error: { code: "IDENTITY_CONTEXT_MISSING", message: "Authenticated organization context was not established.", requestId: request.id } });
       return { principalId: context.principalId, principalKind: context.principalKind, organizationId: context.organizationId };
     });
+    if (dependencies.workspaceImportApproval) {
+      const importRecord = {
+        type: "object",
+        additionalProperties: true,
+        required: ["id"],
+        properties: { id: { type: "string", minLength: 1, maxLength: 200 } },
+      } as const;
+      const importBodySchema = {
+        type: "object",
+        additionalProperties: false,
+        required: ["sourceWorkspace", "principalMappings", "decisions"],
+        properties: {
+          sourceWorkspace: {
+            type: "object",
+            additionalProperties: false,
+            required: ["workspaceId", "projects", "tasks", "people"],
+            properties: {
+              workspaceId: { type: "string", minLength: 1, maxLength: 200 },
+              projects: { type: "array", maxItems: 5000, items: {
+                ...importRecord,
+                required: ["id", "key", "name"],
+                properties: {
+                  ...importRecord.properties,
+                  key: { type: "string", minLength: 1, maxLength: 200 },
+                  name: { type: "string", minLength: 1, maxLength: 500 },
+                  status: { type: "string", maxLength: 80 },
+                },
+              } },
+              tasks: { type: "array", maxItems: 10000, items: {
+                ...importRecord,
+                required: ["id", "projectId", "title"],
+                properties: {
+                  ...importRecord.properties,
+                  projectId: { type: "string", minLength: 1, maxLength: 200 },
+                  title: { type: "string", minLength: 1, maxLength: 500 },
+                },
+              } },
+              people: { type: "array", maxItems: 5000, items: {
+                type: "object", additionalProperties: false, required: ["id", "name"],
+                properties: { id: { type: "string", minLength: 1, maxLength: 200 }, name: { type: "string", minLength: 1, maxLength: 500 } },
+              } },
+              decisions: { type: "array", maxItems: 5000, items: {} },
+              plans: { type: "array", maxItems: 5000, items: {} },
+            },
+          },
+          principalMappings: { type: "array", maxItems: 5000, items: {
+            type: "object", additionalProperties: false, required: ["localPersonId", "principalId"],
+            properties: {
+              localPersonId: { type: "string", minLength: 1, maxLength: 200 },
+              principalId: { type: "string", format: "uuid" },
+            },
+          } },
+          decisions: { type: "array", minItems: 1, maxItems: 15000, items: {
+            type: "object", additionalProperties: false,
+            required: ["sourceRecordKind", "sourceRecordId", "sourceFingerprint", "action", "targetRecordId", "expectedTargetVersion", "statusDecision"],
+            properties: {
+              sourceRecordKind: { type: "string", enum: ["project", "task"] },
+              sourceRecordId: { type: "string", minLength: 1, maxLength: 200 },
+              sourceFingerprint: { type: "string", minLength: 1, maxLength: 200 },
+              action: { type: "string", enum: ["create", "reuse", "skip"] },
+              targetRecordId: { type: "string", nullable: true, minLength: 1, maxLength: 200 },
+              expectedTargetVersion: { type: "integer", nullable: true, minimum: 0 },
+              statusDecision: { type: "string", nullable: true, maxLength: 80 },
+            },
+          } },
+        },
+      } as const;
+      app.post<{ Body: SubmitWorkspaceImportApprovalCommand }>("/api/v1/workspace-imports/approval-requests", {
+        preHandler: identityGuard,
+        schema: { body: importBodySchema },
+      }, async (request, reply) => {
+        const context = request.organizationContext;
+        if (!context) return reply.code(401).send({ error: { code: "AUTHENTICATION_REQUIRED", message: "Authenticated organization context is required.", requestId: request.id } });
+        try {
+          const result = await dependencies.workspaceImportApproval!.submit(context, request.body);
+          if (!result.ok) {
+            const status = result.code === "forbidden" ? 403 :
+              result.code === "policy_unavailable" || result.code === "approval_submission_failed" ? 503 : 422;
+            return reply.code(status).send({ error: { code: result.code.toUpperCase(), message: result.message, requestId: request.id }, ...(result.preview ? { preview: result.preview } : {}) });
+          }
+          return reply.code(201).send({
+            approval: result.approval,
+            preview: result.preview,
+            payloadHash: result.payloadHash,
+            previewHash: result.previewHash,
+          });
+        } catch (error) {
+          if (error instanceof ApprovalForbiddenError) return reply.code(403).send({ error: { code: "FORBIDDEN", message: error.message, requestId: request.id } });
+          if (error instanceof TypeError) return reply.code(400).send({ error: { code: "INVALID_WORKSPACE_IMPORT", message: error.message, requestId: request.id } });
+          throw error;
+        }
+      });
+    }
+
     if (dependencies.importReconciliation) {
       app.post<{ Body: {
         sourceWorkspaceId: string; sourceRecordKind: "project" | "task"; sourceRecordId: string;

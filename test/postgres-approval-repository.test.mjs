@@ -116,3 +116,63 @@ test("approval event history is tenant-scoped and ordered by the immutable versi
  assert.deepEqual(query.params,[org,approvalId]);
  assert.match(query.q,/ORDER BY new_version ASC/);
 });
+
+test("atomic approval creation writes draft, immutable snapshot, requested aggregate and event in one transaction",async()=>{
+ const {pool,calls}=poolFor();
+ const repo=new PostgresApprovalRepository(pool);
+ const result=await repo.createRequested({
+  draft:{id:approvalId,organizationId:org,requesterPrincipalId:requester,createdAt:"2026-12-05T10:00:00.000Z"},
+  command:{type:"request",actionType:"company.workspace_import.commit",target,payloadHash,policyVersion:"policy-v1",expiresAt:"2026-12-05T11:00:00.000Z"},
+  context:{actorPrincipalId:requester,expectedVersion:0,occurredAt:"2026-12-05T10:05:00.000Z"},
+  actorKind:"human",
+  snapshot:{actionType:"company.workspace_import.commit",target,payloadHash,previewHash:null,payloadSnapshot:canonicalSnapshot},
+ });
+ assert.equal(result.ok,true);
+ if(result.ok){assert.equal(result.approval.state,"requested");assert.equal(result.approval.version,1);}
+ const names=calls.map(c=>c.sql??"release");
+ const draftInsert=names.findIndex(x=>x.includes("INSERT INTO public.approval_requests"));
+ const snapshotInsert=names.findIndex(x=>x.includes("INSERT INTO public.approval_payload_snapshots"));
+ const update=names.findIndex(x=>x.includes("UPDATE public.approval_requests"));
+ const eventInsert=names.findIndex(x=>x.includes("INSERT INTO public.approval_events"));
+ assert.ok(names.indexOf("BEGIN")<draftInsert);
+ assert.ok(draftInsert<snapshotInsert);
+ assert.ok(snapshotInsert<update);
+ assert.ok(update<eventInsert);
+ assert.equal(names.at(-2),"COMMIT");
+});
+test("atomic approval creation rejects mismatched requester before opening a transaction",async()=>{
+ const {pool,calls}=poolFor();
+ const repo=new PostgresApprovalRepository(pool);
+ await assert.rejects(()=>repo.createRequested({
+  draft:{id:approvalId,organizationId:org,requesterPrincipalId:requester,createdAt:"2026-12-05T10:00:00.000Z"},
+  command:{type:"request",actionType:"company.workspace_import.commit",target,payloadHash,policyVersion:"policy-v1",expiresAt:"2026-12-05T11:00:00.000Z"},
+  context:{actorPrincipalId:approver,expectedVersion:0,occurredAt:"2026-12-05T10:05:00.000Z"},
+  actorKind:"human",
+  snapshot:{actionType:"company.workspace_import.commit",target,payloadHash,previewHash:null,payloadSnapshot:canonicalSnapshot},
+ }),/matching organization actor/);
+ assert.equal(calls.length,0);
+});
+
+test("atomic approval snapshot failure rolls back the newly inserted draft and emits no request event",async()=>{
+ const calls=[];
+ const client={async query(sql,params=[]){
+  const query=String(sql).replace(/\\s+/g," ").trim();calls.push({query,params});
+  if(query.includes("INSERT INTO public.approval_payload_snapshots"))throw new Error("snapshot storage unavailable");
+  return{rows:[]};
+ },release(){}};
+ const repo=new PostgresApprovalRepository({async connect(){return client;}});
+ await assert.rejects(()=>repo.createRequested({
+  draft:{id:approvalId,organizationId:org,requesterPrincipalId:requester,createdAt:"2026-12-05T10:00:00.000Z"},
+  command:{type:"request",actionType:"company.workspace_import.commit",target,payloadHash,policyVersion:"policy-v1",expiresAt:"2026-12-05T11:00:00.000Z"},
+  context:{actorPrincipalId:requester,expectedVersion:0,occurredAt:"2026-12-05T10:05:00.000Z"},
+  actorKind:"human",
+  snapshot:{actionType:"company.workspace_import.commit",target,payloadHash,previewHash:null,payloadSnapshot:canonicalSnapshot},
+ }),/snapshot storage unavailable/);
+ const names=calls.map(c=>c.query);
+ assert.ok(names.includes("BEGIN"));
+ assert.ok(names.some(q=>q.includes("INSERT INTO public.approval_requests")));
+ assert.ok(names.some(q=>q.includes("INSERT INTO public.approval_payload_snapshots")));
+ assert.ok(names.includes("ROLLBACK"));
+ assert.equal(names.some(q=>q.includes("UPDATE public.approval_requests")),false);
+ assert.equal(names.some(q=>q.includes("INSERT INTO public.approval_events")),false);
+});

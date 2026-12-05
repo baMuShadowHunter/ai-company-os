@@ -36,10 +36,18 @@ export interface ApprovalEventRecord {
 }
 export interface ApprovalInboxItem { readonly approval: ApprovalRequest; readonly snapshot: ApprovalPayloadSnapshot | null; }
 export interface ApprovalListOptions { readonly limit: number; readonly offset: number; readonly state?: ApprovalRequest["state"]; }
+export interface CreateApprovalRequestInput {
+  readonly draft: NewDraftApproval;
+  readonly command: Extract<ApprovalCommand, { type: "request" }>;
+  readonly context: ApprovalTransitionContext;
+  readonly actorKind: ApprovalActorKind;
+  readonly snapshot: ApprovalPayloadSnapshot;
+}
 export interface ApprovalRepositoryPort {
   events(organizationId: string, approvalRequestId: string): Promise<readonly ApprovalEventRecord[] | null>;
   list(organizationId: string, options: ApprovalListOptions): Promise<{ readonly items: readonly ApprovalInboxItem[]; readonly total: number; readonly limit: number; readonly offset: number }>;
   createDraft(input: NewDraftApproval): Promise<ApprovalRequest>;
+  createRequested?(input: CreateApprovalRequestInput): Promise<ApprovalTransitionResult>;
   transition(input: ApprovalTransitionInput): Promise<ApprovalTransitionResult | null>;
 }
 export interface ApprovalIdGenerator { next(): string; }
@@ -68,6 +76,34 @@ export class ApprovalService {
     return this.dependencies.repository.createDraft({
       id: this.dependencies.ids.next(), organizationId: context.organizationId,
       requesterPrincipalId: context.principalId, createdAt: this.dependencies.clock.now(),
+    });
+  }
+
+  async createRequest(
+    context: OrganizationContext,
+    command: Extract<ApprovalCommand, { type: "request" }>,
+    snapshot: ApprovalPayloadSnapshot,
+  ): Promise<ApprovalTransitionResult> {
+    const allowed = await this.dependencies.authorization.isAllowed({
+      actorPrincipalId: context.principalId, organizationId: context.organizationId, permission: "approval.request",
+    });
+    if (!allowed) throw new ApprovalForbiddenError();
+    const createRequested = this.dependencies.repository.createRequested;
+    if (!createRequested) throw new Error("The approval repository does not support atomic draft-and-request persistence.");
+    const occurredAt = this.dependencies.clock.now();
+    const draft: NewDraftApproval = {
+      id: this.dependencies.ids.next(),
+      organizationId: context.organizationId,
+      requesterPrincipalId: context.principalId,
+      createdAt: occurredAt,
+    };
+    const actorKind: ApprovalActorKind = context.principalKind === "runtime_worker" ? "service" : context.principalKind;
+    return createRequested.call(this.dependencies.repository, {
+      draft,
+      command,
+      context: { actorPrincipalId: context.principalId, expectedVersion: 0, occurredAt },
+      actorKind,
+      snapshot,
     });
   }
 

@@ -30,6 +30,7 @@ export interface WorkspaceImportPreviewResult {
   readonly sourceRecords: {
     readonly projects: readonly Record<string, unknown>[];
     readonly tasks: readonly Record<string, unknown>[];
+    readonly people: readonly LocalImportPerson[];
   };
   readonly localOnlyCollections: {
     readonly people: number;
@@ -121,7 +122,7 @@ export class WorkspaceImportPreviewService {
       ok: true,
       preview,
       principalMappings,
-      sourceRecords: { projects: source.projects, tasks: source.tasks },
+      sourceRecords: { projects: source.projects, tasks: source.tasks, people: source.people },
       localOnlyCollections: {
         people: source.people.length,
         decisions: source.decisions?.length ?? 0,

@@ -282,7 +282,9 @@ INSERT INTO public.permission_catalog(permission_key, description, risk_level) V
   ('approval.read', 'Read organization approval requests and immutable review evidence.', 'high'),
   ('approval.request', 'Submit an immutable action payload for human approval.', 'high'),
   ('approval.decide', 'Approve, reject or request changes to eligible organization actions.', 'critical'),
-  ('approval.revoke', 'Revoke an active approval with an accountable reason.', 'critical')
+  ('approval.revoke', 'Revoke an active approval with an accountable reason.', 'critical'),
+  ('approval.consume', 'Consume an approved action after the provider broker confirms its exact outcome.', 'critical'),
+  ('approval.expire', 'Expire an approval after its recorded deadline.', 'high')
 ON CONFLICT (permission_key) DO NOTHING;
 
 COMMENT ON TABLE public.approval_requests IS 'Tenant-scoped approval lifecycle state. State changes require application authorization and append-only events in the same transaction.';

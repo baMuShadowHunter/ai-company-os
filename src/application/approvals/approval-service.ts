@@ -28,7 +28,10 @@ export interface ApprovalTransitionInput {
 export interface ApprovalAuthorizationPort {
   isAllowed(input: { readonly actorPrincipalId: string; readonly organizationId: string; readonly permission: ApprovalPermission; readonly resourceId?: string }): Promise<boolean>;
 }
+export interface ApprovalInboxItem { readonly approval: ApprovalRequest; readonly snapshot: ApprovalPayloadSnapshot | null; }
+export interface ApprovalListOptions { readonly limit: number; readonly offset: number; readonly state?: ApprovalRequest["state"]; }
 export interface ApprovalRepositoryPort {
+  list(organizationId: string, options: ApprovalListOptions): Promise<{ readonly items: readonly ApprovalInboxItem[]; readonly total: number; readonly limit: number; readonly offset: number }>;
   createDraft(input: NewDraftApproval): Promise<ApprovalRequest>;
   transition(input: ApprovalTransitionInput): Promise<ApprovalTransitionResult | null>;
 }
@@ -59,6 +62,21 @@ export class ApprovalService {
       id: this.dependencies.ids.next(), organizationId: context.organizationId,
       requesterPrincipalId: context.principalId, createdAt: this.dependencies.clock.now(),
     });
+  }
+
+  async list(
+    context: OrganizationContext,
+    options: { readonly limit: number; readonly offset: number; readonly state?: ApprovalRequest["state"] },
+  ): Promise<{ readonly items: readonly ApprovalInboxItem[]; readonly total: number; readonly limit: number; readonly offset: number }> {
+    if (!Number.isSafeInteger(options.limit) || options.limit < 1 || options.limit > 100 ||
+        !Number.isSafeInteger(options.offset) || options.offset < 0) {
+      throw new TypeError("Approval inbox pagination must use a limit from 1 to 100 and a non-negative offset.");
+    }
+    const allowed = await this.dependencies.authorization.isAllowed({
+      actorPrincipalId: context.principalId, organizationId: context.organizationId, permission: "approval.read",
+    });
+    if (!allowed) throw new ApprovalForbiddenError();
+    return this.dependencies.repository.list(context.organizationId, options);
   }
 
   async transition(

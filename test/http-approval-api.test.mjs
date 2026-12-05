@@ -61,3 +61,21 @@ test("approval transition API rejects malformed versions and never trusts a body
     assert.equal(called, false);
   } finally { await app.close(); }
 });
+
+test("approval inbox API requires verified context and passes bounded filters to the service", async () => {
+  const calls = [];
+  const app = buildApiApp({ async checkReadiness() { return true; }, organizationContext: identity(), approvals: {
+    async createDraft() { throw new Error("unused"); },
+    async transition() { throw new Error("unused"); },
+    async list(ctx, options) { calls.push({ ctx, options }); return { items: [], total: 0, ...options }; },
+  } });
+  try {
+    const denied = await app.inject({ method: "GET", url: "/api/v1/approvals" });
+    assert.equal(denied.statusCode, 400);
+    const response = await app.inject({ method: "GET", url: "/api/v1/approvals?state=requested&limit=20&offset=40", headers });
+    assert.equal(response.statusCode, 200);
+    assert.deepEqual(calls, [{ ctx: context, options: { limit: 20, offset: 40, state: "requested" } }]);
+    const invalid = await app.inject({ method: "GET", url: "/api/v1/approvals?state=unknown", headers });
+    assert.equal(invalid.statusCode, 400);
+  } finally { await app.close(); }
+});

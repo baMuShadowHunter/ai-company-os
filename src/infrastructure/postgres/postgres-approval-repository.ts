@@ -8,7 +8,7 @@ import {
   type NewDraftApproval,
 } from "../../domain/approval.ts";
 import { canonicalizeSourcePayload } from "../../domain/source-import-identity.ts";
-import type { ApprovalPayloadSnapshot, ApprovalTransitionInput } from "../../application/approvals/approval-service.ts";
+import type { ApprovalInboxItem, ApprovalListOptions, ApprovalPayloadSnapshot, ApprovalTransitionInput } from "../../application/approvals/approval-service.ts";
 import { withTenantTransaction } from "./tenant-transaction.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -103,6 +103,15 @@ function validateSnapshot(command: Extract<ApprovalCommand, { type: "request" }>
 export class ApprovalVersionConflictError extends Error {
   constructor() { super("Approval version changed before the transition could be committed."); this.name = "ApprovalVersionConflictError"; }
 }
+const QUALIFIED_RETURNING = `r.id, r.organization_id AS "organizationId", r.requester_principal_id AS "requesterPrincipalId",
+ r.state, r.version, r.action_type AS "actionType", r.target_resource_type AS "targetResourceType",
+ r.target_resource_id AS "targetResourceId", r.payload_hash AS "payloadHash", r.policy_version AS "policyVersion",
+ r.expires_at AS "expiresAt", r.decision_outcome AS "decisionOutcome", r.decided_by_principal_id AS "decidedByPrincipalId",
+ r.decided_at AS "decidedAt", r.decision_reason AS "decisionReason", r.decision_findings AS "decisionFindings",
+ r.revoked_by_principal_id AS "revokedByPrincipalId", r.revocation_reason AS "revocationReason",
+ r.expired_at AS "expiredAt", r.consumed_by_principal_id AS "consumedByPrincipalId",
+ r.consumed_at AS "consumedAt", r.created_at AS "createdAt", r.updated_at AS "updatedAt"`;
+
 export class PostgresApprovalRepository {
   private readonly pool: Pick<Pool, "connect">;
   constructor(pool: Pick<Pool, "connect">) { this.pool = pool; }
@@ -120,6 +129,50 @@ export class PostgresApprovalRepository {
       const row = result.rows[0];
       if (!row) throw new Error("Approval draft insert returned no row.");
       return toApproval(row);
+    });
+  }
+
+  async list(
+    organizationId: string,
+    options: ApprovalListOptions,
+  ): Promise<{ readonly items: readonly ApprovalInboxItem[]; readonly total: number; readonly limit: number; readonly offset: number }> {
+    if (!UUID.test(organizationId) || !Number.isSafeInteger(options.limit) || options.limit < 1 || options.limit > 100 ||
+        !Number.isSafeInteger(options.offset) || options.offset < 0) {
+      throw new TypeError("Approval inbox requires a valid organization and bounded pagination.");
+    }
+    return withTenantTransaction(this.pool, organizationId, async (client: Pick<PoolClient, "query">) => {
+      const countState = options.state ? " AND state=$2" : "";
+      const countParams = options.state ? [organizationId, options.state] : [organizationId];
+      const count = await client.query<{ total: string | number }>(
+        "SELECT count(*)::bigint AS total FROM public.approval_requests WHERE organization_id=$1::uuid" + countState,
+        countParams,
+      );
+      const stateClause = options.state ? " AND r.state=$2" : "";
+      const limitIndex = options.state ? 3 : 2;
+      const offsetIndex = options.state ? 4 : 3;
+      const values: unknown[] = options.state
+        ? [organizationId, options.state, options.limit, options.offset]
+        : [organizationId, options.limit, options.offset];
+      const rows = await client.query<ApprovalRow & { snapshotRow: ApprovalSnapshotRow | null }>(
+        `SELECT ${QUALIFIED_RETURNING},
+          (SELECT to_jsonb(s) FROM public.approval_payload_snapshots s
+           WHERE s.organization_id=r.organization_id AND s.approval_request_id=r.id) AS "snapshotRow"
+         FROM public.approval_requests r
+         WHERE r.organization_id=$1::uuid${stateClause}
+         ORDER BY r.created_at DESC, r.id LIMIT ${limitIndex} OFFSET ${offsetIndex}`,
+        values,
+      );
+      const items = rows.rows.map((row) => {
+        const snapshotRow = row.snapshotRow;
+        const snapshot: ApprovalPayloadSnapshot | null = snapshotRow ? {
+          actionType: snapshotRow.action_type,
+          target: { resourceType: snapshotRow.target_resource_type, resourceId: snapshotRow.target_resource_id },
+          payloadHash: snapshotRow.payload_hash, previewHash: snapshotRow.preview_hash,
+          payloadSnapshot: snapshotRow.payload_snapshot,
+        } : null;
+        return { approval: toApproval(row), snapshot };
+      });
+      return { items, total: Number(count.rows[0]?.total ?? 0), limit: options.limit, offset: options.offset };
     });
   }
 

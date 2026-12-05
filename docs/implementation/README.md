@@ -43,3 +43,4 @@ These records distinguish implemented prototypes from production-approved capabi
 - [Local Supabase runtime setup v0.1](../guides/local-supabase-runtime-setup-v0.1.md)
 - [Organization RBAC foundation v0.1](organization-rbac-foundation-v0.1.md)
 - [Approval HTTP integration v0.1](approval-http-integration-v0.1.md) — authenticated approval draft and transition endpoints.
+- [Approval inbox read model v0.1](approval-inbox-read-model-v0.1.md) — tenant-scoped paginated approval inbox with immutable payload snapshots.

@@ -10,6 +10,7 @@ function setup(allowed=true) {
  const calls=[];
  const repository={
   async createDraft(input){calls.push({type:"draft",input});return{...input,state:"draft",version:0,actionType:null,target:null,payloadHash:null,policyVersion:null,expiresAt:null,decision:null,revokedByPrincipalId:null,revocationReason:null,expiredAt:null,consumedByPrincipalId:null,consumedAt:null,updatedAt:input.createdAt};},
+  async list(org,options){calls.push({type:"list",org,options});return{items:[],total:0,...options};},
   async transition(input){calls.push({type:"transition",input});return null;}
  };
  const service=new ApprovalService({
@@ -54,4 +55,17 @@ test("missing expected version fails before authorization or repository calls",a
  const {service,calls}=setup();
  await assert.rejects(()=>service.transition(human,"a1000000-0000-4000-8000-000000000001",-1,{type:"request",actionType:"x",target:{resourceType:"x",resourceId:"y"},payloadHash:"sha256:"+"a".repeat(64),policyVersion:"v1",expiresAt:"2026-12-05T11:00:00.000Z"}),/expected approval version/);
  assert.equal(calls.length,0);
+});
+
+test("approval inbox requires approval.read and enforces bounded pagination", async () => {
+ const {service,calls}=setup();
+ const result=await service.list(human,{limit:25,offset:50,state:"requested"});
+ assert.deepEqual(result,{items:[],total:0,limit:25,offset:50});
+ assert.equal(calls[0].input.permission,"approval.read");
+ assert.deepEqual(calls[1],{type:"list",org,options:{limit:25,offset:50,state:"requested"}});
+ await assert.rejects(()=>service.list(human,{limit:101,offset:0}),/bounded pagination/);
+});
+test("unauthorized principals cannot read the approval inbox", async () => {
+ const {service}=setup(false);
+ await assert.rejects(()=>service.list(human,{limit:10,offset:0}),ApprovalForbiddenError);
 });

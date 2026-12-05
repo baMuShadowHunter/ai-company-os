@@ -142,6 +142,29 @@ export function buildApiApp(dependencies: ApiDependencies): FastifyInstance {
     }
 
     if (dependencies.approvals) {
+      app.get<{ Querystring: { limit?: number; offset?: number; state?: string } }>("/api/v1/approvals", {
+        preHandler: identityGuard,
+        schema: { querystring: { type: "object", additionalProperties: false, properties: {
+          limit: { type: "integer", minimum: 1, maximum: 100, default: 50 },
+          offset: { type: "integer", minimum: 0, maximum: 1000000, default: 0 },
+          state: { type: "string", enum: ["draft", "requested", "approved", "rejected", "changes_requested", "expired", "revoked", "consumed"] },
+        } } },
+      }, async (request, reply) => {
+        const context = request.organizationContext;
+        if (!context) return reply.code(401).send({ error: { code: "AUTHENTICATION_REQUIRED", message: "Authenticated organization context is required.", requestId: request.id } });
+        try {
+          const result = await dependencies.approvals!.list(context, {
+            limit: request.query.limit ?? 50, offset: request.query.offset ?? 0,
+            ...(request.query.state ? { state: request.query.state as import("../../domain/approval.ts").ApprovalState } : {}),
+          });
+          return { page: result };
+        } catch (error) {
+          if (error instanceof ApprovalForbiddenError) return reply.code(403).send({ error: { code: "FORBIDDEN", message: error.message, requestId: request.id } });
+          if (error instanceof TypeError) return reply.code(400).send({ error: { code: "INVALID_APPROVAL_QUERY", message: error.message, requestId: request.id } });
+          throw error;
+        }
+      });
+
       const approvalParams = { type: "object", additionalProperties: false, required: ["approvalRequestId"], properties: { approvalRequestId: { type: "string", format: "uuid" } } } as const;
       const approvalCommandSchema = {
         type: "object", additionalProperties: true, required: ["type"],

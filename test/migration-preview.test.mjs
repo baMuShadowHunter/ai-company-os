@@ -70,6 +70,6 @@ test("unknown project statuses remain local and dependent tasks stay blocked", (
 });
 
 test("version evidence is mandatory for every cloud inventory record", () => {
-  assert.throws(() => buildMigrationPreview(workspace([]), { projects: [{ id: "c1", key: "x", name: "X", status: "active", version: 3 }], tasks: [] }), /missing a valid version/);
+  assert.throws(() => buildMigrationPreview(workspace([]), { projects: [{ id: "c1", key: "x", name: "X", status: "active" }], tasks: [] }), /missing a valid version/);
   assert.throws(() => buildMigrationPreview(workspace([]), { projects: [], tasks: [{ id: "t1", projectId: "p1", title: "Task", state: "ready", version: -1 }] }), /missing a valid version/);
 });

@@ -75,7 +75,7 @@ UPDATE public.approval_requests SET
 WHERE id='a1000000-0000-4000-8000-000000000001';
 INSERT INTO public.approval_events(organization_id,approval_request_id,from_state,to_state,actor_principal_id,actor_kind,previous_version,new_version,reason)
 VALUES ('10000000-0000-4000-8000-000000000001','a1000000-0000-4000-8000-000000000001','approved','expired',NULL,'system',2,3,'Approval expiry reached');
-
+COMMIT;
 
 BEGIN;
 SET LOCAL ROLE company_os_runtime;

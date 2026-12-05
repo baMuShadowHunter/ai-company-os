@@ -66,9 +66,10 @@ test("duplicate cloud version evidence and duplicate preview identities fail clo
   assert.throws(() => build({ preview: { ...preview, cloudVersions: { ...preview.cloudVersions, tasks: [...preview.cloudVersions.tasks, preview.cloudVersions.tasks[0]] } } }), /duplicate cloud task version/);
   assert.throws(() => build({ preview: { ...preview, projects: [...preview.projects, preview.projects[0]] } }), /duplicate source record/);
 });
-test("a status decision is included in the immutable approval snapshot", () => {
-  const first = build({ decisions: decisions.map(item => item.sourceRecordKind === "project" ? { ...item, statusDecision: "active" } : item) });
-  const second = build({ decisions: decisions.map(item => item.sourceRecordKind === "project" ? { ...item, statusDecision: "archived" } : item) });
+test("a reviewed project status decision is included in the immutable approval snapshot", () => {
+  const reviewPreview = { ...preview, projects: [{ ...preview.projects[0], cloudStatusMapping: "requires_review" }] };
+  const first = build({ preview: reviewPreview, decisions: decisions.map(item => item.sourceRecordKind === "project" ? { ...item, statusDecision: "active" } : item) });
+  const second = build({ preview: reviewPreview, decisions: decisions.map(item => item.sourceRecordKind === "project" ? { ...item, statusDecision: "archived" } : item) });
   assert.notEqual(first.payloadHash, second.payloadHash);
 });
 test("non-active local project states cannot be approved without an explicit cloud status decision", () => {
@@ -87,6 +88,7 @@ test("cloud project status overrides are limited to explicit create reviews and 
   const withStatus = decisions.map(item => item.sourceRecordKind === "project" ? { ...item, statusDecision: "archived" } : item);
   assert.match(build({ preview: reviewPreview, decisions: withStatus }).payloadHash, /^sha256:/);
   assert.throws(() => build({ preview: reviewPreview, decisions: decisions.map(item => item.sourceRecordKind === "project" ? { ...item, statusDecision: "completed" } : item) }), /must be active or archived/);
-  assert.throws(() => build({ preview: reviewPreview, decisions: decisions.map(item => item.sourceRecordKind === "project" ? { ...item, action: "reuse", targetRecordId: "cloud-p1", expectedTargetVersion: 4, statusDecision: "active" } : item) }), /only for a create decision/);
+  const matchedPreview = { ...preview, projects: [{ ...preview.projects[0], status: "candidate_match_review", candidateCloudProjectIds: ["cloud-p1"], candidateCloudProjectVersions: [{ id: "cloud-p1", version: 4 }], cloudStatusMapping: "requires_review" }] };
+  assert.throws(() => build({ preview: matchedPreview, decisions: decisions.map(item => item.sourceRecordKind === "project" ? { ...item, action: "reuse", targetRecordId: "cloud-p1", expectedTargetVersion: 4, statusDecision: "active" } : item) }), /only for a create decision/);
   assert.throws(() => build({ decisions: decisions.map(item => item.sourceRecordKind === "task" ? { ...item, statusDecision: "ready" } : item) }), /Task status decisions are not supported/);
 });

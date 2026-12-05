@@ -57,6 +57,7 @@ export async function withTenantTransaction<T>(
   pool: Pick<Pool, "connect">,
   organizationId: string,
   work: TenantTransactionWork<T>,
+  options: TenantTransactionOptions = {},
 ): Promise<T> {
   if (typeof organizationId !== "string" || !UUID_PATTERN.test(organizationId)) {
     throw new InvalidOrganizationIdError();
@@ -65,7 +66,11 @@ export async function withTenantTransaction<T>(
     throw new TypeError("Tenant transaction work callback is required.");
   }
 
-  const isolationLevel = options.isolationLevel ?? "read committed";\n  if (!["read committed", "repeatable read", "serializable"].includes(isolationLevel)) {\n    throw new TypeError("A supported PostgreSQL transaction isolation level is required.");\n  }\n  const client = await pool.connect();
+  const isolationLevel = options.isolationLevel ?? "read committed";
+  if (!["read committed", "repeatable read", "serializable"].includes(isolationLevel)) {
+    throw new TypeError("A supported PostgreSQL transaction isolation level is required.");
+  }
+  const client = await pool.connect();
   let transactionOpen = false;
   let phase: "begin" | "work" | "commit" = "begin";
   let releaseError: Error | undefined;
@@ -73,6 +78,10 @@ export async function withTenantTransaction<T>(
   try {
     await client.query("BEGIN");
     transactionOpen = true;
+
+    if (options.isolationLevel || options.readOnly) {
+      await client.query("SET TRANSACTION ISOLATION LEVEL " + isolationLevel.toUpperCase() + (options.readOnly ? " READ ONLY" : ""));
+    }
 
     await client.query("SET LOCAL ROLE company_os_runtime");
 

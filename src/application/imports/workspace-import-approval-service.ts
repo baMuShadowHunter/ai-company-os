@@ -129,7 +129,6 @@ export class WorkspaceImportApprovalService {
       };
     }
 
-    const draft = await this.approvals.createDraft(context);
     const snapshot: ApprovalPayloadSnapshot = {
       actionType: binding.actionType,
       target: binding.target,
@@ -137,12 +136,10 @@ export class WorkspaceImportApprovalService {
       previewHash: binding.previewHash,
       payloadSnapshot: binding.immutableSnapshot,
     };
-    let transition: ApprovalTransitionResult | null;
+    let transition: ApprovalTransitionResult;
     try {
-      transition = await this.approvals.transition(
+      transition = await this.approvals.createRequest(
         context,
-        draft.id,
-        draft.version,
         {
           type: "request",
           actionType: binding.actionType,
@@ -157,8 +154,7 @@ export class WorkspaceImportApprovalService {
       return {
         ok: false,
         code: "approval_submission_failed",
-        message: "The approval request could not be persisted. No import writes were performed; inspect the draft before retrying.",
-        approvalDraftId: draft.id,
+        message: "The atomic approval request could not be persisted. The database transaction rolled back; no import writes were performed.",
         preview: prepared.preview,
       };
     }
@@ -166,8 +162,7 @@ export class WorkspaceImportApprovalService {
       return {
         ok: false,
         code: "approval_submission_failed",
-        message: transition?.message ?? "The approval draft could not be transitioned to requested.",
-        approvalDraftId: draft.id,
+        message: transition?.message ?? "The atomic approval request could not be persisted.",
         preview: prepared.preview,
       };
     }

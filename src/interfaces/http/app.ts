@@ -205,8 +205,7 @@ export function buildApiApp(dependencies: ApiDependencies): FastifyInstance {
           const result = await dependencies.workspaceImportApproval!.submit(context, request.body);
           if (!result.ok) {
             const status = result.code === "forbidden" ? 403 :
-              result.code === "policy_unavailable" ? 503 :
-              result.code === "approval_submission_failed" ? 409 : 422;
+              result.code === "policy_unavailable" || result.code === "approval_submission_failed" ? 503 : 422;
             return reply.code(status).send({ error: { code: result.code.toUpperCase(), message: result.message, requestId: request.id }, ...(result.preview ? { preview: result.preview } : {}), ...(result.approvalDraftId ? { approvalDraftId: result.approvalDraftId } : {}) });
           }
           return reply.code(201).send({

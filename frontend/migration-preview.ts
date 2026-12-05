@@ -65,7 +65,6 @@ export function buildMigrationPreview(
       candidateCloudProjectIds: [], reason: "No cloud project has this key. Candidate only; no write is authorized.",
     };
   });
-  const parentStatus = new Map(projects.map(item => [item.localProjectId, item.status]));
   const tasks = local.tasks.map((task): TaskMigrationItem => {
     const parent = projects.find(item => item.localProjectId === task.projectId);
     const blocked = !parent || ["ambiguous_match", "duplicate_local_key", "unsupported_status"].includes(parent.status);

@@ -3,7 +3,7 @@
 - Date: 2026-12-05
 - Branch: `feat/import-principal-approval-binding`
 - Application service: `src/application/imports/workspace-import-approval-service.ts`
-- Tests: `test/workspace-import-approval-service.test.mjs`
+- Tests: `test/workspace-import-approval-service.test.mjs`, `test/http-workspace-import-approval-api.test.mjs`, `test/company-os-runtime-config.test.mjs`
 
 ## Implemented
 
@@ -19,6 +19,8 @@
 ## Important boundaries
 
 - The policy provider is an injected trusted application dependency; the browser cannot choose policy version or expiry.
-- The server composition root and HTTP endpoint are not yet wired to this service.
+- The authenticated HTTP endpoint is `POST /api/v1/workspace-imports/approval-requests`; it derives organization context only from the verified bearer credential and membership guard. The request schema accepts source workspace records, explicit principal mappings and reviewed decisions, but no preview, cloud inventory, tenant ID, directory or policy fields.
+- The server composition root wires the preview, tenant principal directory and approval service only when both `WORKSPACE_IMPORT_APPROVAL_POLICY_VERSION` and `WORKSPACE_IMPORT_APPROVAL_TTL_SECONDS` are configured alongside authenticated Supabase/PostgreSQL. TTL is bounded to 60 seconds–30 days. Without explicit policy configuration the endpoint is not registered.
+- HTTP integration and policy-configuration tests cover authentication, tenant isolation, malformed choices, authorization denial, policy outages and successful request forwarding.
 - Draft creation and request transition currently use the existing separate approval service calls. If the transition fails, the result returns the draft ID so it can be reconciled; atomic draft-plus-request creation is a separate hardening item.
 - No cloud import execution is enabled. Commit-time version/membership checks, atomic target-plus-ledger writes, replay recovery and browser acceptance remain pending.

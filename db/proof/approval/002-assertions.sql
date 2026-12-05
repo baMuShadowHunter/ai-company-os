@@ -42,6 +42,22 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'Specialist role must not receive approval permissions';
   END IF;
+  IF (
+    SELECT count(*) FROM public.organization_role_permissions rp
+    JOIN public.organization_roles r ON r.organization_id=rp.organization_id AND r.id=rp.role_id
+    WHERE r.role_key IN ('department-manager','hr-talent-manager')
+      AND rp.permission_key='approval.request'
+  ) <> 2 THEN
+    RAISE EXCEPTION 'Manager roles must be able to submit actions for human review';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM public.organization_role_permissions rp
+    JOIN public.organization_roles r ON r.organization_id=rp.organization_id AND r.id=rp.role_id
+    WHERE r.role_key IN ('department-manager','hr-talent-manager')
+      AND rp.permission_key IN ('approval.decide','approval.revoke','approval.consume','approval.expire')
+  ) THEN
+    RAISE EXCEPTION 'Manager roles must not receive approval decision or broker permissions';
+  END IF;
   IF EXISTS (
     SELECT 1 FROM public.organization_role_permissions rp
     JOIN public.organization_roles r ON r.organization_id=rp.organization_id AND r.id=rp.role_id

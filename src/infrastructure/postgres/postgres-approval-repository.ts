@@ -138,7 +138,6 @@ export class PostgresApprovalRepository {
   async createRequested(input: CreateApprovalRequestInput): Promise<ApprovalTransitionResult> {
     if (!UUID.test(input.draft.organizationId) || !UUID.test(input.draft.requesterPrincipalId) ||
         !UUID.test(input.draft.id) || !UUID.test(input.context.actorPrincipalId) ||
-        input.draft.organizationId !== input.command.target.resourceId && !input.command.target.resourceId.trim() ||
         input.draft.requesterPrincipalId !== input.context.actorPrincipalId || input.context.expectedVersion !== 0) {
       throw new TypeError("Atomic approval request requires matching organization actor, valid IDs and initial version zero.");
     }

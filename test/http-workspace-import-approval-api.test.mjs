@@ -95,3 +95,12 @@ test("workspace import approval endpoint handles authorization denial and policy
     assert.equal(outage.statusCode, 503);
   } finally { await forbidden.close(); await unavailable.close(); }
 });
+
+test("workspace import approval endpoint reports rolled-back persistence failures as unavailable",async()=>{
+ const app=appFor({async submit(){return{ok:false,code:"approval_submission_failed",message:"The atomic approval request could not be persisted."};}});
+ try{
+  const response=await app.inject({method:"POST",url:"/api/v1/workspace-imports/approval-requests",headers,payload:command});
+  assert.equal(response.statusCode,503);
+  assert.equal(response.json().error.code,"APPROVAL_SUBMISSION_FAILED");
+ }finally{await app.close();}
+});

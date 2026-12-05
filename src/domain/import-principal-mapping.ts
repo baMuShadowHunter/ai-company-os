@@ -1,5 +1,3 @@
-import { validateSourceRecordIdentity } from "./source-import-identity.ts";
-
 export interface LocalImportPerson {
   readonly id: string;
   readonly name: string;
@@ -58,12 +56,6 @@ export function resolveImportPrincipalMappings(input: {
   readonly directory: readonly ActiveOrganizationPrincipal[];
   readonly mappings: readonly ReviewedPrincipalMapping[];
 }): ImportPrincipalMappingResult {
-  const identity = validateSourceRecordIdentity({
-    organizationId: input.organizationId,
-    sourceWorkspaceId: input.sourceWorkspaceId,
-    sourceRecordKind: "project",
-    sourceRecordId: "principal-mapping-validation",
-  });
   const issues: ImportPrincipalMappingIssue[] = [];
   const localPeople = new Map<string, LocalImportPerson>();
   const names = new Map<string, string[]>();

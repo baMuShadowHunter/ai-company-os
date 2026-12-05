@@ -45,10 +45,9 @@ function setup(options = {}) {
   const prepared = options.prepared ?? { ok: true, preview, principalMappings: resolution, sourceRecords };
   const previews = { async prepare(_context, command) { calls.push(["prepare", command]); return prepared; } };
   const approvals = {
-    async createDraft() { calls.push(["draft"]); return { id: "30000000-0000-4000-8000-000000000001", version: 0 }; },
-    async transition(_context, id, version, command, snapshot) {
-      calls.push(["transition", id, version, command, snapshot]);
-      return options.transition ?? { ok: true, approval: { id, state: "requested", version: 1 }, event: {} };
+    async createRequest(ctx, command, snapshot) {
+      calls.push(["createRequest", ctx, command, snapshot]);
+      return options.transition ?? { ok: true, approval: { id: "30000000-0000-4000-8000-000000000001", state: "requested", version: 1 }, event: {} };
     },
   };
   const policy = { async resolve(input) {
@@ -68,13 +67,13 @@ test("submits approval using the server preview and immutable principal mapping 
   const { service, calls } = setup();
   const result = await service.submit(context, command);
   assert.equal(result.ok, true);
-  assert.deepEqual(calls.map(call => call[0]), ["prepare", "policy", "draft", "transition"]);
-  const transition = calls.find(call => call[0] === "transition");
-  assert.equal(transition[3].actionType, "company.workspace_import.commit");
-  assert.equal(transition[3].payloadHash, transition[4].payloadHash);
-  assert.equal(transition[4].previewHash, result.previewHash);
-  assert.match(transition[4].payloadSnapshot, /principalMappings/);
-  assert.match(transition[4].payloadSnapshot, new RegExp(principalId));
+  assert.deepEqual(calls.map(call => call[0]), ["prepare", "policy", "createRequest"]);
+  const request = calls.find(call => call[0] === "createRequest");
+  assert.equal(request[2].actionType, "company.workspace_import.commit");
+  assert.equal(request[2].payloadHash, request[3].payloadHash);
+  assert.equal(request[3].previewHash, result.previewHash);
+  assert.match(request[3].payloadSnapshot, /principalMappings/);
+  assert.match(request[3].payloadSnapshot, new RegExp(principalId));
 });
 
 test("does not create an approval draft for unresolved principal mappings", async () => {
@@ -102,13 +101,13 @@ test("requires a valid server-side approval policy before creating a draft", asy
   assert.equal(calls.some(call => call[0] === "draft"), false);
 });
 
-test("reports a failed approval transition and exposes its draft ID for reconciliation", async () => {
+test("reports an atomic approval request failure without leaving an orphan draft", async () => {
   const { service } = setup({ transition: { ok: false, code: "invalid_transition", message: "request rejected" } });
   const result = await service.submit(context, command);
   assert.equal(result.ok, false);
   if (!result.ok) {
     assert.equal(result.code, "approval_submission_failed");
-    assert.equal(result.approvalDraftId, "30000000-0000-4000-8000-000000000001");
+    assert.equal(result.approvalDraftId, undefined);
   }
 });
 

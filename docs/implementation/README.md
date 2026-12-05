@@ -4,6 +4,7 @@ For the cross-cutting product status and phase gates, see [implementation progre
 
 Evidence-based implementation status for the AI Company OS prototype.
 
+- [Durable approval schema v0.1](durable-approval-schema-v0.1.md) — tenant-scoped approval persistence, immutable payload snapshots and append-only transition evidence; live deployment and application authorization remain gated.
 - [Import approval binding v0.1](import-approval-binding-v0.1.md) — binds a read-only preview, cloud versions and explicit record decisions to one exact approval payload.
 - [Source import identity and replay decision v0.1](source-import-identity-v0.1.md) — deterministic source fingerprints and safe replay/conflict decisions; persistence remains gated.
 - [API-0 and identity-context implementation record v0.1](api0-and-identity-context-v0.1.md) — Fastify health/readiness foundation, verification evidence, and the first fail-closed organization-context helper.

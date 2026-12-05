@@ -2,6 +2,7 @@ import { useEffect,useState,type FormEvent } from "react";
 import { createClient,type Session,type SupabaseClient } from "@supabase/supabase-js";
 import { useMemo } from "react";
 import { buildMigrationPreview } from "./migration-preview";
+import { ApprovalInbox } from "./ApprovalInbox";
 import type { WorkspaceState } from "./workspace";
 interface PublicClientConfig{authConfigured:boolean;supabaseUrl?:string;supabasePublishableKey?:string;}
 interface Organization{organizationId:string;slug:string;displayName:string;status:"active";}
@@ -118,6 +119,7 @@ export function CloudAccountPanel({onClose,localWorkspace}:{onClose:()=>void;loc
    </div>}
    {cloudData&&<p className="cloud-data-footnote">Complete paginated inventory: {cloudData.projects.length} of {cloudData.projectTotal} projects and {cloudData.tasks.length} of {cloudData.taskTotal} tasks, read at {new Date(cloudData.snapshotAt).toLocaleString()}. This is a read-only snapshot, not a transactionally consistent database snapshot; changes made while pages are being read may require refreshing. Local records are not merged.</p>}
   </section>}
+  {session&&verifiedContext&&<ApprovalInbox accessToken={session.access_token} context={verifiedContext} />}
   {message&&<p className={"auth-message "+messageKind} role={messageKind==="error"?"alert":"status"}>{message}</p>}
  </section>;
 }

@@ -1,6 +1,6 @@
 import type { OrganizationContext } from "./identity/organization-context.ts";
 import { decideImportReplay, fingerprintSourceRecord, validateSourceRecordIdentity, type ImportReplayDecision, type SourceRecordIdentity } from "../domain/source-import-identity.ts";
-import type { ImportLedgerMatches } from "../infrastructure/postgres/postgres-workspace-import-ledger-repository.ts";
+
 
 export interface WorkspaceImportReconciliationInput {
   readonly sourceWorkspaceId: string;
@@ -10,6 +10,7 @@ export interface WorkspaceImportReconciliationInput {
   readonly mappingContractVersion: string;
   readonly sourcePayload: unknown;
 }
+export interface ImportLedgerMatches { readonly existingByIdentity: import("../domain/source-import-identity.ts").ExistingImportRecord | null; readonly existingByIdempotencyKey: import("../domain/source-import-identity.ts").ExistingImportRecord | null; }
 export interface WorkspaceImportReconciliationRepository {
   findMatches(input: { readonly organizationId: string; readonly identity: SourceRecordIdentity; readonly idempotencyKey: string }): Promise<ImportLedgerMatches>;
 }

@@ -1,6 +1,7 @@
 import type { Pool, PoolClient } from "pg";
 import { validateSourceRecordIdentity, type ExistingImportRecord, type SourceRecordIdentity } from "../../domain/source-import-identity.ts";
 import { withTenantTransaction } from "./tenant-transaction.ts";
+import type { ImportLedgerMatches } from "../../application/workspace-import-reconciliation-service.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 interface LedgerRow {
@@ -9,10 +10,6 @@ interface LedgerRow {
   readonly sourceFingerprint: string; readonly outcome: string;
   readonly targetProjectId: string | null; readonly targetTaskId: string | null;
   readonly committedAt: Date | string;
-}
-export interface ImportLedgerMatches {
-  readonly existingByIdentity: ExistingImportRecord | null;
-  readonly existingByIdempotencyKey: ExistingImportRecord | null;
 }
 function toExisting(row: LedgerRow): ExistingImportRecord {
   if (row.sourceRecordKind !== "project" && row.sourceRecordKind !== "task") throw new Error("Import ledger returned an unknown source record kind.");

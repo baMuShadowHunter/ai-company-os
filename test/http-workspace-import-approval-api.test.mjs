@@ -104,3 +104,12 @@ test("workspace import approval endpoint reports rolled-back persistence failure
   assert.equal(response.json().error.code,"APPROVAL_SUBMISSION_FAILED");
  }finally{await app.close();}
 });
+
+test("workspace import approval endpoint is absent when no explicit approval service and policy are configured",async()=>{
+ const app=buildApiApp({async checkReadiness(){return true;},organizationContext:identity()});
+ try{
+  const response=await app.inject({method:"POST",url:"/api/v1/workspace-imports/approval-requests",headers,payload:command});
+  assert.equal(response.statusCode,404);
+  assert.equal(response.json().error.code,"NOT_FOUND");
+ }finally{await app.close();}
+});

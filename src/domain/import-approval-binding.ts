@@ -9,6 +9,7 @@ export interface ReviewedImportDecision {
   readonly expectedTargetVersion: number | null;
   readonly statusDecision: string | null;
 }
+export interface ImportSourceRecords { readonly projects: readonly Record<string, unknown>[]; readonly tasks: readonly Record<string, unknown>[]; }
 export interface ImportApprovalBinding {
   readonly actionType: "company.workspace_import.commit";
   readonly target: { readonly resourceType: "company_workspace_import"; readonly resourceId: string };
@@ -47,6 +48,7 @@ export function createImportApprovalBinding(input: {
   readonly mappingContractVersion: string;
   readonly preview: unknown;
   readonly decisions: readonly ReviewedImportDecision[];
+  readonly sourceRecords: ImportSourceRecords;
 }): ImportApprovalBinding {
   const identity = validateSourceRecordIdentity({ organizationId: input.organizationId, sourceWorkspaceId: input.sourceWorkspaceId, sourceRecordKind: "project", sourceRecordId: "approval-binding" });
   if (typeof input.mappingContractVersion !== "string" || !input.mappingContractVersion.trim() || input.mappingContractVersion.length > 200) throw new TypeError("A bounded mapping contract version is required.");
@@ -66,6 +68,23 @@ export function createImportApprovalBinding(input: {
     }
   }
   if (!Array.isArray(input.decisions) || input.decisions.length !== expected.size) throw new TypeError("Every preview source record must be represented exactly once by an explicit reviewed decision.");
+  const sourceProjects = recordArray(input.sourceRecords?.projects, "source projects");
+  const sourceTasks = recordArray(input.sourceRecords?.tasks, "source tasks");
+  const sourceByIdentity = new Map<string, Record<string, unknown>>();
+  for (const [kind, records] of [["project", sourceProjects], ["task", sourceTasks]] as const) {
+    for (const record of records) {
+      if (typeof record.id !== "string" || !record.id.trim()) throw new TypeError("Every source record must have a stable local ID.");
+      const key = `${kind}:${record.id}`;
+      if (sourceByIdentity.has(key)) throw new TypeError("Source records contain duplicate stable identities.");
+      sourceByIdentity.set(key, record);
+    }
+  }
+  if (sourceByIdentity.size !== expected.size || [...expected.keys()].some(key => !sourceByIdentity.has(key))) {
+    throw new TypeError("Complete source project/task records must match every preview identity exactly once.");
+  }
+  if (sourceProjects.length !== projects.length || sourceTasks.length !== tasks.length) {
+    throw new TypeError("Source record collections must match the preview project/task collections.");
+  }
   const versions = readVersionInventory(preview);
   const seen = new Set<string>();
   const decisions = input.decisions.map((decision) => {
@@ -74,7 +93,10 @@ export function createImportApprovalBinding(input: {
     const previewRecord = expected.get(key);
     if (!previewRecord || seen.has(key)) throw new TypeError("Reviewed decisions must map each preview source record exactly once.");
     seen.add(key);
-    if (!/^sha256:[a-f0-9]{64}$/.test(decision.sourceFingerprint)) throw new TypeError("Every reviewed source record requires a server-computed SHA-256 fingerprint.");
+    const sourcePayload = sourceByIdentity.get(key);
+    if (!sourcePayload) throw new TypeError("A reviewed source record payload is missing.");
+    const serverFingerprint = fingerprintSourceRecord(input.mappingContractVersion, sourcePayload);
+    if (decision.sourceFingerprint !== serverFingerprint) throw new TypeError("Reviewed source fingerprint does not match the server-computed source record payload.");
     if (decision.action !== "create" && decision.action !== "reuse" && decision.action !== "skip") throw new TypeError("A supported explicit import decision is required.");
     if (decision.action === "reuse") {
       if (typeof decision.targetRecordId !== "string" || !decision.targetRecordId.trim() || !Number.isSafeInteger(decision.expectedTargetVersion) || (decision.expectedTargetVersion as number) < 0) throw new TypeError("Reusing a cloud record requires its exact ID and version.");
@@ -92,7 +114,11 @@ export function createImportApprovalBinding(input: {
   const actionType = "company.workspace_import.commit" as const;
   const target = { resourceType: "company_workspace_import" as const, resourceId: `${identity.organizationId}:${identity.sourceWorkspaceId}` };
   const previewHash = fingerprintSourceRecord(input.mappingContractVersion, preview);
-  const immutableSnapshot = canonicalizeSourcePayload({ mappingContractVersion: input.mappingContractVersion, preview, decisions, previewHash });
+  const immutableSnapshot = canonicalizeSourcePayload({
+    mappingContractVersion: input.mappingContractVersion, preview,
+    sourceRecords: { projects: sourceProjects, tasks: sourceTasks }, decisions, previewHash,
+  });
+  if (immutableSnapshot.length > 2_000_000) throw new TypeError("The complete approved import snapshot exceeds the durable approval payload limit.");
   const payloadHash = fingerprintSourceRecord("company-import-approval-payload-v1", { actionType, target, previewHash, immutableSnapshot });
   return Object.freeze({ actionType, target: Object.freeze(target), previewHash, payloadHash, immutableSnapshot });
 }

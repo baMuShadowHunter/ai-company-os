@@ -12,7 +12,10 @@
 - Defines one narrow approval action: `company.workspace_import.commit`.
 - Binds the approval target to one organization and one persisted source workspace.
 - Hashes the complete read-only preview, including captured cloud version evidence.
-- Requires one explicit decision for every source project and task in the preview.
+- Requires the complete source project/task payloads to match every preview identity exactly once.
+- Recomputes each source fingerprint from the complete source payload using the mapping-contract version; a browser-supplied digest is never trusted.
+- Includes the full source records in the immutable CEO-approved snapshot so a future writer does not need to trust a changed browser payload after approval.
+- Enforces the database snapshot size limit before approval persistence.
 - Validates source fingerprints and explicit create/reuse/skip decisions.
 - A reuse decision must name an existing cloud record and the exact version captured in the preview.
 - Canonically sorts reviewed decisions so harmless input ordering does not change the approval payload.
@@ -21,7 +24,7 @@
 
 ## Safety boundary
 
-This helper does not authenticate the CEO, prove the approver is independent, reserve cloud versions, authorize an import or perform writes. The generic approval subsystem now persists immutable snapshots and human decisions, and the import ledger schema stores approval references and hashes. A future import service must connect these pieces: compute each source fingerprint from validated source content, verify the exact approved snapshot and actor/permission/state/expiry, revalidate every cloud version, and create the target plus ledger row in the same tenant-scoped transaction. The live write API remains disabled.
+This helper does not authenticate the CEO, prove the approver is independent, reserve cloud versions, authorize an import or perform writes. The generic approval subsystem now persists immutable snapshots and human decisions, and the import ledger schema stores approval references and hashes. A future import service must connect these pieces: revalidate the approved snapshot hash and source payloads, verify the exact approved snapshot and actor/permission/state/expiry, revalidate every cloud version, and create the target plus ledger row in the same tenant-scoped transaction. The live write API remains disabled.
 
 ## Verification
 

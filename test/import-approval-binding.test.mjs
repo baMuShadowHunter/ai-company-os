@@ -5,13 +5,14 @@ import { fingerprintSourceRecord } from "../src/domain/source-import-identity.ts
 const organizationId = "10000000-0000-4000-8000-000000000001";
 const workspaceId = "workspace-a";
 const preview = { workspaceId, generatedAt: "2026-12-05T10:00:00.000Z", writesEnabled: false, projects: [{ localProjectId: "local-p1", status: "candidate_create", cloudStatusMapping: "direct" }], tasks: [{ localTaskId: "local-t1", status: "manual_identity_review" }], cloudVersions: { projects: [{ id: "cloud-p1", version: 4 }], tasks: [{ id: "cloud-t1", version: 2 }] } };
-const projectFingerprint = fingerprintSourceRecord("source-v1", { id: "local-p1", name: "Project" });
-const taskFingerprint = fingerprintSourceRecord("source-v1", { id: "local-t1", title: "Task" });
+const sourceRecords = { projects: [{ id: "local-p1", name: "Project", status: "active" }], tasks: [{ id: "local-t1", title: "Task", projectId: "local-p1", description: "Do the task" }] };
+const projectFingerprint = fingerprintSourceRecord("mapping-v1", sourceRecords.projects[0]);
+const taskFingerprint = fingerprintSourceRecord("mapping-v1", sourceRecords.tasks[0]);
 const decisions = [
   { sourceRecordKind: "project", sourceRecordId: "local-p1", sourceFingerprint: projectFingerprint, action: "create", targetRecordId: null, expectedTargetVersion: null, statusDecision: null },
   { sourceRecordKind: "task", sourceRecordId: "local-t1", sourceFingerprint: taskFingerprint, action: "reuse", targetRecordId: "cloud-t1", expectedTargetVersion: 2, statusDecision: null },
 ];
-function build(overrides = {}) { return createImportApprovalBinding({ organizationId, sourceWorkspaceId: workspaceId, mappingContractVersion: "mapping-v1", preview, decisions, ...overrides }); }
+function build(overrides = {}) { return createImportApprovalBinding({ organizationId, sourceWorkspaceId: workspaceId, mappingContractVersion: "mapping-v1", preview, decisions, sourceRecords, ...overrides }); }
 test("approval binding names a narrow action and exact tenant/workspace target", () => {
   const binding = build();
   assert.equal(binding.actionType, "company.workspace_import.commit");
@@ -51,8 +52,15 @@ test("reuse decision must match the captured cloud target version", () => {
 test("create and skip decisions cannot smuggle an existing target", () => {
   assert.throws(() => build({ decisions: decisions.map(item => item.sourceRecordKind === "project" ? { ...item, targetRecordId: "cloud-p1" } : item) }), /must not claim/);
 });
-test("all reviewed source fingerprints must be server-computed SHA-256 values", () => {
-  assert.throws(() => build({ decisions: decisions.map(item => item.sourceRecordKind === "project" ? { ...item, sourceFingerprint: "client-hash" } : item) }), /server-computed/);
+test("source fingerprints are recomputed from complete source records, not trusted from decision input", () => {
+  assert.throws(() => build({ decisions: decisions.map(item => item.sourceRecordKind === "project" ? { ...item, sourceFingerprint: "client-hash" } : item) }), /server-computed source record payload/);
+  assert.throws(() => build({ sourceRecords: { ...sourceRecords, tasks: [] } }), /match every preview identity/);
+  assert.throws(() => build({ sourceRecords: { ...sourceRecords, projects: [{ ...sourceRecords.projects[0], name: "tampered" }] } }), /server-computed source record payload/);
+});
+test("the immutable approval snapshot contains the complete source project and task records", () => {
+  const binding = build();
+  assert.match(binding.immutableSnapshot, /"sourceRecords"/);
+  assert.match(binding.immutableSnapshot, /"Do the task"/);
 });
 test("duplicate cloud version evidence and duplicate preview identities fail closed", () => {
   assert.throws(() => build({ preview: { ...preview, cloudVersions: { ...preview.cloudVersions, tasks: [...preview.cloudVersions.tasks, preview.cloudVersions.tasks[0]] } } }), /duplicate cloud task version/);

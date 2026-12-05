@@ -1,7 +1,7 @@
 # Import approval binding — implementation record v0.1
 
 - Date: 2026-12-05
-- Status: Pure approval-payload binding and unit tests; approval persistence and write execution are not implemented
+- Status: Pure import approval binding and unit tests; generic approval persistence exists, but import commit wiring and write execution are not implemented
 - Branch: `dev`
 - Source: `src/domain/import-approval-binding.ts`
 - Tests: `test/import-approval-binding.test.mjs`
@@ -21,7 +21,7 @@
 
 ## Safety boundary
 
-This helper does not authenticate the CEO, prove the approver is independent, persist the approval snapshot, reserve cloud versions, authorize an import or perform writes. A server must compute each source fingerprint from validated source content, persist the snapshot with the approval request, verify the approval's actor/permission/state/expiry and revalidate every cloud version in the same tenant-scoped transaction that creates the target and source ledger row. The live write API remains disabled.
+This helper does not authenticate the CEO, prove the approver is independent, reserve cloud versions, authorize an import or perform writes. The generic approval subsystem now persists immutable snapshots and human decisions, and the import ledger schema stores approval references and hashes. A future import service must connect these pieces: compute each source fingerprint from validated source content, verify the exact approved snapshot and actor/permission/state/expiry, revalidate every cloud version, and create the target plus ledger row in the same tenant-scoped transaction. The live write API remains disabled.
 
 ## Verification
 

@@ -88,7 +88,7 @@ jobs:
           POSTGRES_CONTAINER_ID: ${{ job.services.postgres.id }}
         run: bash scripts/test-work-management-migration.sh
 
-      - name: Apply and verify durable approval schema in isolated PostgreSQL database
+      - name: Apply and verify durable approval and import-ledger schemas in isolated PostgreSQL database
         env:
           POSTGRES_CONTAINER_ID: ${{ job.services.postgres.id }}
         run: bash scripts/test-approval-migration.sh

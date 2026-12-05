@@ -1,6 +1,6 @@
 import type { OrganizationContext } from "../identity/organization-context.ts";
 import type { ApprovalRequest, ApprovalTransitionResult } from "../../domain/approval.ts";
-import type { ApprovalPayloadSnapshot, ApprovalService } from "../approvals/approval-service.ts";
+import { ApprovalForbiddenError, type ApprovalPayloadSnapshot, type ApprovalService } from "../approvals/approval-service.ts";
 import { createImportApprovalBinding, type ReviewedImportDecision } from "../../domain/import-approval-binding.ts";
 import type { ReviewedPrincipalMapping } from "../../domain/import-principal-mapping.ts";
 import type {
@@ -150,7 +150,15 @@ export class WorkspaceImportApprovalService {
         },
         snapshot,
       );
-    } catch {
+    } catch (error) {
+      if (error instanceof ApprovalForbiddenError) {
+        return {
+          ok: false,
+          code: "forbidden",
+          message: "Approval request permission is no longer active for this principal. Refresh the workspace and review permissions before retrying.",
+          preview: prepared.preview,
+        };
+      }
       return {
         ok: false,
         code: "approval_submission_failed",

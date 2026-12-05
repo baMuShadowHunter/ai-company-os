@@ -10,6 +10,8 @@ import { PostgresProjectRepository } from "../../infrastructure/postgres/project
 import { PostgresTaskRepository } from "../../infrastructure/postgres/task-repository.ts";
 import { PostgresApprovalRepository } from "../../infrastructure/postgres/postgres-approval-repository.ts";
 import { ApprovalService } from "../../application/approvals/approval-service.ts";
+import { WorkspaceImportReconciliationService } from "../../application/workspace-import-reconciliation-service.ts";
+import { PostgresWorkspaceImportLedgerRepository } from "../../infrastructure/postgres/postgres-workspace-import-ledger-repository.ts";
 import { ProjectService } from "../../application/projects/project-service.ts";
 import { TaskService } from "../../application/tasks/task-service.ts";
 import { WorkforceHiringService, type WorkforceHiringModelPort } from "../../application/workforce/workforce-hiring-service.ts";
@@ -36,11 +38,13 @@ let workforceHiring: WorkforceHiringService | undefined;
 let projects: ProjectService | undefined;
 let tasks: TaskService | undefined;
 let approvals: ApprovalService | undefined;
+let importReconciliation: WorkspaceImportReconciliationService | undefined;
 if (runtimeConfig && pool) {
   const authorization = new PostgresOrganizationAuthorization(pool);
   projects = new ProjectService({ authorization, repository: new PostgresProjectRepository(pool), ids: { next: () => randomUUID() }, clock: { now: () => new Date().toISOString() } });
   tasks = new TaskService({ authorization, repository: new PostgresTaskRepository(pool), ids: { next: () => randomUUID() }, clock: { now: () => new Date().toISOString() } });
   approvals = new ApprovalService({ authorization, repository: new PostgresApprovalRepository(pool), ids: { next: () => randomUUID() }, clock: { now: () => new Date().toISOString() } });
+  importReconciliation = new WorkspaceImportReconciliationService({ authorization, repository: new PostgresWorkspaceImportLedgerRepository(pool) });
   const profiles = new PostgresWorkforceProfileRepository(pool);
   const departments = new PostgresDepartmentRepository(pool);
   const requisitions = new PostgresWorkforceRequisitionRepository(pool);
@@ -74,6 +78,7 @@ const app = buildApiApp({
   ...(projects ? { projects } : {}),
   ...(tasks ? { tasks } : {}),
   ...(approvals ? { approvals } : {}),
+  ...(importReconciliation ? { importReconciliation } : {}),
 });
 await app.listen({ port, host });
 const mode=organizationContext?"Supabase identity and database configured":supabaseClientConfig?"Supabase sign-in configured; database API not connected":"local-only mode";

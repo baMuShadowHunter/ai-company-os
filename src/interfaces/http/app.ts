@@ -14,6 +14,8 @@ import type { ApprovalCommand } from "../../domain/approval.ts";
 import type { ApprovalPayloadSnapshot, ApprovalService } from "../../application/approvals/approval-service.ts";
 import { ApprovalForbiddenError, ApprovalHumanDecisionRequiredError } from "../../application/approvals/approval-service.ts";
 import { ApprovalVersionConflictError } from "../../infrastructure/postgres/postgres-approval-repository.ts";
+import type { WorkspaceImportReconciliationService } from "../../application/workspace-import-reconciliation-service.ts";
+import { ImportReconciliationForbiddenError } from "../../application/workspace-import-reconciliation-service.ts";
 import { createOrganizationContextGuard, readBearerCredential } from "./organization-context-guard.ts";
 import { resolveCredentialPrincipal } from "../../application/identity/organization-context-service.ts";
 
@@ -26,6 +28,7 @@ export interface ApiDependencies {
   readonly projects?: ProjectService;
   readonly tasks?: TaskService;
   readonly approvals?: ApprovalService;
+  readonly importReconciliation?: WorkspaceImportReconciliationService;
 }
 const healthResponseSchema = { type: "object", additionalProperties: false, required: ["status"], properties: { status: { type: "string", enum: ["ok", "ready", "not_ready"] } } } as const;
 const gapBodySchema = {
@@ -123,6 +126,37 @@ export function buildApiApp(dependencies: ApiDependencies): FastifyInstance {
       if (!context) return reply.code(500).send({ error: { code: "IDENTITY_CONTEXT_MISSING", message: "Authenticated organization context was not established.", requestId: request.id } });
       return { principalId: context.principalId, principalKind: context.principalKind, organizationId: context.organizationId };
     });
+    if (dependencies.importReconciliation) {
+      app.post<{ Body: {
+        sourceWorkspaceId: string; sourceRecordKind: "project" | "task"; sourceRecordId: string;
+        idempotencyKey: string; mappingContractVersion: string; sourcePayload: unknown;
+      } }>("/api/v1/workspace-imports/reconcile", {
+        preHandler: identityGuard,
+        schema: { body: {
+          type: "object", additionalProperties: false,
+          required: ["sourceWorkspaceId", "sourceRecordKind", "sourceRecordId", "idempotencyKey", "mappingContractVersion", "sourcePayload"],
+          properties: {
+            sourceWorkspaceId: { type: "string", minLength: 1, maxLength: 200 },
+            sourceRecordKind: { type: "string", enum: ["project", "task"] },
+            sourceRecordId: { type: "string", minLength: 1, maxLength: 200 },
+            idempotencyKey: { type: "string", minLength: 1, maxLength: 200 },
+            mappingContractVersion: { type: "string", minLength: 1, maxLength: 200 },
+            sourcePayload: {},
+          },
+        } },
+      }, async (request, reply) => {
+        const context = request.organizationContext;
+        if (!context) return reply.code(401).send({ error: { code: "AUTHENTICATION_REQUIRED", message: "Authenticated organization context is required.", requestId: request.id } });
+        try {
+          const result = await dependencies.importReconciliation!.reconcile(context, request.body);
+          return { reconciliation: result };
+        } catch (error) {
+          if (error instanceof ImportReconciliationForbiddenError) return reply.code(403).send({ error: { code: "FORBIDDEN", message: error.message, requestId: request.id } });
+          if (error instanceof TypeError) return reply.code(400).send({ error: { code: "INVALID_IMPORT_RECONCILIATION", message: error.message, requestId: request.id } });
+          throw error;
+        }
+      });
+    }
     if (dependencies.workforceHiring) {
       app.post<{ Body: AssessWorkforceGapCommand }>("/api/v1/workforce/gap-assessments", { preHandler: identityGuard, schema: { body: gapBodySchema } }, async (request, reply) => {
         if (!dependencies.geminiConfigured) return reply.code(503).send({ error: { code: "ROLE_DESIGN_MODEL_NOT_CONFIGURED", message: "Configure GEMINI_API_KEY and GEMINI_MODEL on the server before requesting AI role design.", requestId: request.id } });

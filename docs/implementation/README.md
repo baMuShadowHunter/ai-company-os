@@ -48,3 +48,4 @@ These records distinguish implemented prototypes from production-approved capabi
 - [Approval event history v0.1](approval-event-history-v0.1.md) — tenant-scoped append-only decision timeline.
 - [Durable workspace import ledger schema v0.1](workspace-import-ledger-schema-v0.1.md) — append-only source identity, idempotency and CEO-approval binding.
 - [PostgreSQL import ledger reconciliation](source-import-identity-v0.1.md) — read-only tenant-scoped lookup for safe replay reconciliation.
+- [Workspace import reconciliation API v0.1](workspace-import-reconciliation-api-v0.1.md) — authenticated server-fingerprinted replay and conflict checks; read-only, no import writes.

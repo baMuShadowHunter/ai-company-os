@@ -28,10 +28,16 @@ export interface ApprovalTransitionInput {
 export interface ApprovalAuthorizationPort {
   isAllowed(input: { readonly actorPrincipalId: string; readonly organizationId: string; readonly permission: ApprovalPermission; readonly resourceId?: string }): Promise<boolean>;
 }
+export interface ApprovalEventRecord {
+  readonly id: string; readonly approvalRequestId: string; readonly fromState: string; readonly toState: string;
+  readonly actorPrincipalId: string | null; readonly actorKind: string; readonly previousVersion: number;
+  readonly newVersion: number; readonly reason: string; readonly eventPayload: Record<string, unknown>;
+  readonly occurredAt: string;
+}
 export interface ApprovalInboxItem { readonly approval: ApprovalRequest; readonly snapshot: ApprovalPayloadSnapshot | null; }
 export interface ApprovalListOptions { readonly limit: number; readonly offset: number; readonly state?: ApprovalRequest["state"]; }
 export interface ApprovalRepositoryPort {
-  list(organizationId: string, options: ApprovalListOptions): Promise<{ readonly items: readonly ApprovalInboxItem[]; readonly total: number; readonly limit: number; readonly offset: number }>;
+  events(organizationId: string, approvalRequestId: string): Promise<readonly ApprovalEventRecord[] | null>;\n  list(organizationId: string, options: ApprovalListOptions): Promise<{ readonly items: readonly ApprovalInboxItem[]; readonly total: number; readonly limit: number; readonly offset: number }>;
   createDraft(input: NewDraftApproval): Promise<ApprovalRequest>;
   transition(input: ApprovalTransitionInput): Promise<ApprovalTransitionResult | null>;
 }
@@ -62,6 +68,15 @@ export class ApprovalService {
       id: this.dependencies.ids.next(), organizationId: context.organizationId,
       requesterPrincipalId: context.principalId, createdAt: this.dependencies.clock.now(),
     });
+  }
+
+  async events(context: OrganizationContext, approvalRequestId: string): Promise<readonly ApprovalEventRecord[] | null> {
+    const allowed = await this.dependencies.authorization.isAllowed({
+      actorPrincipalId: context.principalId, organizationId: context.organizationId, permission: "approval.read",
+      resourceId: approvalRequestId,
+    });
+    if (!allowed) throw new ApprovalForbiddenError();
+    return this.dependencies.repository.events(context.organizationId, approvalRequestId);
   }
 
   async list(

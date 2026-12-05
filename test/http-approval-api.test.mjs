@@ -67,7 +67,7 @@ test("approval inbox API requires verified context and passes bounded filters to
   const app = buildApiApp({ async checkReadiness() { return true; }, organizationContext: identity(), approvals: {
     async createDraft() { throw new Error("unused"); },
     async transition() { throw new Error("unused"); },
-    async list(ctx, options) { calls.push({ ctx, options }); return { items: [], total: 0, ...options }; },
+    async list(ctx, options) { calls.push({ ctx, options }); return { items: [], total: 0, ...options }; },\n    async events(ctx, id) { calls.push({ ctx, id }); return []; },
   } });
   try {
     const denied = await app.inject({ method: "GET", url: "/api/v1/approvals" });
@@ -77,5 +77,20 @@ test("approval inbox API requires verified context and passes bounded filters to
     assert.deepEqual(calls, [{ ctx: context, options: { limit: 20, offset: 40, state: "requested" } }]);
     const invalid = await app.inject({ method: "GET", url: "/api/v1/approvals?state=unknown", headers });
     assert.equal(invalid.statusCode, 400);
+  } finally { await app.close(); }
+});
+
+test("approval event history API is authenticated and tenant-bound", async () => {
+  const calls = [];
+  const app = buildApiApp({ async checkReadiness() { return true; }, organizationContext: identity(), approvals: {
+    async createDraft() { throw new Error("unused"); }, async transition() { throw new Error("unused"); },
+    async list() { return { items: [], total: 0, limit: 50, offset: 0 }; },
+    async events(ctx, id) { calls.push({ ctx, id }); return []; },
+  } });
+  try {
+    const response = await app.inject({ method: "GET", url: "/api/v1/approvals/" + approvalId + "/events", headers });
+    assert.equal(response.statusCode, 200);
+    assert.deepEqual(response.json(), { events: [] });
+    assert.deepEqual(calls, [{ ctx: context, id: approvalId }]);
   } finally { await app.close(); }
 });

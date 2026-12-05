@@ -102,3 +102,17 @@ test("approval inbox reads tenant-scoped pages with their immutable payload snap
  assert.ok(calls.findIndex(x=>x.query==="BEGIN")<calls.findIndex(x=>x.query.includes("count(*)")));
  assert.equal(calls.at(-1).query,"COMMIT");
 });
+
+test("approval event history is tenant-scoped and ordered by the immutable version sequence", async () => {
+ const calls=[];
+ const event={id:"b1000000-0000-4000-8000-000000000001",approvalRequestId:approvalId,fromState:"draft",toState:"requested",actorPrincipalId:requester,actorKind:"human",previousVersion:0,newVersion:1,reason:"Approval requested",eventPayload:{commandType:"request"},occurredAt:"2026-12-05T10:05:00.000Z"};
+ const client={async query(sql,params=[]){const q=String(sql).replace(/\s+/g," ").trim();calls.push({q,params});if(q.includes("SELECT 1 FROM public.approval_requests"))return{rows:[{ "?column?":1 }]};if(q.includes("FROM public.approval_events"))return{rows:[event]};return{rows:[]};},release(){}};
+ const repo=new PostgresApprovalRepository({async connect(){return client;}});
+ const events=await repo.events(org,approvalId);
+ assert.equal(events.length,1);
+ assert.equal(events[0].newVersion,1);
+ assert.equal(events[0].eventPayload.commandType,"request");
+ const query=calls.find(x=>x.q.includes("FROM public.approval_events"));
+ assert.deepEqual(query.params,[org,approvalId]);
+ assert.match(query.q,/ORDER BY new_version ASC/);
+});

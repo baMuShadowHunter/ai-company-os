@@ -10,7 +10,7 @@ function setup(allowed=true) {
  const calls=[];
  const repository={
   async createDraft(input){calls.push({type:"draft",input});return{...input,state:"draft",version:0,actionType:null,target:null,payloadHash:null,policyVersion:null,expiresAt:null,decision:null,revokedByPrincipalId:null,revocationReason:null,expiredAt:null,consumedByPrincipalId:null,consumedAt:null,updatedAt:input.createdAt};},
-  async list(org,options){calls.push({type:"list",org,options});return{items:[],total:0,...options};},
+  async list(org,options){calls.push({type:"list",org,options});return{items:[],total:0,...options};},\n  async events(org,id){calls.push({type:"events",org,id});return[];},
   async transition(input){calls.push({type:"transition",input});return null;}
  };
  const service=new ApprovalService({
@@ -68,4 +68,12 @@ test("approval inbox requires approval.read and enforces bounded pagination", as
 test("unauthorized principals cannot read the approval inbox", async () => {
  const {service}=setup(false);
  await assert.rejects(()=>service.list(human,{limit:10,offset:0}),ApprovalForbiddenError);
+});
+
+test("approval event history requires approval.read and stays bound to the authenticated tenant", async () => {
+ const {service,calls}=setup();
+ assert.deepEqual(await service.events(human,"a1000000-0000-4000-8000-000000000001"),[]);
+ assert.equal(calls[0].input.permission,"approval.read");
+ assert.equal(calls[0].input.resourceId,"a1000000-0000-4000-8000-000000000001");
+ assert.deepEqual(calls[1],{type:"events",org,id:"a1000000-0000-4000-8000-000000000001"});
 });

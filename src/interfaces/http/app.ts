@@ -165,6 +165,22 @@ export function buildApiApp(dependencies: ApiDependencies): FastifyInstance {
         }
       });
 
+      app.get<{ Params: { approvalRequestId: string } }>("/api/v1/approvals/:approvalRequestId/events", {
+        preHandler: identityGuard,
+        schema: { params: { type: "object", additionalProperties: false, required: ["approvalRequestId"], properties: { approvalRequestId: { type: "string", format: "uuid" } } } },
+      }, async (request, reply) => {
+        const context = request.organizationContext;
+        if (!context) return reply.code(401).send({ error: { code: "AUTHENTICATION_REQUIRED", message: "Authenticated organization context is required.", requestId: request.id } });
+        try {
+          const events = await dependencies.approvals!.events(context, request.params.approvalRequestId);
+          if (events === null) return reply.code(404).send({ error: { code: "NOT_FOUND", message: "The approval request was not found.", requestId: request.id } });
+          return { events };
+        } catch (error) {
+          if (error instanceof ApprovalForbiddenError) return reply.code(403).send({ error: { code: "FORBIDDEN", message: error.message, requestId: request.id } });
+          if (error instanceof TypeError) return reply.code(400).send({ error: { code: "INVALID_APPROVAL_ID", message: error.message, requestId: request.id } });
+          throw error;
+        }
+      });
       const approvalParams = { type: "object", additionalProperties: false, required: ["approvalRequestId"], properties: { approvalRequestId: { type: "string", format: "uuid" } } } as const;
       const approvalCommandSchema = {
         type: "object", additionalProperties: true, required: ["type"],

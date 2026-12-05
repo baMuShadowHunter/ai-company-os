@@ -13,6 +13,7 @@ import { withTenantTransaction } from "./tenant-transaction.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+interface ApprovalSnapshotRow { readonly action_type: string; readonly target_resource_type: string; readonly target_resource_id: string; readonly payload_hash: string; readonly preview_hash: string | null; readonly payload_snapshot: string; }
 interface ApprovalRow {
   readonly id: string; readonly organizationId: string; readonly requesterPrincipalId: string;
   readonly state: string; readonly version: number; readonly actionType: string | null;

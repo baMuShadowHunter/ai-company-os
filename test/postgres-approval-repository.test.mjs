@@ -78,3 +78,27 @@ test("repository returns null for an approval outside the tenant or absent",asyn
   command:{type:"expire"},context:{actorPrincipalId:approver,expectedVersion:0,occurredAt:"2026-12-05T12:00:00.000Z"},actorKind:"service"});
  assert.equal(result,null);
 });
+
+test("approval inbox reads tenant-scoped pages with their immutable payload snapshots", async () => {
+ const calls=[];
+ const snapshot={action_type:"company.workspace_import.commit",target_resource_type:target.resourceType,target_resource_id:target.resourceId,payload_hash:payloadHash,preview_hash:null,payload_snapshot:canonicalSnapshot};
+ const requested=row({state:"requested",version:1,actionType:snapshot.action_type,targetResourceType:target.resourceType,targetResourceId:target.resourceId,payloadHash,policyVersion:"policy-v1",expiresAt:"2026-12-05T11:00:00.000Z"});
+ const client={async query(sql,params=[]){
+  const query=String(sql).replace(/\s+/g," ").trim();calls.push({query,params});
+  if(query==="BEGIN"||query==="COMMIT"||query==="ROLLBACK"||query.includes("set_config"))return{rows:[]};
+  if(query.includes("count(*)"))return{rows:[{total:"1"}]};
+  if(query.includes("FROM public.approval_requests r"))return{rows:[{...requested,snapshotRow:snapshot}]};
+  return{rows:[]};
+ },release(){}};
+ const repo=new PostgresApprovalRepository({async connect(){return client;}});
+ const page=await repo.list(org,{limit:20,offset:40,state:"requested"});
+ assert.equal(page.total,1);
+ assert.equal(page.items.length,1);
+ assert.equal(page.items[0].approval.state,"requested");
+ assert.equal(page.items[0].snapshot.payloadSnapshot,canonicalSnapshot);
+ const read=calls.find(x=>x.query.includes("FROM public.approval_requests r"));
+ assert.deepEqual(read.params,[org,"requested",20,40]);
+ assert.match(read.query,/approval_payload_snapshots/);
+ assert.ok(calls.findIndex(x=>x.query==="BEGIN")<calls.findIndex(x=>x.query.includes("count(*)")));
+ assert.equal(calls.at(-1).query,"COMMIT");
+});

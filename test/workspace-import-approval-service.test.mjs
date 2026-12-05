@@ -57,7 +57,7 @@ function setup(options = {}) {
     return { policyVersion: "approval-policy-v1", expiresAt: "2026-12-06T10:00:00.000Z" };
   } };
   const service = new WorkspaceImportApprovalService({
-    previews, approvals, policy, clock: { now: () => "2026-12-05T10:00:00.000Z" },
+    previews, approvals, policy, clock: { now: () => options.now ?? "2026-12-05T10:00:00.000Z" },
     mappingContractVersion: "mapping-v1",
   });
   return { service, calls };
@@ -118,4 +118,12 @@ test("rejects an invalid server-owned mapping contract version at construction",
     approvals: {}, policy: {}, clock: { now: () => "2026-12-05T10:00:00.000Z" },
     mappingContractVersion: " ",
   }), /server-owned import mapping contract version/);
+});
+
+test("rejects an invalid server clock before creating an approval draft", async () => {
+  const { service, calls } = setup({ now: "not-a-date" });
+  const result = await service.submit(context, command);
+  assert.equal(result.ok, false);
+  if (!result.ok) assert.equal(result.code, "policy_unavailable");
+  assert.equal(calls.some(call => call[0] === "draft"), false);
 });

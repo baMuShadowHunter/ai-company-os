@@ -88,7 +88,7 @@ test("rejects changed payload hashes, snapshots and decision hashes", () => {
   const value = input();
   assert.throws(() => verifyApprovedWorkspaceImport({
     ...value, snapshot: { ...value.snapshot, payloadSnapshot: value.snapshot.payloadSnapshot.replace("Local Project", "Tampered Project") },
-  }), /canonical JSON|recomputed payload digest/);
+  }), /canonical JSON|recomputed payload digest|source fingerprint/);
   assert.throws(() => verifyApprovedWorkspaceImport({
     ...value, approval: { ...value.approval, decision: { ...value.approval.decision, payloadHash: "sha256:" + "f".repeat(64) } },
   }), /decision, payload digest/);

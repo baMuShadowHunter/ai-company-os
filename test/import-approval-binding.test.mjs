@@ -33,8 +33,9 @@ test("changing the preview invalidates both preview and approval payload hashes"
   assert.notEqual(original.payloadHash, changed.payloadHash);
 });
 test("changing a human-reviewed decision invalidates the approval payload", () => {
-  const original = build();
-  const changed = build({ decisions: decisions.map((item, index) => index === 0 ? { ...item, statusDecision: "active" } : item) });
+  const reviewPreview = { ...preview, projects: [{ ...preview.projects[0], cloudStatusMapping: "requires_review" }] };
+  const original = build({ preview: reviewPreview, decisions: decisions.map(item => item.sourceRecordKind === "project" ? { ...item, statusDecision: "active" } : item) });
+  const changed = build({ preview: reviewPreview, decisions: decisions.map(item => item.sourceRecordKind === "project" ? { ...item, statusDecision: "archived" } : item) });
   assert.notEqual(original.payloadHash, changed.payloadHash);
 });
 test("every preview record must have exactly one reviewed decision", () => {

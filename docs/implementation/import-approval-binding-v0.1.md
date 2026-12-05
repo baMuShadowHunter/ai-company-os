@@ -26,7 +26,7 @@
 
 ## Safety boundary
 
-This helper does not authenticate the CEO, prove the approver is independent, reserve cloud versions, authorize an import or perform writes. The generic approval subsystem now persists immutable snapshots and human decisions, and the import ledger schema stores approval references and hashes. A future import service must connect these pieces: revalidate the approved snapshot hash and source payloads, verify the exact approved snapshot and actor/permission/state/expiry, revalidate every cloud version, and create the target plus ledger row in the same tenant-scoped transaction. The live write API remains disabled.
+This helper does not authenticate the CEO, prove the approver is independent, reserve cloud versions, authorize an import or perform writes. The generic approval subsystem now persists immutable snapshots and human decisions, and the import ledger schema stores approval references and hashes. A future import service must connect these pieces: revalidate the approved snapshot hash and source payloads, verify the exact approved snapshot and actor/permission/state/expiry, revalidate every cloud version, and create the target plus ledger row in the same tenant-scoped transaction. The live write API remains disabled. The binding helper expects the preview and cloud-version inventory to have been constructed server-side from validated source records and the authenticated tenant; a browser-supplied preview is not authoritative.
 
 ## Verification
 

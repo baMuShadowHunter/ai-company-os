@@ -134,6 +134,17 @@ export function createImportApprovalBinding(input: {
     }
     return { sourceRecordKind: source.sourceRecordKind, sourceRecordId: source.sourceRecordId, sourceFingerprint: decision.sourceFingerprint, action: decision.action, targetRecordId: decision.targetRecordId, expectedTargetVersion: decision.expectedTargetVersion, statusDecision: decision.statusDecision };
   }).sort((left, right) => left.sourceRecordKind.localeCompare(right.sourceRecordKind) || left.sourceRecordId.localeCompare(right.sourceRecordId));
+  const decisionByIdentity = new Map(decisions.map(decision => [`${decision.sourceRecordKind}:${decision.sourceRecordId}`, decision]));
+  for (const decision of decisions) {
+    if (decision.sourceRecordKind !== "task" || decision.action === "skip") continue;
+    const taskPayload = sourceByIdentity.get(`task:${decision.sourceRecordId}`);
+    const parentId = taskPayload?.projectId;
+    if (typeof parentId !== "string" || !parentId.trim()) throw new TypeError("A task create/reuse decision requires its stable local parent project identity.");
+    const parentDecision = decisionByIdentity.get(`project:${parentId}`);
+    if (!parentDecision || parentDecision.action === "skip") {
+      throw new TypeError("A task cannot be created or reused when its parent project is missing or skipped.");
+    }
+  }
   const actionType = "company.workspace_import.commit" as const;
   const target = { resourceType: "company_workspace_import" as const, resourceId: `${identity.organizationId}:${identity.sourceWorkspaceId}` };
   const previewHash = fingerprintSourceRecord(input.mappingContractVersion, preview);

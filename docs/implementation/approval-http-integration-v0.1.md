@@ -1,11 +1,13 @@
-# Approval HTTP integration v0.1
+# Approval HTTP integration v0.2
 
-The authenticated HTTP layer now exposes the first approval lifecycle operations:
+The authenticated HTTP layer exposes the approval lifecycle and CEO review read model:
 
 - `POST /api/v1/approvals` creates a draft using the verified organization context.
-- `PATCH /api/v1/approvals/:approvalRequestId` submits a typed lifecycle command with an explicit expected version. Request transitions must include the canonical immutable payload snapshot; decisions are passed through the application service's human-only and RBAC checks.
-- The organization ID is derived from the authenticated membership context, never from request JSON.
+- `PATCH /api/v1/approvals/:approvalRequestId` submits a typed lifecycle command with an explicit expected version. Request transitions require the canonical immutable payload snapshot; decisions pass through human-only and RBAC checks.
+- `GET /api/v1/approvals?state=requested&limit=50&offset=0` returns a tenant-scoped, paginated inbox with the immutable payload snapshot for each request.
+- `GET /api/v1/approvals/:approvalRequestId/events` returns the append-only transition timeline in version order.
+- Organization ID is derived from authenticated membership context, never request JSON.
 - Version conflicts return HTTP 409, missing records return 404, authorization failures return 403, and malformed input returns 400.
 - The server constructs the service with the PostgreSQL repository and shared organization authorization adapter only when the configured database runtime exists.
 
-This is API plumbing, not yet a complete CEO approval inbox. There is no paginated approval read/list endpoint, payload-snapshot read projection, browser inbox, independent reviewer/quorum policy, or live Supabase migration application. Approval consume/expiry remains a service/runtime-worker operation and is not exposed as a browser workflow.
+The React Cloud Account panel provides the first CEO inbox surface. Human decisions are version-checked and requester self-approval is rejected. This records an approval decision only; it does not execute a provider action. Independent reviewer/quorum policy, richer audit tooling, and live Supabase migration application remain outstanding. Approval consume/expiry remains a service/runtime-worker operation and is not exposed as a browser workflow.

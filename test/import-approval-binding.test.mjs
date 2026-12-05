@@ -93,3 +93,9 @@ test("cloud project status overrides are limited to explicit create reviews and 
   assert.throws(() => build({ preview: matchedPreview, decisions: decisions.map(item => item.sourceRecordKind === "project" ? { ...item, action: "reuse", targetRecordId: "cloud-p1", expectedTargetVersion: 4, statusDecision: "active" } : item) }), /only for a create decision/);
   assert.throws(() => build({ decisions: decisions.map(item => item.sourceRecordKind === "task" ? { ...item, statusDecision: "ready" } : item) }), /Task status decisions are not supported/);
 });
+test("task create and reuse require a non-skipped approved parent project decision", () => {
+  const parentSkipped = decisions.map(item => item.sourceRecordKind === "project"
+    ? { ...item, action: "skip", targetRecordId: null, expectedTargetVersion: null }
+    : item);
+  assert.throws(() => build({ decisions: parentSkipped }), /parent project is missing or skipped/);
+});

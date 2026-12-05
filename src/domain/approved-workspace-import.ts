@@ -39,6 +39,14 @@ export interface VerifiedWorkspaceImportApproval {
   };
 }
 
+function deepFreeze<T>(value: T): T {
+  if (value && typeof value === "object" && !Object.isFrozen(value)) {
+    for (const child of Object.values(value as Record<string, unknown>)) deepFreeze(child);
+    Object.freeze(value);
+  }
+  return value;
+}
+
 /**
  * Verifies the exact human-approved import envelope before any writer starts.
  * This is a pure preflight; active memberships and target versions must still
@@ -133,22 +141,26 @@ export function verifyApprovedWorkspaceImport(input: {
       expectedPayloadHash !== approval.payloadHash) {
     throw new TypeError("The approved import snapshot or recomputed payload digest does not match the human-approved decision.");
   }
+  const frozenSourceRecords = deepFreeze({
+    projects: sourceRecords.projects as Record<string, unknown>[],
+    tasks: sourceRecords.tasks as Record<string, unknown>[],
+    people: sourceRecords.people as LocalImportPerson[],
+  });
+  const frozenPrincipalMappings = deepFreeze({
+    reviewed: reviewed as ReviewedPrincipalMapping[],
+    resolved: resolved as ImportPrincipalMappingResult,
+  });
+  const frozenPreview = deepFreeze(value.preview as Record<string, unknown>);
+  const frozenDecisions = deepFreeze(value.decisions as ReviewedImportDecision[]);
   return Object.freeze({
     approval,
     binding,
     snapshot: Object.freeze({
       mappingContractVersion: value.mappingContractVersion,
-      preview: value.preview as Record<string, unknown>,
-      sourceRecords: Object.freeze({
-        projects: sourceRecords.projects as Record<string, unknown>[],
-        tasks: sourceRecords.tasks as Record<string, unknown>[],
-        people: sourceRecords.people as LocalImportPerson[],
-      }),
-      principalMappings: Object.freeze({
-        reviewed: reviewed as ReviewedPrincipalMapping[],
-        resolved: resolved as ImportPrincipalMappingResult,
-      }),
-      decisions: value.decisions as ReviewedImportDecision[],
+      preview: frozenPreview,
+      sourceRecords: frozenSourceRecords,
+      principalMappings: frozenPrincipalMappings,
+      decisions: frozenDecisions,
     }),
   });
 }

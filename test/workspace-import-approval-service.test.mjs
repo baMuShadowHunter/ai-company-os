@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { WorkspaceImportApprovalService } from "../src/application/imports/workspace-import-approval-service.ts";
+import { ApprovalForbiddenError } from "../src/application/approvals/approval-service.ts";
 import { resolveImportPrincipalMappings } from "../src/domain/import-principal-mapping.ts";
 import { fingerprintSourceRecord } from "../src/domain/source-import-identity.ts";
 
@@ -47,6 +48,7 @@ function setup(options = {}) {
   const approvals = {
     async createRequest(ctx, command, snapshot) {
       calls.push(["createRequest", ctx, command, snapshot]);
+      if (options.requestForbidden) throw new ApprovalForbiddenError();
       return options.transition ?? { ok: true, approval: { id: "30000000-0000-4000-8000-000000000001", state: "requested", version: 1 }, event: {} };
     },
   };
@@ -125,4 +127,12 @@ test("rejects an invalid server clock before creating an approval draft", async 
   assert.equal(result.ok, false);
   if (!result.ok) assert.equal(result.code, "policy_unavailable");
   assert.equal(calls.some(call => call[0] === "draft"), false);
+});
+
+test("preserves a permission revocation detected by atomic request authorization",async()=>{
+ const {service,calls}=setup({requestForbidden:true});
+ const result=await service.submit(context,command);
+ assert.equal(result.ok,false);
+ if(!result.ok)assert.equal(result.code,"forbidden");
+ assert.deepEqual(calls.map(call=>call[0]),["prepare","policy","createRequest"]);
 });

@@ -5,7 +5,7 @@ For the cross-cutting product status and phase gates, see [implementation progre
 Evidence-based implementation status for the AI Company OS prototype.
 
 - [Approval application and PostgreSQL repository v0.1](approval-application-and-postgres-repository-v0.1.md) — permission-gated lifecycle transitions with version locking, immutable request snapshots, atomic transition events and authenticated HTTP routes.
-- [Durable approval schema v0.1](durable-approval-schema-v0.1.md) — tenant-scoped approval persistence, immutable payload snapshots and append-only transition evidence; live deployment and application authorization remain gated.
+- [Durable approval schema v0.1](durable-approval-schema-v0.1.md) — tenant-scoped approval persistence, immutable payload snapshots and append-only transition evidence; application authorization is wired to authenticated routes, while live deployment remains gated.
 - [Import approval binding v0.1](import-approval-binding-v0.1.md) — binds a read-only preview, cloud versions and explicit record decisions to one exact approval payload.
 - [Source import identity and replay decision v0.1](source-import-identity-v0.1.md) — deterministic source fingerprints, append-only ledger schema, read-only reconciliation repository and authenticated replay/conflict endpoint; target writes remain gated.
 - [API-0 and identity-context implementation record v0.1](api0-and-identity-context-v0.1.md) — Fastify health/readiness foundation, verification evidence, and the first fail-closed organization-context helper.

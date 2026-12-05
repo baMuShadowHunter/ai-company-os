@@ -6,7 +6,7 @@
 
 ## Context
 
-The Founder workspace stores local projects, tasks, workforce profiles, CEO decisions and plans in `company-os.local.v1`. The authenticated cloud API currently supports project/task creation and reads, plus task transitions. The cloud workspace panel reads paginated project/task inventory in pages of 50, up to a safety limit of 5,000 records per collection, and keeps those records separate from local data.
+The Founder workspace stores local projects, tasks, workforce profiles, CEO decisions and plans in `company-os.local.v1`. The authenticated cloud API currently supports project/task creation and reads, plus task transitions. The cloud workspace panel reads the complete paginated project/task inventory in pages of 50, up to a safety limit of 5,000 records per collection, and keeps those records separate from local data.
 
 The local and cloud models are not interchangeable:
 
@@ -23,7 +23,7 @@ Therefore a direct JSON upload, field-copy, or best-effort merge would risk inco
 
 Do not enable local-to-cloud writes or automatic synchronization until all of the following are implemented and verified:
 
-1. **Read-only inventory first.** Fetch every cloud project/task page, validate page offsets and reported totals, enforce a bounded inventory limit, and retain the read timestamp. Do not assume the first page represents the whole organization. The current paginated read is not a transactionally consistent database snapshot and does not capture per-record versions; revalidate versions at commit time before any future write.
+1. **Read-only inventory first.** Fetch every cloud project/task page, validate offsets, page sizes and reported totals, reject premature empty pages and inventories above the safety limit, and retain the read timestamp. Do not assume the first page represents the whole organization. The current paginated read is not a transactionally consistent database snapshot and does not capture per-record versions; revalidate versions at commit time before any future write.
 2. **Explicit mapping preview.** Show each local record, its proposed cloud mapping, any matched cloud record, unresolved owner/manager/assignee references, unsupported status values and fields that will remain local-only.
 3. **No implicit identity conversion.** Resolve local human/role labels to active organization principal IDs through a verified directory. Never treat a local profile ID or display name as a cloud principal ID.
 4. **Conservative project matching.** Use the organization-scoped project key as a candidate match only. Require review when the key matches but the name/ownership differs. Never silently overwrite a cloud project.
@@ -39,8 +39,10 @@ Do not enable local-to-cloud writes or automatic synchronization until all of th
 - Supabase Auth sign-in and organization membership verification are implemented in the UI/API path, but live verification still depends on owner-side restricted database configuration.
 - The React cloud panel is a separate read-only snapshot; it does not mutate browser-local records or cloud records.
 - Project/task APIs are authenticated and tenant-scoped, but the current create endpoints do not expose a migration-specific idempotency contract or a durable local-to-cloud mapping ledger.
-- The cloud project/task collection endpoints support bounded pagination (limit/offset); the current UI snapshot requests only the first 50 records from each collection.
-- No import preview, import ledger, conflict resolver, offline queue, or local/cloud synchronization is implemented.
+- The cloud project/task collection endpoints support bounded pagination (limit/offset); the UI now reads every page (50 records per page) up to 5,000 records per collection and rejects inconsistent totals, malformed offsets, premature empty pages and oversized inventories.
+- The checked-in Supabase migration set currently provisions identity, workforce, RBAC and storage foundations, but does not yet create the production `projects`, `tasks` or acceptance-criteria tables. The project/task PostgreSQL adapters are implemented against disposable SQL proof fixtures, and the schema blueprint remains proposed. A production import-ledger migration would therefore be premature until the production project/task schema and migration-runner path are established.
+- A read-only import preview is implemented for project-key candidates, ambiguity, unsupported states, dependent-task blocking and source/cloud counts. It exposes local project status and flags non-active local statuses for explicit conversion review because cloud creation defaults to `active`.
+- No import ledger, conflict resolver, offline queue, or local/cloud synchronization is implemented.
 
 ## Consequences
 

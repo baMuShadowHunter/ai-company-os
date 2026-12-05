@@ -22,14 +22,16 @@ test("matching project keys require review even when names match", () => {
   assert.deepEqual(result.projects[0].candidateCloudProjectIds, ["c1"]);
   assert.deepEqual(result.projects[0].candidateCloudProjectVersions, [{ id: "c1", version: 3 }]);
   assert.deepEqual(result.cloudVersions.projects, [{ id: "c1", version: 3 }]);
+  assert.deepEqual(result.cloudVersions.tasks, []);
 });
 
 test("duplicate local and cloud keys remain ambiguous", () => {
   const result = buildMigrationPreview(workspace([project("p1", "dup", "One"), project("p2", "dup", "Two")]), {
-    projects: [{ id: "c1", key: "dup", name: "One", status: "active" }, { id: "c2", key: "dup", name: "One", status: "active" }], tasks: [],
+    projects: [{ id: "c1", key: "dup", name: "One", status: "active", version: 3 }, { id: "c2", key: "dup", name: "One", status: "active", version: 3 }], tasks: [],
   });
   assert.deepEqual(result.projects.map(item => item.status), ["duplicate_local_key", "duplicate_local_key"]);
   assert.deepEqual(result.projects[0].candidateCloudProjectIds, ["c1", "c2"]);
+  assert.deepEqual(result.projects[0].candidateCloudProjectVersions, [{ id: "c1", version: 3 }, { id: "c2", version: 3 }]);
   assert.equal(result.summary.ambiguous, 2);
 });
 
@@ -43,11 +45,12 @@ test("unsupported project states are kept local and block dependent tasks", () =
 
 test("tasks are never matched by title and require durable idempotency", () => {
   const result = buildMigrationPreview(workspace([project("p1", "same", "Same")], [task("t1", "p1", "Repeated")]), {
-    projects: [{ id: "c1", key: "same", name: "Same", status: "active" }],
+    projects: [{ id: "c1", key: "same", name: "Same", status: "active", version: 3 }],
     tasks: [{ id: "ct1", projectId: "c1", title: "Repeated", state: "ready", version: 2 }],
   });
   assert.equal(result.tasks[0].status, "manual_identity_review");
   assert.match(result.tasks[0].reason, /idempotency/);
+  assert.deepEqual(result.cloudVersions.tasks, [{ id: "ct1", version: 2 }]);
 });
 
 test("local project statuses are classified conservatively without rejecting valid Founder workspace states", () => {
@@ -67,6 +70,6 @@ test("unknown project statuses remain local and dependent tasks stay blocked", (
 });
 
 test("version evidence is mandatory for every cloud inventory record", () => {
-  assert.throws(() => buildMigrationPreview(workspace([]), { projects: [{ id: "c1", key: "x", name: "X", status: "active" }], tasks: [] }), /missing a valid version/);
+  assert.throws(() => buildMigrationPreview(workspace([]), { projects: [{ id: "c1", key: "x", name: "X", status: "active", version: 3 }], tasks: [] }), /missing a valid version/);
   assert.throws(() => buildMigrationPreview(workspace([]), { projects: [], tasks: [{ id: "t1", projectId: "p1", title: "Task", state: "ready", version: -1 }] }), /missing a valid version/);
 });

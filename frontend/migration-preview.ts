@@ -52,7 +52,7 @@ export function buildMigrationPreview(
     };
     if (candidates.length > 1) return {
       localProjectId: item.id, localKey: item.key, localName: item.name, localStatus: item.status ?? "planning", cloudStatusMapping: (item.status ?? "planning") === "active" ? "direct" : "requires_review", status: "ambiguous_match",
-      candidateCloudProjectIds: ids, reason: "Multiple cloud projects share this key. Human selection is required.",
+      candidateCloudProjectIds: ids, candidateCloudProjectVersions: candidates.map(candidate => ({ id: candidate.id, version: candidate.version })), reason: "Multiple cloud projects share this key. Human selection is required.",
     };
     if (candidates.length === 1) return {
       localProjectId: item.id, localKey: item.key, localName: item.name, localStatus: item.status ?? "planning", cloudStatusMapping: (item.status ?? "planning") === "active" ? "direct" : "requires_review", status: "candidate_match_review",
@@ -68,7 +68,7 @@ export function buildMigrationPreview(
     };
     return {
       localProjectId: item.id, localKey: item.key, localName: item.name, localStatus: item.status ?? "planning", cloudStatusMapping: (item.status ?? "planning") === "active" ? "direct" : "requires_review", status: "candidate_create",
-      candidateCloudProjectIds: [], reason: (item.status ?? "planning") === "active"
+      candidateCloudProjectIds: [], candidateCloudProjectVersions: [], reason: (item.status ?? "planning") === "active"
         ? "No cloud project has this key. Cloud creation defaults to active; this status maps directly. Ownership still requires review."
         : `No cloud project has this key. Cloud creation defaults to active, so local status “${item.status ?? "planning"}” requires an explicit status decision. Do not create until reviewed.`,
     };

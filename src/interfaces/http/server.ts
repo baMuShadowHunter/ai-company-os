@@ -12,6 +12,9 @@ import { PostgresApprovalRepository } from "../../infrastructure/postgres/postgr
 import { ApprovalService } from "../../application/approvals/approval-service.ts";
 import { WorkspaceImportReconciliationService } from "../../application/workspace-import-reconciliation-service.ts";
 import { PostgresWorkspaceImportLedgerRepository } from "../../infrastructure/postgres/postgres-workspace-import-ledger-repository.ts";
+import { PostgresImportPrincipalDirectoryReader } from "../../infrastructure/postgres/postgres-import-principal-directory-reader.ts";
+import { WorkspaceImportPreviewService } from "../../application/imports/workspace-import-preview-service.ts";
+import { WorkspaceImportApprovalService } from "../../application/imports/workspace-import-approval-service.ts";
 import { ProjectService } from "../../application/projects/project-service.ts";
 import { TaskService } from "../../application/tasks/task-service.ts";
 import { WorkforceHiringService, type WorkforceHiringModelPort } from "../../application/workforce/workforce-hiring-service.ts";
@@ -39,12 +42,37 @@ let projects: ProjectService | undefined;
 let tasks: TaskService | undefined;
 let approvals: ApprovalService | undefined;
 let importReconciliation: WorkspaceImportReconciliationService | undefined;
+let workspaceImportApproval: WorkspaceImportApprovalService | undefined;
 if (runtimeConfig && pool) {
   const authorization = new PostgresOrganizationAuthorization(pool);
   projects = new ProjectService({ authorization, repository: new PostgresProjectRepository(pool), ids: { next: () => randomUUID() }, clock: { now: () => new Date().toISOString() } });
   tasks = new TaskService({ authorization, repository: new PostgresTaskRepository(pool), ids: { next: () => randomUUID() }, clock: { now: () => new Date().toISOString() } });
   approvals = new ApprovalService({ authorization, repository: new PostgresApprovalRepository(pool), ids: { next: () => randomUUID() }, clock: { now: () => new Date().toISOString() } });
   importReconciliation = new WorkspaceImportReconciliationService({ authorization, repository: new PostgresWorkspaceImportLedgerRepository(pool) });
+  if (runtimeConfig.workspaceImportApprovalPolicyVersion && runtimeConfig.workspaceImportApprovalTtlSeconds !== undefined) {
+    const clock = { now: () => new Date().toISOString() };
+    const previews = new WorkspaceImportPreviewService({
+      authorization,
+      projects,
+      tasks,
+      principals: new PostgresImportPrincipalDirectoryReader(pool),
+      clock,
+    });
+    workspaceImportApproval = new WorkspaceImportApprovalService({
+      previews,
+      approvals,
+      policy: {
+        async resolve(input) {
+          return {
+            policyVersion: runtimeConfig.workspaceImportApprovalPolicyVersion!,
+            expiresAt: new Date(Date.parse(input.requestedAt) + runtimeConfig.workspaceImportApprovalTtlSeconds! * 1000).toISOString(),
+          };
+        },
+      },
+      clock,
+      mappingContractVersion: "workspace-import-mapping-v1",
+    });
+  }
   const profiles = new PostgresWorkforceProfileRepository(pool);
   const departments = new PostgresDepartmentRepository(pool);
   const requisitions = new PostgresWorkforceRequisitionRepository(pool);
@@ -79,6 +107,7 @@ const app = buildApiApp({
   ...(tasks ? { tasks } : {}),
   ...(approvals ? { approvals } : {}),
   ...(importReconciliation ? { importReconciliation } : {}),
+  ...(workspaceImportApproval ? { workspaceImportApproval } : {}),
 });
 await app.listen({ port, host });
 const mode=organizationContext?"Supabase identity and database configured":supabaseClientConfig?"Supabase sign-in configured; database API not connected":"local-only mode";

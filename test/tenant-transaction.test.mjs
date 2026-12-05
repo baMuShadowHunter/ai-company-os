@@ -134,3 +134,19 @@ test("COMMIT failure is treated as an unknown outcome and the client is discarde
   assert.equal(fake.releases.length, 1);
   assert.equal(fake.releases[0], commitError);
 });
+
+test("tenant transaction sets read isolation before role and tenant context", async () => {
+  const fake = fakePool();
+  const result = await withTenantTransaction(fake.pool, organizationId, async () => "read complete", {
+    isolationLevel: "repeatable read",
+    readOnly: true,
+  });
+  assert.equal(result, "read complete");
+  assert.deepEqual(fake.calls.map((call) => call.sql), [
+    "BEGIN",
+    "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY",
+    "SET LOCAL ROLE company_os_runtime",
+    "SELECT set_config('app.organization_id', $1, true)",
+    "COMMIT",
+  ]);
+});

@@ -2,6 +2,10 @@ import type { Pool, PoolClient } from "pg";
 
 export type TenantQueryClient = Pick<PoolClient, "query">;
 export type TenantTransactionWork<T> = (client: TenantQueryClient) => Promise<T>;
+export interface TenantTransactionOptions {
+  readonly isolationLevel?: "read committed" | "repeatable read" | "serializable";
+  readonly readOnly?: boolean;
+}
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -61,7 +65,7 @@ export async function withTenantTransaction<T>(
     throw new TypeError("Tenant transaction work callback is required.");
   }
 
-  const client = await pool.connect();
+  const isolationLevel = options.isolationLevel ?? "read committed";\n  if (!["read committed", "repeatable read", "serializable"].includes(isolationLevel)) {\n    throw new TypeError("A supported PostgreSQL transaction isolation level is required.");\n  }\n  const client = await pool.connect();
   let transactionOpen = false;
   let phase: "begin" | "work" | "commit" = "begin";
   let releaseError: Error | undefined;

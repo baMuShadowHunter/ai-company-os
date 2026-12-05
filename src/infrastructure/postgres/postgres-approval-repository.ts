@@ -177,7 +177,6 @@ export class PostgresApprovalRepository {
       throw new TypeError("Approval inbox requires a valid organization and bounded pagination.");
     }
     return withTenantTransaction(this.pool, organizationId, async (client: Pick<PoolClient, "query">) => {
-      await client.query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY");
       const countState = options.state ? " AND state=$2" : "";
       const countParams = options.state ? [organizationId, options.state] : [organizationId];
       const count = await client.query<{ total: string | number }>(
@@ -210,7 +209,7 @@ export class PostgresApprovalRepository {
         return { approval: toApproval(row), snapshot };
       });
       return { items, total: Number(count.rows[0]?.total ?? 0), limit: options.limit, offset: options.offset };
-    });
+    }, { isolationLevel: "repeatable read", readOnly: true });
   }
 
   async transition(input: ApprovalTransitionInput): Promise<ApprovalTransitionResult | null> {

@@ -6,7 +6,7 @@
 
 ## Context
 
-The Founder workspace stores local projects, tasks, workforce profiles, CEO decisions and plans in `company-os.local.v1`. The authenticated cloud API currently supports project/task creation and reads, plus task transitions. The cloud workspace panel reads at most 50 projects and 50 tasks per request and keeps those records separate from local data.
+The Founder workspace stores local projects, tasks, workforce profiles, CEO decisions and plans in `company-os.local.v1`. The authenticated cloud API currently supports project/task creation and reads, plus task transitions. The cloud workspace panel reads paginated project/task inventory in pages of 50, up to a safety limit of 5,000 records per collection, and keeps those records separate from local data.
 
 The local and cloud models are not interchangeable:
 
@@ -23,7 +23,7 @@ Therefore a direct JSON upload, field-copy, or best-effort merge would risk inco
 
 Do not enable local-to-cloud writes or automatic synchronization until all of the following are implemented and verified:
 
-1. **Read-only inventory first.** Fetch every cloud project/task page, record totals and versions, and retain a stable snapshot timestamp. Do not assume the first page represents the whole organization.
+1. **Read-only inventory first.** Fetch every cloud project/task page, validate page offsets and reported totals, enforce a bounded inventory limit, and retain the read timestamp. Do not assume the first page represents the whole organization. The current paginated read is not a transactionally consistent database snapshot and does not capture per-record versions; revalidate versions at commit time before any future write.
 2. **Explicit mapping preview.** Show each local record, its proposed cloud mapping, any matched cloud record, unresolved owner/manager/assignee references, unsupported status values and fields that will remain local-only.
 3. **No implicit identity conversion.** Resolve local human/role labels to active organization principal IDs through a verified directory. Never treat a local profile ID or display name as a cloud principal ID.
 4. **Conservative project matching.** Use the organization-scoped project key as a candidate match only. Require review when the key matches but the name/ownership differs. Never silently overwrite a cloud project.
@@ -45,6 +45,6 @@ Do not enable local-to-cloud writes or automatic synchronization until all of th
 ## Consequences
 
 - The first cloud-connected milestone remains read-only until live database access and full-page inventory are verified.
-- The next implementation slices should be: (a) complete cloud inventory pagination and snapshot consistency, (b) define and persist source identity/idempotency, (c) implement a dry-run preview with explicit mapping and conflict states, and only then (d) add CEO-confirmed writes.
+- The next implementation slices should be: (a) define a versioned inventory/read model and commit-time revalidation, (b) define and persist source identity/idempotency, (c) expand the dry-run preview into explicit field/owner mapping and conflict states, and only then (d) add CEO-confirmed writes.
 - Workforce profiles, CEO decisions and plans remain local-only until dedicated cloud schemas, authorization and APIs exist. They must not be silently discarded or flattened into project/task descriptions.
 - This decision intentionally delays sync rather than risk corrupting or duplicating company records.

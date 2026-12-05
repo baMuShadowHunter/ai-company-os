@@ -4,7 +4,7 @@ export type ProjectMatchStatus = "candidate_create" | "candidate_match_review" |
 export interface CloudProjectIdentity { id: string; key: string; name: string; status: string; }
 export interface CloudTaskIdentity { id: string; projectId: string; title: string; state: string; }
 export interface ProjectMigrationItem {
-  localProjectId: string; localKey: string; localName: string; status: ProjectMatchStatus;
+  localProjectId: string; localKey: string; localName: string; localStatus: string; status: ProjectMatchStatus;
   candidateCloudProjectIds: string[]; reason: string;
 }
 export interface TaskMigrationItem {
@@ -41,15 +41,15 @@ export function buildMigrationPreview(
     const candidates = key ? cloudByKey.get(key) ?? [] : [];
     const ids = candidates.map(candidate => candidate.id);
     if (key && (localKeyCounts.get(key) ?? 0) > 1) return {
-      localProjectId: item.id, localKey: item.key, localName: item.name, status: "duplicate_local_key",
+      localProjectId: item.id, localKey: item.key, localName: item.name, localStatus: item.status ?? "planning", status: "duplicate_local_key",
       candidateCloudProjectIds: ids, reason: "Multiple local projects share this key. Resolve local identity before migration.",
     };
     if (candidates.length > 1) return {
-      localProjectId: item.id, localKey: item.key, localName: item.name, status: "ambiguous_match",
+      localProjectId: item.id, localKey: item.key, localName: item.name, localStatus: item.status ?? "planning", status: "ambiguous_match",
       candidateCloudProjectIds: ids, reason: "Multiple cloud projects share this key. Human selection is required.",
     };
     if (candidates.length === 1) return {
-      localProjectId: item.id, localKey: item.key, localName: item.name, status: "candidate_match_review",
+      localProjectId: item.id, localKey: item.key, localName: item.name, localStatus: item.status ?? "planning", status: "candidate_match_review",
       candidateCloudProjectIds: ids,
       reason: normalize(candidates[0].name) === normalize(item.name)
         ? "Project key matches. Verify ownership and content; no merge is automatic."
@@ -57,11 +57,11 @@ export function buildMigrationPreview(
     };
     const status = normalize(item.status ?? "planning");
     if (status && !["planning", "active", "paused", "completed"].includes(status)) return {
-      localProjectId: item.id, localKey: item.key, localName: item.name, status: "unsupported_status",
+      localProjectId: item.id, localKey: item.key, localName: item.name, localStatus: item.status ?? "planning", status: "unsupported_status",
       candidateCloudProjectIds: [], reason: "No verified mapping exists for this local status. Keep this record local pending review.",
     };
     return {
-      localProjectId: item.id, localKey: item.key, localName: item.name, status: "candidate_create",
+      localProjectId: item.id, localKey: item.key, localName: item.name, localStatus: item.status ?? "planning", status: "candidate_create",
       candidateCloudProjectIds: [], reason: "No cloud project has this key. Candidate only; review status conversion and ownership before any write.",
     };
   });

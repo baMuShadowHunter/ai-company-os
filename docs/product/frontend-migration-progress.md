@@ -9,7 +9,7 @@
 - Project creation/editing/search/filtering, task capture/editing/status changes/search/filtering, workforce profile/role-charter editing/search, CEO decision recording/outcomes, manager planning briefs with CEO-approved task-draft creation, and a provenance-labelled daily brief export are functional in browser-local storage.
 - Tasks require a project, deliverable, acceptance criteria and evidence requirement; incomplete task drafts cannot start, and review/completion remain blocked until evidence and independent review exist.
 - Damaged storage is surfaced as a recovery state; regular edits are blocked until recovery.
-- The new UI is explicitly local-only; authenticated API, Supabase sync, Gemini and AI employee execution are not connected.
+- The local Founder workspace remains browser-local. The optional Cloud Account panel supports Supabase password sign-in/session restoration, server-verified organization membership, and authenticated read-only project/task inventory retrieval (50-item pages; 5,000-record safety limit per collection).\n- Once inventory loads, the panel shows a read-only local-to-cloud migration preview: project-key candidates, duplicate/ambiguous matches, unsupported local statuses, dependent-task blocks, task identity-review requirements, source/cloud counts, and the original local project status. It does not upload, merge, modify or delete data.\n- The paginated read validates page offsets and totals but is not a transactionally consistent snapshot; per-record version revalidation and all migration writes remain unimplemented.\n- Live Supabase database connectivity still depends on owner-side server configuration. Gemini runtime requests and AI employee execution are not connected.
 
 ## Remaining migration work
 

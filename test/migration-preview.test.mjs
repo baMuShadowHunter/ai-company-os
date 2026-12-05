@@ -55,7 +55,7 @@ test("local project statuses are classified conservatively without rejecting val
   assert.deepEqual(result.projects.map(item => item.localStatus), statuses);
   assert.deepEqual(result.projects.map(item => item.cloudStatusMapping), ["requires_review", "direct", "requires_review", "requires_review"]);
   assert.match(result.projects[0].reason, /defaults to active/);
-  assert.ok(result.projects.every(item => /status conversion/.test(item.reason)));
+  assert.ok(result.projects.filter(item => item.localStatus !== "active").every(item => /explicit status decision/.test(item.reason)));
 });
 
 test("unknown project statuses remain local and dependent tasks stay blocked", () => {

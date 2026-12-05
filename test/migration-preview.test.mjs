@@ -30,7 +30,7 @@ test("duplicate local and cloud keys remain ambiguous", () => {
 });
 
 test("unsupported project states are kept local and block dependent tasks", () => {
-  const result = buildMigrationPreview(workspace([project("p1", "paused", "Paused", "paused")], [task("t1", "p1", "Task")]), { projects: [], tasks: [] });
+  const result = buildMigrationPreview(workspace([project("p1", "legacy-state", "Legacy state", "legacy-state")], [task("t1", "p1", "Task")]), { projects: [], tasks: [] });
   assert.equal(result.projects[0].status, "unsupported_status");
   assert.equal(result.tasks[0].status, "blocked_unmapped_project");
   assert.equal(result.summary.localOnly, 1);

@@ -62,7 +62,9 @@ export function buildMigrationPreview(
     };
     return {
       localProjectId: item.id, localKey: item.key, localName: item.name, localStatus: item.status ?? "planning", cloudStatusMapping: (item.status ?? "planning") === "active" ? "direct" : "requires_review", status: "candidate_create",
-      candidateCloudProjectIds: [], reason: (item.status ?? "planning") === "active"\n        ? "No cloud project has this key. Cloud creation defaults to active; this status maps directly. Ownership still requires review."\n        : `No cloud project has this key. Cloud creation defaults to active, so local status “${item.status ?? "planning"}” requires an explicit status decision. Do not create until reviewed.`,
+      candidateCloudProjectIds: [], reason: (item.status ?? "planning") === "active"
+        ? "No cloud project has this key. Cloud creation defaults to active; this status maps directly. Ownership still requires review."
+        : `No cloud project has this key. Cloud creation defaults to active, so local status “${item.status ?? "planning"}” requires an explicit status decision. Do not create until reviewed.`,
     };
   });
   const projectByLocalId = new Map(projects.map(item => [item.localProjectId, item]));

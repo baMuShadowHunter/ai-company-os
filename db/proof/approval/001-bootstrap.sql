@@ -27,6 +27,7 @@ CREATE TABLE public.organization_roles (
   id uuid NOT NULL,
   organization_id uuid NOT NULL REFERENCES public.organizations(id),
   role_key text NOT NULL,
+  status text NOT NULL DEFAULT 'active',
   PRIMARY KEY (organization_id,id),
   UNIQUE (organization_id,role_key)
 );

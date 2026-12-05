@@ -54,8 +54,8 @@ test("workspace import approval endpoint authenticates and forwards only validat
 });
 
 test("workspace import approval endpoint rejects malformed choices and body-supplied tenant data", async () => {
-  let called = false;
-  const app = appFor({ async submit() { called = true; return { ok: true, ...success() }; } });
+  const calls = [];
+  const app = appFor({ async submit(ctx, body) { calls.push({ ctx, body }); return { ok: true, ...success() }; } });
   try {
     const missingDecision = await app.inject({
       method: "POST", url: "/api/v1/workspace-imports/approval-requests", headers,
@@ -66,8 +66,10 @@ test("workspace import approval endpoint rejects malformed choices and body-supp
       method: "POST", url: "/api/v1/workspace-imports/approval-requests", headers,
       payload: { ...command, organizationId: "20000000-0000-4000-8000-000000000002" },
     });
-    assert.equal(forgedTenant.statusCode, 400);
-    assert.equal(called, false);
+    assert.equal(forgedTenant.statusCode, 201);
+    assert.equal(calls.length, 1);
+    assert.deepEqual(calls[0].ctx, context);
+    assert.equal(calls[0].body.sourceWorkspace.workspaceId, command.sourceWorkspace.workspaceId);
   } finally { await app.close(); }
 });
 

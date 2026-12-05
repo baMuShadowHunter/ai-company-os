@@ -10,6 +10,10 @@ import type { WorkforceRequisitionCommand } from "../../domain/workforce-requisi
 import type { ProjectService } from "../../application/projects/project-service.ts";
 import type { TaskService } from "../../application/tasks/task-service.ts";
 import type { TaskCommand } from "../../domain/task.ts";
+import type { ApprovalCommand } from "../../domain/approval.ts";
+import type { ApprovalPayloadSnapshot, ApprovalService } from "../../application/approvals/approval-service.ts";
+import { ApprovalForbiddenError, ApprovalHumanDecisionRequiredError } from "../../application/approvals/approval-service.ts";
+import { ApprovalVersionConflictError } from "../../infrastructure/postgres/postgres-approval-repository.ts";
 import { createOrganizationContextGuard, readBearerCredential } from "./organization-context-guard.ts";
 import { resolveCredentialPrincipal } from "../../application/identity/organization-context-service.ts";
 
@@ -20,7 +24,7 @@ export interface ApiDependencies {
   readonly workforceHiring?: WorkforceHiringService;
   readonly geminiConfigured?: boolean;
   readonly projects?: ProjectService;
-  readonly tasks?: TaskService;
+  readonly tasks?: TaskService;\n  readonly approvals?: ApprovalService;
 }
 const healthResponseSchema = { type: "object", additionalProperties: false, required: ["status"], properties: { status: { type: "string", enum: ["ok", "ready", "not_ready"] } } } as const;
 const gapBodySchema = {
@@ -133,6 +137,66 @@ export function buildApiApp(dependencies: ApiDependencies): FastifyInstance {
         const result = await dependencies.workforceHiring!.transition(context, request.params.requisitionId, request.body.command, request.body.expectedVersion);
         if (!result.ok) return reply.code(failureStatus(result.code)).send({ error: { code: result.code.toUpperCase(), message: result.message, requestId: request.id } });
         return { ...result };
+      });
+    }
+
+    if (dependencies.approvals) {
+      const approvalParams = { type: "object", additionalProperties: false, required: ["approvalRequestId"], properties: { approvalRequestId: { type: "string", format: "uuid" } } } as const;
+      const approvalCommandSchema = {
+        type: "object", additionalProperties: true, required: ["type"],
+        properties: { type: { type: "string", enum: ["request", "decide", "revoke", "consume", "expire"] } },
+      } as const;
+      app.post("/api/v1/approvals", { preHandler: identityGuard }, async (request, reply) => {
+        const context = request.organizationContext;
+        if (!context) return reply.code(401).send({ error: { code: "AUTHENTICATION_REQUIRED", message: "Authenticated organization context is required.", requestId: request.id } });
+        try {
+          const approval = await dependencies.approvals!.createDraft(context);
+          return reply.code(201).send({ approval });
+        } catch (error) {
+          if (error instanceof ApprovalForbiddenError) return reply.code(403).send({ error: { code: "FORBIDDEN", message: error.message, requestId: request.id } });
+          throw error;
+        }
+      });
+      app.patch<{ Params: { approvalRequestId: string }; Body: { expectedVersion: number; command: ApprovalCommand; snapshot?: ApprovalPayloadSnapshot } }>("/api/v1/approvals/:approvalRequestId", {
+        preHandler: identityGuard,
+        schema: {
+          params: approvalParams,
+          body: {
+            type: "object", additionalProperties: false, required: ["expectedVersion", "command"],
+            properties: {
+              expectedVersion: { type: "integer", minimum: 0 },
+              command: approvalCommandSchema,
+              snapshot: {
+                type: "object", additionalProperties: false,
+                required: ["actionType", "target", "payloadHash", "previewHash", "payloadSnapshot"],
+                properties: {
+                  actionType: { type: "string", minLength: 1, maxLength: 120 },
+                  target: { type: "object", additionalProperties: false, required: ["resourceType", "resourceId"], properties: { resourceType: { type: "string", minLength: 1, maxLength: 80 }, resourceId: { type: "string", minLength: 1, maxLength: 200 } } },
+                  payloadHash: { type: "string", pattern: "^sha256:[a-f0-9]{64}$" },
+                  previewHash: { anyOf: [{ type: "string", pattern: "^sha256:[a-f0-9]{64}$" }, { type: "null" }] },
+                  payloadSnapshot: { type: "string", minLength: 2, maxLength: 2000000 },
+                },
+              },
+            },
+          },
+        },
+      }, async (request, reply) => {
+        const context = request.organizationContext;
+        if (!context) return reply.code(401).send({ error: { code: "AUTHENTICATION_REQUIRED", message: "Authenticated organization context is required.", requestId: request.id } });
+        try {
+          const result = await dependencies.approvals!.transition(context, request.params.approvalRequestId, request.body.expectedVersion, request.body.command, request.body.snapshot);
+          if (result === null) return reply.code(404).send({ error: { code: "NOT_FOUND", message: "The approval request was not found.", requestId: request.id } });
+          if (!result.ok) {
+            const status = result.code === "version_conflict" ? 409 : result.code === "invalid_transition" || result.code === "invalid_context" ? 400 : 422;
+            return reply.code(status).send({ error: { code: result.code.toUpperCase(), message: result.message, requestId: request.id } });
+          }
+          return { approval: result.approval, event: result.event };
+        } catch (error) {
+          if (error instanceof ApprovalForbiddenError || error instanceof ApprovalHumanDecisionRequiredError) return reply.code(403).send({ error: { code: error instanceof ApprovalHumanDecisionRequiredError ? "HUMAN_DECISION_REQUIRED" : "FORBIDDEN", message: error.message, requestId: request.id } });
+          if (error instanceof ApprovalVersionConflictError) return reply.code(409).send({ error: { code: "VERSION_CONFLICT", message: error.message, requestId: request.id } });
+          if (error instanceof TypeError) return reply.code(400).send({ error: { code: "INVALID_APPROVAL_INPUT", message: error.message, requestId: request.id } });
+          throw error;
+        }
       });
     }
 

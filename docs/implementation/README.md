@@ -42,3 +42,4 @@ These records distinguish implemented prototypes from production-approved capabi
 - [AI workforce hiring pipeline v0.1](workforce-hiring-pipeline-v0.1.md)
 - [Local Supabase runtime setup v0.1](../guides/local-supabase-runtime-setup-v0.1.md)
 - [Organization RBAC foundation v0.1](organization-rbac-foundation-v0.1.md)
+- [Approval HTTP integration v0.1](approval-http-integration-v0.1.md) — authenticated approval draft and transition endpoints.

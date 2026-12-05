@@ -8,6 +8,8 @@ import { PostgresWorkforceHiringAuthorization } from "../../infrastructure/postg
 import { PostgresOrganizationAuthorization } from "../../infrastructure/postgres/postgres-organization-authorization.ts";
 import { PostgresProjectRepository } from "../../infrastructure/postgres/project-repository.ts";
 import { PostgresTaskRepository } from "../../infrastructure/postgres/task-repository.ts";
+import { PostgresApprovalRepository } from "../../infrastructure/postgres/postgres-approval-repository.ts";
+import { ApprovalService } from "../../application/approvals/approval-service.ts";
 import { ProjectService } from "../../application/projects/project-service.ts";
 import { TaskService } from "../../application/tasks/task-service.ts";
 import { WorkforceHiringService, type WorkforceHiringModelPort } from "../../application/workforce/workforce-hiring-service.ts";
@@ -32,11 +34,11 @@ const organizationContext = runtimeConfig?.supabaseUrl && runtimeConfig.supabase
 
 let workforceHiring: WorkforceHiringService | undefined;
 let projects: ProjectService | undefined;
-let tasks: TaskService | undefined;
+let tasks: TaskService | undefined;\nlet approvals: ApprovalService | undefined;
 if (runtimeConfig && pool) {
   const authorization = new PostgresOrganizationAuthorization(pool);
   projects = new ProjectService({ authorization, repository: new PostgresProjectRepository(pool), ids: { next: () => randomUUID() }, clock: { now: () => new Date().toISOString() } });
-  tasks = new TaskService({ authorization, repository: new PostgresTaskRepository(pool), ids: { next: () => randomUUID() }, clock: { now: () => new Date().toISOString() } });
+  tasks = new TaskService({ authorization, repository: new PostgresTaskRepository(pool), ids: { next: () => randomUUID() }, clock: { now: () => new Date().toISOString() } });\n  approvals = new ApprovalService({ authorization, repository: new PostgresApprovalRepository(pool), ids: { next: () => randomUUID() }, clock: { now: () => new Date().toISOString() } });
   const profiles = new PostgresWorkforceProfileRepository(pool);
   const departments = new PostgresDepartmentRepository(pool);
   const requisitions = new PostgresWorkforceRequisitionRepository(pool);
@@ -68,7 +70,7 @@ const app = buildApiApp({
   ...(organizationContext ? { organizationContext } : {}),
   ...(workforceHiring ? { workforceHiring, geminiConfigured: !!(runtimeConfig?.geminiApiKey && runtimeConfig?.geminiModel) } : {}),
   ...(projects ? { projects } : {}),
-  ...(tasks ? { tasks } : {}),
+  ...(tasks ? { tasks } : {}),\n  ...(approvals ? { approvals } : {}),
 });
 await app.listen({ port, host });
 const mode=organizationContext?"Supabase identity and database configured":supabaseClientConfig?"Supabase sign-in configured; database API not connected":"local-only mode";

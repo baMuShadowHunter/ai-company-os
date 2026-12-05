@@ -46,3 +46,4 @@ These records distinguish implemented prototypes from production-approved capabi
 - [Approval inbox read model v0.1](approval-inbox-read-model-v0.1.md) — tenant-scoped paginated approval inbox with immutable payload snapshots.
 - [CEO approval inbox UI v0.1](approval-inbox-ui-v0.1.md) — authenticated human review of immutable approval snapshots.
 - [Approval event history v0.1](approval-event-history-v0.1.md) — tenant-scoped append-only decision timeline.
+- [Durable workspace import ledger schema v0.1](workspace-import-ledger-schema-v0.1.md) — append-only source identity, idempotency and CEO-approval binding.

@@ -1,0 +1,47 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { buildMigrationPreview } from "../frontend/migration-preview.ts";
+
+const workspace = (projects, tasks = []) => ({ workspaceId: "workspace-test", projects, tasks, people: [], decisions: [], plans: [] });
+const project = (id, key, name, status = "active") => ({ id, key, name, status });
+const task = (id, projectId, title) => ({ id, projectId, title });
+
+test("unmatched projects are create candidates but preview never enables writes", () => {
+  const result = buildMigrationPreview(workspace([project("p1", "new", "New")]), { projects: [], tasks: [] }, "2026-12-05T00:00:00.000Z");
+  assert.equal(result.projects[0].status, "candidate_create");
+  assert.equal(result.summary.candidateCreate, 1);
+  assert.equal(result.writesEnabled, false);
+  assert.equal(result.generatedAt, "2026-12-05T00:00:00.000Z");
+});
+
+test("matching project keys require review even when names match", () => {
+  const result = buildMigrationPreview(workspace([project("p1", "same", "Same")]), { projects: [{ id: "c1", key: " SAME ", name: "Same", status: "active" }], tasks: [] });
+  assert.equal(result.projects[0].status, "candidate_match_review");
+  assert.deepEqual(result.projects[0].candidateCloudProjectIds, ["c1"]);
+});
+
+test("duplicate local and cloud keys remain ambiguous", () => {
+  const result = buildMigrationPreview(workspace([project("p1", "dup", "One"), project("p2", "dup", "Two")]), {
+    projects: [{ id: "c1", key: "dup", name: "One", status: "active" }, { id: "c2", key: "dup", name: "One", status: "active" }], tasks: [],
+  });
+  assert.deepEqual(result.projects.map(item => item.status), ["duplicate_local_key", "duplicate_local_key"]);
+  assert.deepEqual(result.projects[0].candidateCloudProjectIds, ["c1", "c2"]);
+  assert.equal(result.summary.ambiguous, 2);
+});
+
+test("unsupported project states are kept local and block dependent tasks", () => {
+  const result = buildMigrationPreview(workspace([project("p1", "paused", "Paused", "paused")], [task("t1", "p1", "Task")]), { projects: [], tasks: [] });
+  assert.equal(result.projects[0].status, "unsupported_status");
+  assert.equal(result.tasks[0].status, "blocked_unmapped_project");
+  assert.equal(result.summary.localOnly, 1);
+  assert.equal(result.summary.blockedTasks, 1);
+});
+
+test("tasks are never matched by title and require durable idempotency", () => {
+  const result = buildMigrationPreview(workspace([project("p1", "same", "Same")], [task("t1", "p1", "Repeated")]), {
+    projects: [{ id: "c1", key: "same", name: "Same", status: "active" }],
+    tasks: [{ id: "ct1", projectId: "c1", title: "Repeated", state: "ready" }],
+  });
+  assert.equal(result.tasks[0].status, "manual_identity_review");
+  assert.match(result.tasks[0].reason, /idempotency/);
+});

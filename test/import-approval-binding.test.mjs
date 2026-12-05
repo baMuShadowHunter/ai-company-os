@@ -77,3 +77,16 @@ test("non-active local project states cannot be approved without an explicit clo
   const approved = build({ preview: reviewPreview, decisions: decisions.map(item => item.sourceRecordKind === "project" ? { ...item, statusDecision: "active" } : item) });
   assert.match(approved.payloadHash, /^sha256:/);
 });
+
+test("reviewed actions cannot bypass preview ambiguity or blocked task dependencies", () => {
+  assert.throws(() => build({ decisions: decisions.map(item => item.sourceRecordKind === "project" ? { ...item, action: "create", targetRecordId: null, expectedTargetVersion: null } : item), preview: { ...preview, projects: [{ ...preview.projects[0], status: "ambiguous_match" }] } }), /candidate_create/);
+  assert.throws(() => build({ decisions: decisions.map(item => item.sourceRecordKind === "task" ? { ...item, action: "create", targetRecordId: null, expectedTargetVersion: null } : item), preview: { ...preview, tasks: [{ localTaskId: "local-t1", status: "blocked_unmapped_project" }] } }), /must remain local/);
+});
+test("cloud project status overrides are limited to explicit create reviews and supported states", () => {
+  const reviewPreview = { ...preview, projects: [{ ...preview.projects[0], cloudStatusMapping: "requires_review" }] };
+  const withStatus = decisions.map(item => item.sourceRecordKind === "project" ? { ...item, statusDecision: "archived" } : item);
+  assert.match(build({ preview: reviewPreview, decisions: withStatus }).payloadHash, /^sha256:/);
+  assert.throws(() => build({ preview: reviewPreview, decisions: decisions.map(item => item.sourceRecordKind === "project" ? { ...item, statusDecision: "completed" } : item) }), /must be active or archived/);
+  assert.throws(() => build({ preview: reviewPreview, decisions: decisions.map(item => item.sourceRecordKind === "project" ? { ...item, action: "reuse", targetRecordId: "cloud-p1", expectedTargetVersion: 4, statusDecision: "active" } : item) }), /only for a create decision/);
+  assert.throws(() => build({ decisions: decisions.map(item => item.sourceRecordKind === "task" ? { ...item, statusDecision: "ready" } : item) }), /Task status decisions are not supported/);
+});

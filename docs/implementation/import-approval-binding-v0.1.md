@@ -19,7 +19,9 @@
 - Validates source fingerprints and explicit create/reuse/skip decisions.
 - A reuse decision must name an existing cloud record and the exact version captured in the preview.
 - Canonically sorts reviewed decisions so harmless input ordering does not change the approval payload.
-- Requires an explicit status decision for project states whose cloud mapping is not direct.
+- Restricts project create/reuse actions to the exact preview classifications; ambiguous, duplicate and unsupported projects cannot be promoted by changing the decision payload.
+- Restricts task create/reuse to records whose parent project is safely mappable; blocked tasks can only be skipped.
+- Restricts reviewed project status overrides to `active` or `archived`, only for explicit create reviews. Task status overrides are rejected because imported tasks begin as drafts.
 - Produces an immutable canonical snapshot and a payload hash suitable for the existing approval domain's exact action/target/hash binding.
 
 ## Safety boundary

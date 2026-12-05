@@ -105,9 +105,32 @@ export function createImportApprovalBinding(input: {
     } else if (decision.targetRecordId !== null || decision.expectedTargetVersion !== null) {
       throw new TypeError("Create and skip decisions must not claim an existing cloud target or version.");
     }
-    if (decision.statusDecision !== null && (typeof decision.statusDecision !== "string" || !decision.statusDecision.trim())) throw new TypeError("A status decision must be non-empty text or null.");
-    if (source.sourceRecordKind === "project" && decision.action !== "skip" && previewRecord.cloudStatusMapping === "requires_review" && !decision.statusDecision) {
-      throw new TypeError("This project's local status requires an explicit reviewed cloud status decision.");
+    if (source.sourceRecordKind === "project") {
+      if (decision.action === "create" && previewRecord.status !== "candidate_create") {
+        throw new TypeError("A project can be created only when the approved preview classifies it as candidate_create.");
+      }
+      if (decision.action === "reuse" && previewRecord.status !== "candidate_match_review") {
+        throw new TypeError("A project can be reused only when the approved preview contains one unambiguous candidate match.");
+      }
+      if (decision.statusDecision !== null) {
+        if (decision.action !== "create" || previewRecord.cloudStatusMapping !== "requires_review") {
+          throw new TypeError("A project status override is allowed only for a create decision whose preview explicitly requires status review.");
+        }
+        if (decision.statusDecision !== "active" && decision.statusDecision !== "archived") {
+          throw new TypeError("A reviewed cloud project status must be active or archived.");
+        }
+      }
+      if (decision.action === "create" && previewRecord.cloudStatusMapping === "requires_review" && !decision.statusDecision) {
+        throw new TypeError("This project's local status requires an explicit reviewed cloud status decision.");
+      }
+    } else {
+      if (previewRecord.status === "blocked_unmapped_project" && decision.action !== "skip") {
+        throw new TypeError("A task with an unmapped or ambiguous parent project must remain local or be skipped.");
+      }
+      if (decision.action !== "skip" && previewRecord.status !== "manual_identity_review") {
+        throw new TypeError("A task can be created or reused only after its parent project is safely mapped.");
+      }
+      if (decision.statusDecision !== null) throw new TypeError("Task status decisions are not supported by this mapping contract; imported tasks begin as drafts.");
     }
     return { sourceRecordKind: source.sourceRecordKind, sourceRecordId: source.sourceRecordId, sourceFingerprint: decision.sourceFingerprint, action: decision.action, targetRecordId: decision.targetRecordId, expectedTargetVersion: decision.expectedTargetVersion, statusDecision: decision.statusDecision };
   }).sort((left, right) => left.sourceRecordKind.localeCompare(right.sourceRecordKind) || left.sourceRecordId.localeCompare(right.sourceRecordId));

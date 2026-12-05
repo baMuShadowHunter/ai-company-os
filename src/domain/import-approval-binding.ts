@@ -65,7 +65,7 @@ export function createImportApprovalBinding(input: {
       expected.set(key, record);
     }
   }
-  if (!Array.isArray(input.decisions) || input.decisions.length !== expected.size) throw new TypeError("Every preview source record must have exactly one explicit reviewed decision.");
+  if (!Array.isArray(input.decisions) || input.decisions.length !== expected.size) throw new TypeError("Every preview source record must be represented exactly once by an explicit reviewed decision.");
   const versions = readVersionInventory(preview);
   const seen = new Set<string>();
   const decisions = input.decisions.map((decision) => {

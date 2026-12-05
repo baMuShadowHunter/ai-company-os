@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { verifyApprovedWorkspaceImport } from "../src/domain/approved-workspace-import.ts";
 import { createImportApprovalBinding } from "../src/domain/import-approval-binding.ts";
 import { resolveImportPrincipalMappings } from "../src/domain/import-principal-mapping.ts";
-import { fingerprintSourceRecord } from "../src/domain/source-import-identity.ts";
+import { canonicalizeSourcePayload, fingerprintSourceRecord } from "../src/domain/source-import-identity.ts";
 
 const organizationId = "10000000-0000-4000-8000-000000000001";
 const workspaceId = "workspace-a";
@@ -104,9 +104,10 @@ test("rejects non-canonical snapshot JSON and invalid source fingerprints", () =
   assert.throws(() => verifyApprovedWorkspaceImport({
     ...value, snapshot: { ...value.snapshot, payloadSnapshot: nonCanonical },
   }), /canonical JSON/);
-  const bad = { ...parsed, decisions: [{ ...parsed.decisions[0], sourceFingerprint: "sha256:" + "f".repeat(64) }] };
-  const badText = JSON.stringify(bad, Object.keys(bad).sort());
+  const bad = structuredClone(parsed);
+  bad.sourceRecords.projects[0].name = "Tampered Project";
+  const badText = canonicalizeSourcePayload(bad);
   assert.throws(() => verifyApprovedWorkspaceImport({
     ...value, snapshot: { ...value.snapshot, payloadSnapshot: badText },
-  }), /canonical JSON|source fingerprint/);
+  }), /source fingerprint/);
 });

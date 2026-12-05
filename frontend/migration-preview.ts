@@ -55,18 +55,19 @@ export function buildMigrationPreview(
         ? "Project key matches. Verify ownership and content; no merge is automatic."
         : "Project key matches but names differ. Verify identity; no cloud record will be overwritten.",
     };
-    const status = normalize(item.status ?? "");
-    if (status && !["active", "archived", "planned", "on track", "at risk", "blocked"].includes(status)) return {
+    const status = normalize(item.status ?? "planning");
+    if (status && !["planning", "active", "paused", "completed"].includes(status)) return {
       localProjectId: item.id, localKey: item.key, localName: item.name, status: "unsupported_status",
       candidateCloudProjectIds: [], reason: "No verified mapping exists for this local status. Keep this record local pending review.",
     };
     return {
       localProjectId: item.id, localKey: item.key, localName: item.name, status: "candidate_create",
-      candidateCloudProjectIds: [], reason: "No cloud project has this key. Candidate only; no write is authorized.",
+      candidateCloudProjectIds: [], reason: "No cloud project has this key. Candidate only; review status conversion and ownership before any write.",
     };
   });
+  const projectByLocalId = new Map(projects.map(item => [item.localProjectId, item]));
   const tasks = local.tasks.map((task): TaskMigrationItem => {
-    const parent = projects.find(item => item.localProjectId === task.projectId);
+    const parent = projectByLocalId.get(task.projectId);
     const blocked = !parent || ["ambiguous_match", "duplicate_local_key", "unsupported_status"].includes(parent.status);
     return {
       localTaskId: task.id, localTitle: task.title,

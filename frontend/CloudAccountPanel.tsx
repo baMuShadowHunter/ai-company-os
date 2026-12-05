@@ -1,5 +1,8 @@
 import { useEffect,useState,type FormEvent } from "react";
 import { createClient,type Session,type SupabaseClient } from "@supabase/supabase-js";
+import { useMemo } from "react";
+import { buildMigrationPreview } from "./migration-preview";
+import type { WorkspaceState } from "./workspace";
 interface PublicClientConfig{authConfigured:boolean;supabaseUrl?:string;supabasePublishableKey?:string;}
 interface Organization{organizationId:string;slug:string;displayName:string;status:"active";}
 interface OrganizationContext{principalId:string;principalKind:string;organizationId:string;}
@@ -28,7 +31,7 @@ async function fetchCompleteCloudInventory<T>(resource:"projects"|"tasks",header
  if(items.length!==expectedTotal)throw new Error(`The cloud ${resource} inventory is incomplete (${items.length} of ${expectedTotal}). No records were changed.`);
  return{items,total:expectedTotal??0};
 }
-export function CloudAccountPanel({onClose}:{onClose:()=>void}){
+export function CloudAccountPanel({onClose,localWorkspace}:{onClose:()=>void;localWorkspace:WorkspaceState}){
  const[config,setConfig]=useState<PublicClientConfig|null>(null),[configLoading,setConfigLoading]=useState(true),[client,setClient]=useState<SupabaseClient|null>(null),[session,setSession]=useState<Session|null>(null);
  const[organizations,setOrganizations]=useState<Organization[]>([]),[selectedOrganizationId,setSelectedOrganizationId]=useState(""),[verifiedContext,setVerifiedContext]=useState<OrganizationContext|null>(null);
  const[cloudData,setCloudData]=useState<CloudSnapshot|null>(null),[cloudDataLoading,setCloudDataLoading]=useState(false),[cloudDataError,setCloudDataError]=useState(""),[refreshKey,setRefreshKey]=useState(0);
@@ -63,6 +66,7 @@ export function CloudAccountPanel({onClose}:{onClose:()=>void}){
    .finally(()=>{if(active)setCloudDataLoading(false);});
   return()=>{active=false;};
  },[session,verifiedContext,refreshKey]);
+ const migrationPreview=useMemo(()=>cloudData?buildMigrationPreview(localWorkspace,{projects:cloudData.projects,tasks:cloudData.tasks},cloudData.snapshotAt):null,[localWorkspace,cloudData]);
  const signIn=async(event:FormEvent<HTMLFormElement>)=>{
   event.preventDefault();if(!client)return;setBusy(true);setMessage("");setMessageKind("info");
   try{const{error}=await client.auth.signInWithPassword({email:email.trim(),password});
@@ -94,6 +98,20 @@ export function CloudAccountPanel({onClose}:{onClose:()=>void}){
     <button className="button secondary compact" type="button" onClick={()=>setRefreshKey(value=>value+1)} disabled={cloudDataLoading}>Refresh</button></div>
    {cloudDataLoading&&<p role="status">Loading cloud projects and tasks…</p>}
    {cloudDataError&&<p className="auth-message error" role="alert">{cloudDataError}</p>}
+   {cloudData&&migrationPreview&&<section className="migration-preview" aria-labelledby="migration-preview-title">
+    <div className="migration-preview-heading"><div><span className="eyebrow">DATA SAFETY · READ ONLY</span><h4 id="migration-preview-title">Local → cloud migration preview</h4><p>Classification only. Nothing is uploaded, merged, modified or deleted.</p></div><span className="migration-readonly">Writes disabled</span></div>
+    <div className="migration-count-grid">
+     <div><span>Local projects</span><strong>{migrationPreview.sourceCounts.projects}</strong></div><div><span>Cloud projects</span><strong>{migrationPreview.cloudCounts.projects}</strong></div>
+     <div><span>Local tasks</span><strong>{migrationPreview.sourceCounts.tasks}</strong></div><div><span>Cloud tasks</span><strong>{migrationPreview.cloudCounts.tasks}</strong></div>
+    </div><div className="migration-summary">
+     <div><strong>{migrationPreview.summary.candidateCreate}</strong><span>Project create candidates</span></div><div><strong>{migrationPreview.summary.candidateMatchReview}</strong><span>Project matches to review</span></div>
+     <div><strong>{migrationPreview.summary.ambiguous}</strong><span>Ambiguous projects</span></div><div><strong>{migrationPreview.summary.blockedTasks}</strong><span>Tasks blocked by project identity</span></div>
+     <div><strong>{migrationPreview.summary.manualTaskReview}</strong><span>Tasks needing identity review</span></div><div><strong>{migrationPreview.summary.localOnly}</strong><span>Projects kept local</span></div>
+    </div><div className="migration-records"><h5>Project classification</h5>
+     {migrationPreview.projects.length?<ul>{migrationPreview.projects.map(item=><li key={item.localProjectId}><div><strong>{item.localName}</strong><span>{item.localKey} · {item.status.replaceAll("_"," ")}</span></div><p>{item.reason}</p>{item.candidateCloudProjectIds.length>0&&<small>Cloud candidate IDs: {item.candidateCloudProjectIds.join(", ")}</small>}</li>)}</ul>:<p>No local projects to classify.</p>}
+     <h5>Task classification</h5>{migrationPreview.tasks.length?<ul>{migrationPreview.tasks.map(item=><li key={item.localTaskId}><div><strong>{item.localTitle}</strong><span>{item.status.replaceAll("_"," ")}</span></div><p>{item.reason}</p></li>)}</ul>:<p>No local tasks to classify.</p>}
+    </div><p className="cloud-data-footnote">Workspace {migrationPreview.workspaceId} · Preview generated {new Date(migrationPreview.generatedAt).toLocaleString()}. Project key matches are candidates for human review, not proof of identity. Task titles are never used as identity. A future migration requires explicit field mapping, authorization and server-side idempotency.</p>
+   </section>}
    {cloudData&&<div className="cloud-data-grid">
     <div><h4>Projects ({cloudData.projectTotal})</h4>{cloudData.projects.length?<ul>{cloudData.projects.map(project=><li key={project.id}><strong>{project.name}</strong><span>{project.key} · {project.status}</span></li>)}</ul>:<p>No cloud projects yet.</p>}</div>
     <div><h4>Tasks ({cloudData.taskTotal})</h4>{cloudData.tasks.length?<ul>{cloudData.tasks.map(task=><li key={task.id}><strong>{task.title}</strong><span>{task.state} · project {task.projectId}</span></li>)}</ul>:<p>No cloud tasks yet.</p>}</div>

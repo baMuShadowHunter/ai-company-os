@@ -40,3 +40,24 @@
 .cloud-data-grid li:last-child{padding-bottom:0;border:0}
 .cloud-data-grid li span,.cloud-data-grid p{color:var(--muted);font-size:11px}
 @media(max-width:700px){.cloud-data-grid{grid-template-columns:1fr}.cloud-data-heading{align-items:flex-start}}
+
+.migration-preview{margin-top:16px;padding:15px;border:1px solid #3a5279;border-radius:11px;background:#101d31}
+.migration-preview-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.migration-preview-heading h4{margin:5px 0;font:700 14px Manrope;color:var(--text)}
+.migration-preview-heading p{margin:0;color:var(--muted);font-size:11px;line-height:1.5}
+.migration-readonly{flex:none;padding:5px 8px;border:1px solid #52627b;border-radius:20px;color:#c7d5ed;font-size:9px}
+.migration-count-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:13px}
+.migration-count-grid>div,.migration-summary>div{display:grid;gap:5px;padding:10px;border:1px solid var(--line);border-radius:8px;background:#111b2d}
+.migration-count-grid span,.migration-summary span{color:var(--muted);font-size:10px;line-height:1.4}
+.migration-count-grid strong{font:700 20px Manrope}
+.migration-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:9px}
+.migration-summary strong{font:700 18px Manrope}
+.migration-records{margin-top:15px}
+.migration-records h5{margin:14px 0 8px;font-size:11px;color:#dbe6f5}
+.migration-records ul{display:grid;gap:7px;margin:0;padding:0;list-style:none}
+.migration-records li{padding:10px;border:1px solid var(--line);border-radius:8px;background:#111b2d;overflow-wrap:anywhere}
+.migration-records li>div{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:11px}
+.migration-records li>div span,.migration-records li small{color:var(--muted);font-size:10px}
+.migration-records li p{margin:7px 0 0;color:#b4c2d7;font-size:10px;line-height:1.5}
+.migration-records li small{display:block;margin-top:6px}
+@media(max-width:560px){.migration-count-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.migration-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.migration-preview-heading{flex-direction:column}}

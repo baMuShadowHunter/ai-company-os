@@ -45,3 +45,16 @@ test("tasks are never matched by title and require durable idempotency", () => {
   assert.equal(result.tasks[0].status, "manual_identity_review");
   assert.match(result.tasks[0].reason, /idempotency/);
 });
+
+test("local project statuses are classified conservatively without rejecting valid Founder workspace states", () => {
+  const statuses = ["planning", "active", "paused", "completed"];
+  const result = buildMigrationPreview(workspace(statuses.map((status, index) => project("p" + index, "key-" + index, status, status))), { projects: [], tasks: [] });
+  assert.deepEqual(result.projects.map(item => item.status), statuses.map(() => "candidate_create"));
+  assert.ok(result.projects.every(item => /status conversion/.test(item.reason)));
+});
+
+test("unknown project statuses remain local and dependent tasks stay blocked", () => {
+  const result = buildMigrationPreview(workspace([project("p1", "custom", "Custom", "custom-state")], [task("t1", "p1", "Task")]), { projects: [], tasks: [] });
+  assert.equal(result.projects[0].status, "unsupported_status");
+  assert.equal(result.tasks[0].status, "blocked_unmapped_project");
+});

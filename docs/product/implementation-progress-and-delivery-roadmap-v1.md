@@ -1,12 +1,12 @@
 # AI Company OS — implementation progress and delivery roadmap v1
 
-- Snapshot date: 2026-12-04
+- Snapshot date: 2026-12-05
 - Branch: `dev`
 - Product owner: Founder / CEO
 - Product mode: owner-operated personal Company OS
 - Status: living delivery baseline; update this document when implementation evidence changes
 
- > **Verified update — 2026-12-04:** The current React Founder workspace is browser-local by default and has automated Chromium/WCAG coverage. An optional Supabase sign-in panel, public client-config endpoint and server-verified organization identity flow are implemented. Browser tests mock Supabase/Auth responses; live sign-in and database API access remain pending local `DATABASE_URL` configuration. Project/task cloud CRUD and sync are not yet wired into React. See ADR 0013–0016.
+> **Verified update — 2026-12-05:** The React Cloud Account panel now shows a read-only local-to-cloud migration preview after the authenticated cloud inventory loads. It compares local/cloud counts, classifies project keys, flags ambiguity and unsupported states, and keeps tasks in manual identity review unless their parent project is ambiguous (then blocked). Project create candidates explicitly require status/ownership review. The preview never writes data. CI run #280 passed on commit `01d3cfcc`; run #279 failed on an unused variable and was superseded by the cleanup commit. Live Supabase runtime configuration and migration writes remain unverified/disabled.
 
 > **Workspace data-safety update — 2026-12-04:** The local browser workspace now reads persisted data through a separately tested storage adapter. Malformed JSON, invalid collection shapes and browser storage read failures enter a recovery state instead of silently loading empty collections. Normal writes and normal backup export are blocked while recovery is active; the original raw value can be exported where readable, a known-good JSON backup can be imported, or the owner can explicitly reset that browser workspace. Automated tests cover new, valid, malformed, invalid-shape and storage-unavailable cases. The UI remains localStorage-only; this change does not add cloud sync or agent execution.
 
@@ -16,7 +16,7 @@
 - The React slice covers Overview, Today, Projects, Tasks, AI Workforce, CEO Decisions and Plans & Reviews, including searchable/filterable project/task lists, daily brief export, project/task editing, guarded task status changes, role charter editing, decision outcomes and manager planning briefs.
 - Project and task creation/editing use the existing `company-os.local.v1` browser key. Task capture requires a deliverable, acceptance criteria and evidence requirement; planning approval creates unassigned task drafts that still need a complete task contract.
 - Import/export retains `company-os-backup-v1`; restore validates the selected backup and previews record counts before an explicit replacement confirmation. A safety backup is downloaded before writing the restore.
-- The React UI is local-only. It does not yet use authenticated project/task APIs, Supabase cloud sync, Gemini or AI employee execution.
+- The React local workspace remains browser-local. An optional authenticated panel reads a separate paginated cloud inventory and produces a read-only migration classification; it does not synchronize or write local/cloud records.
 - Production frontend build is now a CI requirement. See `docs/product/frontend-migration-progress.md` and ADR 0014.
 
 ## Current technology baseline
@@ -26,7 +26,7 @@
 - **Backend:** Node.js 26+, strict TypeScript 5.9, Fastify 5.
 - **Database/auth:** Supabase PostgreSQL 17 and Supabase Auth. The React app now has optional Supabase password sign-in, session restoration, bearer-token API calls, active organization discovery and verified organization context. CI tests mock the Supabase network and PostgreSQL adapter; live account/database verification still requires the local restricted `DATABASE_URL`.
 - **AI:** Gemini Developer API role-design adapter exists. A consumer Gemini subscription does not itself configure a server API key or prove live API access.
-- **Current cloud API slice:** authenticated project/task create, get, transition and collection listing endpoints exist in the backend composition. The React UI can sign in, verify membership, and read a separate cloud project/task snapshot (up to 50 each) using authenticated GET requests. It does not write cloud data or synchronize local records.
+- **Current cloud API slice:** authenticated project/task create, get, transition and collection listing endpoints exist in the backend composition. The React UI can sign in, verify membership, and read a complete paginated cloud project/task inventory (up to 5,000 of each) using authenticated GET requests. It can classify local records against that snapshot in a read-only preview. It does not write cloud data or synchronize local records.
 - **Task listing SQL:** GitHub Actions exposed a remaining bind-parameter defect in the task collection query: the generated `LIMIT`/`OFFSET` positions were numeric literals rather than `$n` placeholders. The query now emits parameter placeholders based on whether the optional project filter is present. PostgreSQL integration tests exercise both filtered and unfiltered listing; the correction is verified by successful PostgreSQL integration tests in GitHub Actions run #47336539069.
 
 ## 1. Executive status
@@ -540,3 +540,14 @@ This is the acceptance target for the full vision. The phases above are the deli
 - API reads use `Cache-Control: no-store`; errors are displayed without falling back to local data or pretending the snapshot is current.
 - CI run #271 passed type-check, build, dependency audit, API/domain tests, browser tests (with mocked Supabase/API responses), and PostgreSQL proofs.
 - Live cloud project/task reads remain unverified until the owner configures the restricted `DATABASE_URL`. Conflict-safe sync and offline reconciliation remain unimplemented.
+
+
+## Verified migration preview slice — 2026-12-05
+
+- `frontend/migration-preview.ts` performs deterministic project-key classification and refuses automatic merges; project candidates require status and ownership review.
+- Local project statuses supported by the current Founder form (`planning`, `active`, `paused`, `completed`) are recognized as candidates only. Unknown statuses remain local.
+- Tasks are never title-matched. Tasks with a clear parent project remain manual identity review; tasks whose parent is ambiguous, duplicated or unsupported are blocked.
+- The React Cloud Account panel receives the current browser-local workspace state, compares local/cloud counts and displays per-record reasons alongside the cloud inventory.
+- Cloud inventory is fetched page-by-page with count/offset/limit validation and a 5,000-record safety ceiling; a changing total or incomplete page fails closed.
+- All migration controls remain read-only. No merge, create, overwrite, delete or upload action exists.
+- Verification before this UI integration: migration planner tests and CI run #280 passed on `01d3cfcc`. The UI integration itself requires a new CI result.

@@ -34,11 +34,13 @@ const organizationContext = runtimeConfig?.supabaseUrl && runtimeConfig.supabase
 
 let workforceHiring: WorkforceHiringService | undefined;
 let projects: ProjectService | undefined;
-let tasks: TaskService | undefined;\nlet approvals: ApprovalService | undefined;
+let tasks: TaskService | undefined;
+let approvals: ApprovalService | undefined;
 if (runtimeConfig && pool) {
   const authorization = new PostgresOrganizationAuthorization(pool);
   projects = new ProjectService({ authorization, repository: new PostgresProjectRepository(pool), ids: { next: () => randomUUID() }, clock: { now: () => new Date().toISOString() } });
-  tasks = new TaskService({ authorization, repository: new PostgresTaskRepository(pool), ids: { next: () => randomUUID() }, clock: { now: () => new Date().toISOString() } });\n  approvals = new ApprovalService({ authorization, repository: new PostgresApprovalRepository(pool), ids: { next: () => randomUUID() }, clock: { now: () => new Date().toISOString() } });
+  tasks = new TaskService({ authorization, repository: new PostgresTaskRepository(pool), ids: { next: () => randomUUID() }, clock: { now: () => new Date().toISOString() } });
+  approvals = new ApprovalService({ authorization, repository: new PostgresApprovalRepository(pool), ids: { next: () => randomUUID() }, clock: { now: () => new Date().toISOString() } });
   const profiles = new PostgresWorkforceProfileRepository(pool);
   const departments = new PostgresDepartmentRepository(pool);
   const requisitions = new PostgresWorkforceRequisitionRepository(pool);
@@ -70,7 +72,8 @@ const app = buildApiApp({
   ...(organizationContext ? { organizationContext } : {}),
   ...(workforceHiring ? { workforceHiring, geminiConfigured: !!(runtimeConfig?.geminiApiKey && runtimeConfig?.geminiModel) } : {}),
   ...(projects ? { projects } : {}),
-  ...(tasks ? { tasks } : {}),\n  ...(approvals ? { approvals } : {}),
+  ...(tasks ? { tasks } : {}),
+  ...(approvals ? { approvals } : {}),
 });
 await app.listen({ port, host });
 const mode=organizationContext?"Supabase identity and database configured":supabaseClientConfig?"Supabase sign-in configured; database API not connected":"local-only mode";

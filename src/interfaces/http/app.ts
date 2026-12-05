@@ -24,7 +24,8 @@ export interface ApiDependencies {
   readonly workforceHiring?: WorkforceHiringService;
   readonly geminiConfigured?: boolean;
   readonly projects?: ProjectService;
-  readonly tasks?: TaskService;\n  readonly approvals?: ApprovalService;
+  readonly tasks?: TaskService;
+  readonly approvals?: ApprovalService;
 }
 const healthResponseSchema = { type: "object", additionalProperties: false, required: ["status"], properties: { status: { type: "string", enum: ["ok", "ready", "not_ready"] } } } as const;
 const gapBodySchema = {

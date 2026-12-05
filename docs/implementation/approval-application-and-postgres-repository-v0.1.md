@@ -1,7 +1,7 @@
 # Approval application service and PostgreSQL repository v0.1
 
 - Date: 2026-12-05
-- Status: Application authorization boundary and PostgreSQL repository implementation added; API routes are not wired
+- Status: Application authorization, PostgreSQL repository, authenticated HTTP lifecycle, CEO inbox and audit-history UI implemented; live deployment and import execution remain gated
 - Application: `src/application/approvals/approval-service.ts`
 - Repository: `src/infrastructure/postgres/postgres-approval-repository.ts`
 - Tests: `test/approval-service.test.mjs`, `test/postgres-approval-repository.test.mjs`
@@ -24,4 +24,4 @@
 
 The repository has focused unit tests for SQL ordering, snapshot requirements and denied transitions. CI also runs the isolated PostgreSQL schema proof and the full type-check/API/browser/tenant test suite.
 
-This is not yet an HTTP feature: no approval routes, inbox UI, live service wiring, permission assignments, independent-review policy/quorum, or audit UI have been added. The database migration remains un-applied to the live Supabase project. The import commit API remains disabled. Human approval must be authorized by current organization RBAC; this code does not grant a CEO role or any AI manager approval rights.
+The authenticated API now exposes draft creation, paginated inbox reads, version-checked lifecycle transitions and append-only event history. The React Cloud Account panel includes a CEO inbox with immutable payload inspection and explicit human approve/reject actions; requester self-approval remains blocked. The database migration remains un-applied to the live Supabase project. Independent-review/quorum policy and a full audit console are not implemented. Import commit remains disabled. Human approval is authorized by current organization RBAC; no AI manager or specialist receives approval permissions.

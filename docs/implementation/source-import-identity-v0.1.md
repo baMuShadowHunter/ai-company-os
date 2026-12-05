@@ -1,7 +1,7 @@
 # Source import identity and replay decision — implementation record v0.1
 
 - Date: 2026-12-05
-- Status: Pure domain implementation and unit tests plus verified append-only PostgreSQL ledger schema; repository and API integration are not implemented
+- Status: Pure domain implementation and unit tests plus verified append-only PostgreSQL ledger schema; read-only repository and reconciliation API are implemented; transactional target writer is not implemented
 - Branch: `dev`
 - Source: `src/domain/source-import-identity.ts`
 - Tests: `test/source-import-identity.test.mjs`
@@ -20,7 +20,7 @@
 
 ## Explicit boundaries
 
-This is pure domain logic plus a database schema foundation, not yet an application persistence guarantee. A future repository must:
+This is pure domain logic plus an append-only database schema and read-only reconciliation repository, not yet a target-write persistence guarantee. A future transaction writer must:
 1. Load identity and idempotency-key matches inside one tenant-scoped transaction.
 2. Enforce unique constraints on both organization-scoped keys in PostgreSQL; the pure lookup cannot prevent concurrent races.
 3. Insert the target and ledger row in the same transaction.

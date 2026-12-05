@@ -1,5 +1,7 @@
 # AI Company OS — implementation progress and delivery roadmap v1
 
+> **Verified update — 2026-12-05:** The authenticated approval lifecycle is now wired end to end through draft creation, paginated CEO inbox reads, version-checked decisions and append-only event history. The React Cloud Account panel shows immutable action snapshots and a human-only approve/reject workflow; recording approval does not execute an action. The durable workspace import ledger migration is applied in isolated PostgreSQL proof alongside work-management and approval schemas. A read-only tenant-scoped ledger repository and authenticated reconciliation endpoint compute source fingerprints server-side and distinguish new/replay/conflict outcomes. CI run #323 passed on commit `a266b8efe826f3a952e9255e4772f815560e1933`. Live Supabase migration application, import target writer, same-transaction target+ledger commit, commit-time target-version revalidation and local/cloud writes remain unverified/disabled.
+
 - Snapshot date: 2026-12-05
 - Branch: `dev`
 - Product owner: Founder / CEO

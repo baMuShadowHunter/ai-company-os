@@ -10,7 +10,8 @@ function setup(allowed=true) {
  const calls=[];
  const repository={
   async createDraft(input){calls.push({type:"draft",input});return{...input,state:"draft",version:0,actionType:null,target:null,payloadHash:null,policyVersion:null,expiresAt:null,decision:null,revokedByPrincipalId:null,revocationReason:null,expiredAt:null,consumedByPrincipalId:null,consumedAt:null,updatedAt:input.createdAt};},
-  async list(org,options){calls.push({type:"list",org,options});return{items:[],total:0,...options};},\n  async events(org,id){calls.push({type:"events",org,id});return[];},
+  async list(org,options){calls.push({type:"list",org,options});return{items:[],total:0,...options};},
+  async events(org,id){calls.push({type:"events",org,id});return[];},
   async transition(input){calls.push({type:"transition",input});return null;}
  };
  const service=new ApprovalService({

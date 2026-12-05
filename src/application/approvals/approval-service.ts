@@ -37,7 +37,8 @@ export interface ApprovalEventRecord {
 export interface ApprovalInboxItem { readonly approval: ApprovalRequest; readonly snapshot: ApprovalPayloadSnapshot | null; }
 export interface ApprovalListOptions { readonly limit: number; readonly offset: number; readonly state?: ApprovalRequest["state"]; }
 export interface ApprovalRepositoryPort {
-  events(organizationId: string, approvalRequestId: string): Promise<readonly ApprovalEventRecord[] | null>;\n  list(organizationId: string, options: ApprovalListOptions): Promise<{ readonly items: readonly ApprovalInboxItem[]; readonly total: number; readonly limit: number; readonly offset: number }>;
+  events(organizationId: string, approvalRequestId: string): Promise<readonly ApprovalEventRecord[] | null>;
+  list(organizationId: string, options: ApprovalListOptions): Promise<{ readonly items: readonly ApprovalInboxItem[]; readonly total: number; readonly limit: number; readonly offset: number }>;
   createDraft(input: NewDraftApproval): Promise<ApprovalRequest>;
   transition(input: ApprovalTransitionInput): Promise<ApprovalTransitionResult | null>;
 }

@@ -13,7 +13,8 @@ import { withTenantTransaction } from "./tenant-transaction.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-interface ApprovalEventRow { readonly id: string; readonly approvalRequestId: string; readonly fromState: string; readonly toState: string; readonly actorPrincipalId: string | null; readonly actorKind: string; readonly previousVersion: number; readonly newVersion: number; readonly reason: string; readonly eventPayload: unknown; readonly occurredAt: Date | string; }\ninterface ApprovalSnapshotRow { readonly action_type: string; readonly target_resource_type: string; readonly target_resource_id: string; readonly payload_hash: string; readonly preview_hash: string | null; readonly payload_snapshot: string; }
+interface ApprovalEventRow { readonly id: string; readonly approvalRequestId: string; readonly fromState: string; readonly toState: string; readonly actorPrincipalId: string | null; readonly actorKind: string; readonly previousVersion: number; readonly newVersion: number; readonly reason: string; readonly eventPayload: unknown; readonly occurredAt: Date | string; }
+interface ApprovalSnapshotRow { readonly action_type: string; readonly target_resource_type: string; readonly target_resource_id: string; readonly payload_hash: string; readonly preview_hash: string | null; readonly payload_snapshot: string; }
 interface ApprovalRow {
   readonly id: string; readonly organizationId: string; readonly requesterPrincipalId: string;
   readonly state: string; readonly version: number; readonly actionType: string | null;

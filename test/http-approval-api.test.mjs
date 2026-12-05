@@ -67,7 +67,8 @@ test("approval inbox API requires verified context and passes bounded filters to
   const app = buildApiApp({ async checkReadiness() { return true; }, organizationContext: identity(), approvals: {
     async createDraft() { throw new Error("unused"); },
     async transition() { throw new Error("unused"); },
-    async list(ctx, options) { calls.push({ ctx, options }); return { items: [], total: 0, ...options }; },\n    async events(ctx, id) { calls.push({ ctx, id }); return []; },
+    async list(ctx, options) { calls.push({ ctx, options }); return { items: [], total: 0, ...options }; },
+    async events(ctx, id) { calls.push({ ctx, id }); return []; },
   } });
   try {
     const denied = await app.inject({ method: "GET", url: "/api/v1/approvals" });

@@ -206,7 +206,7 @@ export function buildApiApp(dependencies: ApiDependencies): FastifyInstance {
           if (!result.ok) {
             const status = result.code === "forbidden" ? 403 :
               result.code === "policy_unavailable" || result.code === "approval_submission_failed" ? 503 : 422;
-            return reply.code(status).send({ error: { code: result.code.toUpperCase(), message: result.message, requestId: request.id }, ...(result.preview ? { preview: result.preview } : {}), ...(result.approvalDraftId ? { approvalDraftId: result.approvalDraftId } : {}) });
+            return reply.code(status).send({ error: { code: result.code.toUpperCase(), message: result.message, requestId: request.id }, ...(result.preview ? { preview: result.preview } : {}) });
           }
           return reply.code(201).send({
             approval: result.approval,

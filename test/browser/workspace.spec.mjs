@@ -227,7 +227,8 @@ test("Supabase sign-in verifies organization without uploading browser-local rec
  await expect(page.getByText("Cloud task on page two",{exact:true})).toBeVisible();
  await expect(page.getByRole("heading",{name:"Local → cloud migration preview"})).toBeVisible();
  await expect(page.getByText("Writes disabled",{exact:true})).toBeVisible();
- await expect(page.getByText(/local status: planning · candidate create/)).toBeVisible();
+ await expect(page.getByText(/local status: planning · cloud status mapping: requires review · candidate create/)).toBeVisible();
+ await expect(page.getByText(/local status “planning” requires an explicit status decision/)).toBeVisible();
  await expect(page.getByText(/Complete paginated inventory: 51 of 51 projects and 51 of 51 tasks/)).toBeVisible();
  const local=await page.evaluate(()=>JSON.parse(localStorage.getItem("company-os.local.v1")||"{}"));
  expect(local.projects.map(project=>project.name)).toContain("Keep browser-local data");

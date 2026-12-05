@@ -57,6 +57,7 @@ export function buildMigrationPreview(
     if (candidates.length === 1) return {
       localProjectId: item.id, localKey: item.key, localName: item.name, localStatus: item.status ?? "planning", cloudStatusMapping: (item.status ?? "planning") === "active" ? "direct" : "requires_review", status: "candidate_match_review",
       candidateCloudProjectIds: ids,
+      candidateCloudProjectVersions: candidates.map(candidate => ({ id: candidate.id, version: candidate.version })),
       reason: normalize(candidates[0].name) === normalize(item.name)
         ? "Project key matches. Verify ownership and content; no merge is automatic."
         : "Project key matches but names differ. Verify identity; no cloud record will be overwritten.",

@@ -17,3 +17,14 @@ test("Gemini configuration remains an explicit key and model pair",()=>{
  assert.throws(()=>readCompanyOsRuntimeConfig({GEMINI_API_KEY:"key"}),/GEMINI_API_KEY and GEMINI_MODEL/);
  assert.equal(readCompanyOsRuntimeConfig({GEMINI_API_KEY:"key",GEMINI_MODEL:"gemini-2.5-pro"})?.geminiModel,"gemini-2.5-pro");
 });
+
+test("workspace import approval requires an explicit paired server policy and bounded expiry",()=>{
+ const policy={WORKSPACE_IMPORT_APPROVAL_POLICY_VERSION:"workspace-import-policy-v1",WORKSPACE_IMPORT_APPROVAL_TTL_SECONDS:"3600"};
+ assert.throws(()=>readCompanyOsRuntimeConfig({...auth,DATABASE_URL:database,WORKSPACE_IMPORT_APPROVAL_POLICY_VERSION:policy.WORKSPACE_IMPORT_APPROVAL_POLICY_VERSION}),/configured together/);
+ assert.throws(()=>readCompanyOsRuntimeConfig({...auth,DATABASE_URL:database,...policy,WORKSPACE_IMPORT_APPROVAL_TTL_SECONDS:"59"}),/between 60 and 2592000/);
+ assert.throws(()=>readCompanyOsRuntimeConfig({...auth,DATABASE_URL:database,...policy,WORKSPACE_IMPORT_APPROVAL_TTL_SECONDS:"1h"}),/configuration is invalid/);
+ assert.throws(()=>readCompanyOsRuntimeConfig({...policy}),/requires authenticated Supabase and PostgreSQL/);
+ const config=readCompanyOsRuntimeConfig({...auth,DATABASE_URL:database,...policy});
+ assert.equal(config?.workspaceImportApprovalPolicyVersion,policy.WORKSPACE_IMPORT_APPROVAL_POLICY_VERSION);
+ assert.equal(config?.workspaceImportApprovalTtlSeconds,3600);
+});

@@ -42,6 +42,8 @@ test("Gemini manager planner sends only bounded non-principal workforce context 
   assert.equal(prompt.includes("private-agent-id"), false);
   assert.equal(prompt.includes("project-secret-id"), false);
   assert.equal(prompt.includes("activeDepartmentIds"), true);
+  assert.equal(prompt.includes("Never turn an assumption into a factual statement."), true);
+  assert.equal(prompt.includes("return { \\"workItems\\": [] }"), true);
   assert.equal(prompt.includes("Existing API foundation"), true);
   assert.equal(JSON.parse(captured.init.body).generationConfig.responseMimeType, "application/json");
 });

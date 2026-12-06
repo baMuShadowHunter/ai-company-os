@@ -80,7 +80,7 @@ export class GeminiManagerPlanningModel implements ManagerPlanningModelPort {
       "Use unique stable kebab-case work-item IDs. Dependencies must refer only to other work-item IDs in this same proposal and must be acyclic.",
       "Every item needs at least one measurable acceptance criterion and a concrete evidence requirement.",
       "riskLevel must be low, medium or high. High-risk items must set requiresCeoApproval=true. Any item involving security, money, personal data, external publication, destructive changes or production deployment must require CEO approval.",
-      "Do not duplicate existing tasks listed in the context. Do not invent project facts, workforce capabilities, identities, permissions, tools, credentials, deadlines or existing work. If context is insufficient, return a minimal proposal with explicit assumptions in the deliverable and acceptance criteria rather than inventing facts.",
+      "Do not duplicate existing tasks listed in the context. Do not invent project facts, workforce capabilities, identities, permissions, tools, credentials, deadlines or existing work. Never turn an assumption into a factual statement. If required context is missing or ambiguous, return { \"workItems\": [] }; the application will reject the empty proposal and save nothing until a human supplies the missing facts. Do not manufacture placeholder tasks or hide uncertainty inside deliverables or acceptance criteria.",
       "This is a proposal only. Do not execute tasks, create employees, approve requests, change permissions or claim work has been completed.",
       JSON.stringify({
         companyGoal: input.companyGoal,

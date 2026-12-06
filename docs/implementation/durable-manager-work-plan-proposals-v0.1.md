@@ -9,6 +9,7 @@
 - Adds tenant-scoped read-by-ID and project-scoped listing for future CEO inbox and reporting.
 - Writes an append-only, actor-attributed proposal history record in the same transaction.
 - FORCE RLS on proposal and history tables; runtime history role can only SELECT/INSERT.
+- Added production migration `20261206000700_company_work_plans.sql`; the tenant proof now applies this migration instead of creating a test-only schema.
 
 ## Verification
 
@@ -16,6 +17,7 @@ Integration tests cover persistence, CEO-review state, project listing, tenant i
 
 ## Boundaries
 
-- The manager planning model remains an injected port; no provider SDK or API credential is configured.
-- The authorization evaluator and authenticated HTTP routes remain unimplemented.
-- This persists proposals only. CEO approve/reject decisions, task-draft creation, worker dispatch, evidence review and autonomous manager loops are separate milestones.
+- The Gemini REST adapter is composed into the authenticated planning service when `GEMINI_API_KEY` and `GEMINI_MODEL` are configured. CI uses a mocked provider; no live API credential or request is verified.
+- Authenticated, tenant-scoped POST/GET proposal routes and RBAC checks are implemented.
+- The model prompt now refuses to fabricate a plan when required context is missing; an empty proposal is rejected and not saved.
+- This persists proposals only. CEO approve/reject decisions, task-draft creation, worker dispatch, evidence review and autonomous manager loops remain separate milestones.

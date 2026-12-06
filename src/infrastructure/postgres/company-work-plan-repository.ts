@@ -4,7 +4,6 @@ import type {ProposedCompanyWorkPlan} from "../../domain/company-work-plan.ts";
 import {withTenantTransaction} from "./tenant-transaction.ts";
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 interface PlanRow{id:string;organizationId:string;projectId:string;proposedByPrincipalId:string;managerProfileId:string;state:string;highRiskApprovalRequired:boolean;plan:unknown;createdAt:Date|string;}
-interface MembershipRow{principalId:string;}
 interface ProjectRow{id:string;}
 interface ManagerRow{id:string;principalId:string;roleLevel:string;status:string;membershipStatus:string;membershipValidFrom:boolean;membershipValidUntil:boolean;}
 export class CompanyWorkPlanConflictError extends Error{constructor(){super("A company work plan with this ID already exists in the organization.");this.name="CompanyWorkPlanConflictError";}}
@@ -62,8 +61,8 @@ export class PostgresCompanyWorkPlanRepository implements CompanyWorkPlanReposit
   if(d.highRiskApprovalRequired!==approval)throw new CompanyWorkPlanInvalidDraftError();
  }
  private async assertActiveActor(client:Pick<PoolClient,"query">,org:string,actor:string):Promise<void>{
-  const r=await client.query<MembershipRow>(`SELECT principal_id AS "principalId" FROM public.principal_memberships WHERE organization_id=$1::uuid AND principal_id=$2::uuid AND status='active' AND valid_from<=CURRENT_TIMESTAMP AND (valid_until IS NULL OR valid_until>CURRENT_TIMESTAMP) FOR SHARE`,[org,actor]);
-  if(!r.rows[0])throw new CompanyWorkPlanManagerUnavailableError();
+  const r=await client.query<{principalIds:string[]}>(`SELECT public.company_os_lock_active_tenant_principals($1::uuid,$2::uuid[]) AS "principalIds"`,[org,[actor]]);
+  if(!r.rows[0]?.principalIds?.includes(actor))throw new CompanyWorkPlanManagerUnavailableError();
  }
  private async assertActiveProject(client:Pick<PoolClient,"query">,org:string,project:string):Promise<void>{
   const r=await client.query<ProjectRow>(`SELECT id FROM public.projects WHERE organization_id=$1::uuid AND id=$2::uuid AND status='active' FOR SHARE`,[org,project]);
@@ -72,7 +71,7 @@ export class PostgresCompanyWorkPlanRepository implements CompanyWorkPlanReposit
  private async assertManager(client:Pick<PoolClient,"query">,org:string,managerId:string,actor:string):Promise<void>{
   const r=await client.query<ManagerRow>(`SELECT wp.id,wp.principal_id AS "principalId",wp.role_level AS "roleLevel",wp.status,pm.status AS "membershipStatus",(pm.valid_from<=CURRENT_TIMESTAMP) AS "membershipValidFrom",(pm.valid_until IS NULL OR pm.valid_until>CURRENT_TIMESTAMP) AS "membershipValidUntil"
    FROM public.workforce_profiles wp JOIN public.principal_memberships pm ON pm.organization_id=wp.organization_id AND pm.principal_id=wp.principal_id
-   WHERE wp.organization_id=$1::uuid AND wp.id=$2::uuid FOR SHARE OF wp,pm`,[org,managerId]);
+   WHERE wp.organization_id=$1::uuid AND wp.id=$2::uuid FOR SHARE OF wp`,[org,managerId]);
   const m=r.rows[0];if(!m||m.principalId!==actor||m.status!=="active"||m.membershipStatus!=="active"||!m.membershipValidFrom||!m.membershipValidUntil||(m.roleLevel!=="executive"&&m.roleLevel!=="manager"))throw new CompanyWorkPlanManagerUnavailableError();
  }
 }

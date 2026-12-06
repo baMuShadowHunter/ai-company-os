@@ -416,16 +416,12 @@ export class PostgresWorkspaceImportExecutionRepository {
       ...plan.tasks.filter((item) => item.action === "create" && item.accountableOwnerPrincipalId).map((item) => item.accountableOwnerPrincipalId!),
     ])].sort();
     if (ids.length === 0) return;
-    const result = await client.query<{ principalId: string }>(
-      `SELECT principal_id AS "principalId" FROM public.principal_memberships
-        WHERE organization_id=$1::uuid AND principal_id=ANY($2::uuid[])
-          AND status='active' AND valid_from<=CURRENT_TIMESTAMP
-          AND (valid_until IS NULL OR valid_until>CURRENT_TIMESTAMP)
-        ORDER BY principal_id FOR SHARE`,
+    const result = await client.query<{ principalIds: string[] }>(
+      "SELECT public.company_os_lock_active_tenant_principals($1::uuid,$2::uuid[]) AS \"principalIds\"",
       [organizationId, ids],
     );
-    const active = new Set(result.rows.map((row) => row.principalId));
-    if (ids.some((id) => !active.has(id))) throw new WorkspaceImportExecutionNotAuthorizedError();
+    if (result.rows[0]?.principalIds?.length !== ids.length ||
+        ids.some((id, index) => result.rows[0]?.principalIds[index] !== id)) throw new WorkspaceImportExecutionNotAuthorizedError();
   }
 
   private async lockReusedProjects(client: TenantQueryClient, organizationId: string, projects: readonly ProjectImportPlan[]): Promise<Map<string, ProjectTargetRow>> {

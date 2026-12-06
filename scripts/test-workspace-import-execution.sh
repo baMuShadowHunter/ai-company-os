@@ -20,6 +20,7 @@ PSQL=(docker exec -i "$POSTGRES_CONTAINER_ID" psql -X -v ON_ERROR_STOP=1 -U post
 "${PSQL[@]}" < db/proof/workspace-import-execution/002-resource-grants.sql
 "${PSQL[@]}" < supabase/migrations/20261206000400_workspace_import_service_principal_subtype.sql
 "${PSQL[@]}" < supabase/migrations/20261206000500_company_runtime_membership_read.sql
+"${PSQL[@]}" < supabase/migrations/20261206000600_lock_active_tenant_principals.sql
 
 DATABASE_URL="postgresql://postgres:postgres@127.0.0.1:5432/$DB" node --test test/postgres-workspace-import-execution.integration.test.mjs
 

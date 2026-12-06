@@ -114,6 +114,7 @@ test("real PostgreSQL: atomic create, dependent task/criteria, concurrent replay
     createFixture({ suffix: "atomic", approvalRequestId: "a1000000-0000-4000-8000-000000000001", now }),
     createFixture({ suffix: "rollback", approvalRequestId: "a2000000-0000-4000-8000-000000000002", now }),
     createFixture({ suffix: "membership", approvalRequestId: "a3000000-0000-4000-8000-000000000003", now }),
+    createFixture({ suffix: "principal-status", approvalRequestId: "a4000000-0000-4000-8000-000000000004", now }),
   ];
   try {
     await pool.query(
@@ -136,6 +137,14 @@ test("real PostgreSQL: atomic create, dependent task/criteria, concurrent replay
       ),
       /permission denied for table principal_memberships/,
     );
+
+    const lockedMemberships = await withTenantTransaction(pool, organizationId, (client) =>
+      client.query(
+        "SELECT public.company_os_lock_active_tenant_memberships($1::uuid,$2::uuid[]) AS principal_ids",
+        [organizationId, [actorId, executorId].sort()],
+      ),
+    );
+    assert.deepEqual(lockedMemberships.rows[0].principal_ids, [actorId, executorId].sort());
 
     const command = (fixture) => ({
       organizationId, approvalRequestId: fixture.approvalRequestId,
@@ -243,6 +252,23 @@ test("real PostgreSQL: atomic create, dependent task/criteria, concurrent replay
         [organizationId, actorId],
       );
     }
+    await pool.query("UPDATE public.principals SET status='suspended' WHERE id=$1", [actorId]);
+    try {
+      await assert.rejects(repository.execute(command(fixtures[3])), WorkspaceImportExecutionNotAuthorizedError);
+    } finally {
+      await pool.query("UPDATE public.principals SET status='active' WHERE id=$1", [actorId]);
+    }
+    const principalStatusLedger = await pool.query(
+      "SELECT id FROM public.workspace_import_ledger WHERE organization_id=$1 AND approval_request_id=$2",
+      [organizationId, fixtures[3].approvalRequestId],
+    );
+    const principalStatusApproval = await pool.query(
+      "SELECT state FROM public.approval_requests WHERE organization_id=$1 AND id=$2",
+      [organizationId, fixtures[3].approvalRequestId],
+    );
+    assert.equal(principalStatusLedger.rowCount, 0);
+    assert.equal(principalStatusApproval.rows[0].state, "approved");
+
     const membershipLedger = await pool.query(
       "SELECT id FROM public.workspace_import_ledger WHERE organization_id=$1 AND approval_request_id=$2",
       [organizationId, fixtures[2].approvalRequestId],

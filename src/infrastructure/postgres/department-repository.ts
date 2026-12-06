@@ -5,7 +5,6 @@ import type { Department, DepartmentStatus } from "../../domain/department.ts";
 import { withTenantTransaction } from "./tenant-transaction.ts";
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 interface DepartmentRow { id:string;organizationId:string;name:string;purpose:string;parentDepartmentId:string|null;managerProfileId:string|null;status:string;version:number;createdAt:Date|string;updatedAt:Date|string; }
-interface MembershipRow { principalId:string; }
 interface HierarchyRow { id:string;parentDepartmentId:string|null;status:string; }
 interface ManagerRow { id:string;departmentId:string;roleLevel:string;status:string;membershipStatus:string;membershipValidFrom:boolean;membershipValidUntil:boolean; }
 function time(v:Date|string):string{const d=v instanceof Date?v:new Date(v);if(!Number.isFinite(d.getTime()))throw new Error("PostgreSQL returned an invalid department timestamp.");return d.toISOString();}
@@ -74,7 +73,12 @@ export class PostgresDepartmentRepository implements DepartmentRepositoryPort{
  }
  private async assertManager(client:Pick<PoolClient,"query">,org:string,departmentId:string,managerId:string|null):Promise<void>{
   if(managerId===null)return;
-  const r=await client.query<ManagerRow>(`SELECT wp.id,wp.department_id AS "departmentId",wp.role_level AS "roleLevel",wp.status,pm.status AS "membershipStatus",(pm.valid_from<=CURRENT_TIMESTAMP) AS "membershipValidFrom",(pm.valid_until IS NULL OR pm.valid_until>CURRENT_TIMESTAMP) AS "membershipValidUntil" FROM public.workforce_profiles wp JOIN public.principal_memberships pm ON pm.organization_id=wp.organization_id AND pm.principal_id=wp.principal_id WHERE wp.organization_id=$1::uuid AND wp.id=$2::uuid FOR SHARE OF wp,pm`,[org,managerId]);
+  const principal=await client.query<{principalId:string}>(`SELECT principal_id AS "principalId" FROM public.workforce_profiles WHERE organization_id=$1::uuid AND id=$2::uuid`,[org,managerId]);
+  const principalId=principal.rows[0]?.principalId;
+  if(!principalId)throw new DepartmentManagerNotAvailableError();
+  const membership=await client.query<{principalIds:string[]}>(`SELECT public.company_os_lock_active_tenant_principals($1::uuid,$2::uuid[]) AS "principalIds"`,[org,[principalId]]);
+  if(!membership.rows[0]?.principalIds?.includes(principalId))throw new DepartmentManagerNotAvailableError();
+  const r=await client.query<ManagerRow>(`SELECT wp.id,wp.department_id AS "departmentId",wp.role_level AS "roleLevel",wp.status,pm.status AS "membershipStatus",(pm.valid_from<=CURRENT_TIMESTAMP) AS "membershipValidFrom",(pm.valid_until IS NULL OR pm.valid_until>CURRENT_TIMESTAMP) AS "membershipValidUntil" FROM public.workforce_profiles wp JOIN public.principal_memberships pm ON pm.organization_id=wp.organization_id AND pm.principal_id=wp.principal_id WHERE wp.organization_id=$1::uuid AND wp.id=$2::uuid AND wp.principal_id=$3::uuid FOR SHARE OF wp`,[org,managerId,principalId]);
   const m=r.rows[0];if(!m||m.departmentId!==departmentId||m.status!=="active"||m.membershipStatus!=="active"||!m.membershipValidFrom||!m.membershipValidUntil||(m.roleLevel!=="executive"&&m.roleLevel!=="manager"))throw new DepartmentManagerNotAvailableError();
  }
  private async appendHistory(client:Pick<PoolClient,"query">,d:Department,actor:string,eventType:string):Promise<void>{

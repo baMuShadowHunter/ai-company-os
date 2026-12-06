@@ -29,8 +29,6 @@ interface TaskRow {
   createdAt: Date | string; updatedAt: Date | string;
 }
 interface CriterionRow { id: string; description: string; taskId?: string; }
-interface MembershipRow { principalId: string; }
-
 function timestamp(value: Date | string): string {
   const date = value instanceof Date ? value : new Date(value);
   if (!Number.isFinite(date.getTime())) throw new Error("PostgreSQL returned an invalid task timestamp.");
@@ -234,19 +232,12 @@ export class PostgresTaskRepository implements TaskRepositoryPort {
     role: "owner" | "assignee",
   ): Promise<void> {
     if (principalIds.length === 0) return;
-    const result = await client.query<MembershipRow>(
-      `SELECT principal_id AS "principalId"
-         FROM public.principal_memberships
-        WHERE organization_id=$1::uuid
-          AND principal_id=ANY($2::uuid[])
-          AND status='active'
-          AND valid_from <= CURRENT_TIMESTAMP
-          AND (valid_until IS NULL OR valid_until > CURRENT_TIMESTAMP)
-        FOR SHARE`,
-      [organizationId, principalIds],
+    const required=[...new Set(principalIds)].sort();
+    const result=await client.query<{principalIds:string[]}>(
+      "SELECT public.company_os_lock_active_tenant_principals($1::uuid,$2::uuid[]) AS \"principalIds\"",
+      [organizationId,required],
     );
-    const active = new Set(result.rows.map((row) => row.principalId));
-    if (principalIds.some((id) => !active.has(id))) throw new TaskPrincipalNotActiveMemberError(role);
+    if(result.rows[0]?.principalIds?.length!==required.length||required.some((id,index)=>result.rows[0]?.principalIds[index]!==id))throw new TaskPrincipalNotActiveMemberError(role);
   }
 
   private async replaceCriteria(

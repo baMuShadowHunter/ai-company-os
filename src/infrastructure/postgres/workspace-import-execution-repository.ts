@@ -480,7 +480,7 @@ export class PostgresWorkspaceImportExecutionRepository {
       [organizationId, ids],
     );
     if (result.rows.length !== ids.length) throw new WorkspaceImportExecutionIntegrityError("A reviewed task reuse target is missing from this tenant.");
-    const byId = new Map(result.rows.map((row) => [row.id, row]));
+    const byId = new Map(result.rows.map((row) => [row.id, row] as const));
     for (const item of tasks.filter((value) => value.action === "reuse")) {
       const row = byId.get(item.targetTaskId ?? "");
       if (!row || numberValue(row.version, "task version") !== numberValue(item.expectedTargetVersion, "expected task version")) {

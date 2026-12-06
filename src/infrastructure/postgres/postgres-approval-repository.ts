@@ -11,6 +11,8 @@ import {
 import { canonicalizeSourcePayload } from "../../domain/source-import-identity.ts";
 import type { ApprovalEventRecord, ApprovalInboxItem, ApprovalListOptions, ApprovalPayloadSnapshot, ApprovalTransitionInput, CreateApprovalRequestInput } from "../../application/approvals/approval-service.ts";
 import { withTenantTransaction } from "./tenant-transaction.ts";
+import { TASK_READINESS_APPROVAL_ACTION } from "../../domain/task-readiness-approval.ts";
+import { TaskReadinessApprovalConflictError, type PostgresTaskRepository } from "./task-repository.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -116,9 +118,22 @@ const QUALIFIED_RETURNING = `r.id, r.organization_id AS "organizationId", r.requ
  r.expired_at AS "expiredAt", r.consumed_by_principal_id AS "consumedByPrincipalId",
  r.consumed_at AS "consumedAt", r.created_at AS "createdAt", r.updated_at AS "updatedAt"`;
 
+export interface TaskReadinessApprovalApplier {
+  applyApprovedReadinessInTransaction(
+    client: Pick<PoolClient, "query">,
+    input: { readonly organizationId: string; readonly taskId: string; readonly actorPrincipalId: string; readonly expectedTaskVersion: number; readonly payloadHash: string; readonly payloadSnapshot: string; readonly occurredAt: string },
+  ): Promise<{ readonly taskId: string; readonly planId: string; readonly workItemId: string; readonly previousVersion: number; readonly newVersion: number }>;
+}
+export class ApprovalTaskReadinessForbiddenError extends Error {
+  constructor() { super("Only an active human executive with approval.decide permission can apply a high-risk task readiness decision."); this.name = "ApprovalTaskReadinessForbiddenError"; }
+}
+export class ApprovalTaskReadinessUnavailableError extends Error {
+  constructor() { super("Task readiness approval cannot be applied because its atomic task transition handler is unavailable."); this.name = "ApprovalTaskReadinessUnavailableError"; }
+}
 export class PostgresApprovalRepository {
   private readonly pool: Pick<Pool, "connect">;
-  constructor(pool: Pick<Pool, "connect">) { this.pool = pool; }
+  private readonly taskReadinessApplier: TaskReadinessApprovalApplier | null;
+  constructor(pool: Pick<Pool, "connect">, taskReadinessApplier?: TaskReadinessApprovalApplier | null) { this.pool = pool; this.taskReadinessApplier = taskReadinessApplier ?? null; }
 
   async createDraft(input: NewDraftApproval): Promise<ApprovalRequest> {
     if (!UUID.test(input.organizationId) || !UUID.test(input.requesterPrincipalId) || !UUID.test(input.id)) {
@@ -284,6 +299,56 @@ export class PostgresApprovalRepository {
       const result = transitionApproval(current,input.command,input.context);
       if (!result.ok) return result;
 
+      let appliedTaskReadiness: { readonly taskId: string; readonly planId: string; readonly workItemId: string; readonly previousVersion: number; readonly newVersion: number } | null = null;
+      if (input.command.type === "decide" && input.command.outcome === "approved" && current.actionType === TASK_READINESS_APPROVAL_ACTION) {
+        if (input.actorKind !== "human" || !current.target || current.target.resourceType !== "task" || !current.payloadHash) {
+          throw new ApprovalTaskReadinessForbiddenError();
+        }
+        const active = await client.query<{ authorized: boolean }>(
+          "SELECT public.company_os_lock_active_tenant_principals($1::uuid,ARRAY[$2::uuid]) AS authorized",
+          [input.organizationId,input.context.actorPrincipalId],
+        );
+        const executive = await client.query<{ id: string }>(
+          `SELECT a.id
+           FROM public.principal_role_assignments a
+           JOIN public.principals p ON p.id=a.principal_id AND p.principal_kind='human'
+           JOIN public.organization_roles r ON r.organization_id=a.organization_id AND r.id=a.role_id
+           JOIN public.organization_role_permissions rp ON rp.organization_id=r.organization_id AND rp.role_id=r.id
+           WHERE a.organization_id=$1::uuid AND a.principal_id=$2::uuid
+             AND a.status='active' AND a.valid_from<=now() AND (a.valid_until IS NULL OR a.valid_until>now())
+             AND r.status='active' AND r.role_level='executive' AND rp.permission_key='approval.decide'
+           FOR SHARE OF a,r,rp`,
+          [input.organizationId,input.context.actorPrincipalId],
+        );
+        if (active.rows[0]?.authorized !== true || !executive.rows[0]) throw new ApprovalTaskReadinessForbiddenError();
+        if (!this.taskReadinessApplier) throw new ApprovalTaskReadinessUnavailableError();
+        const snapshotResult = await client.query<ApprovalSnapshotRow>(
+          `SELECT action_type,target_resource_type,target_resource_id,payload_hash,preview_hash,payload_snapshot
+           FROM public.approval_payload_snapshots
+           WHERE organization_id=$1::uuid AND approval_request_id=$2::uuid FOR SHARE`,
+          [input.organizationId,input.approvalRequestId],
+        );
+        const snapshotRow = snapshotResult.rows[0];
+        if (!snapshotRow || snapshotRow.action_type !== current.actionType ||
+            snapshotRow.target_resource_type !== current.target.resourceType ||
+            snapshotRow.target_resource_id !== current.target.resourceId ||
+            snapshotRow.payload_hash !== current.payloadHash) {
+          throw new TaskReadinessApprovalConflictError("The immutable approval snapshot no longer matches the request.");
+        }
+        let payload: unknown;
+        try { payload = JSON.parse(snapshotRow.payload_snapshot); } catch { throw new TaskReadinessApprovalConflictError("The immutable task approval snapshot is not valid JSON."); }
+        if (!payload || typeof payload !== "object" || Array.isArray(payload) ||
+            !("task" in payload) || !payload.task || typeof payload.task !== "object" || Array.isArray(payload.task) ||
+            !("version" in payload.task) || !Number.isSafeInteger(payload.task.version)) {
+          throw new TaskReadinessApprovalConflictError("The immutable task approval snapshot is missing its expected task version.");
+        }
+        appliedTaskReadiness = await this.taskReadinessApplier.applyApprovedReadinessInTransaction(client,{
+          organizationId:input.organizationId,taskId:current.target.resourceId,actorPrincipalId:input.context.actorPrincipalId,
+          expectedTaskVersion:payload.task.version as number,payloadHash:current.payloadHash,
+          payloadSnapshot:snapshotRow.payload_snapshot,occurredAt:result.event.occurredAt,
+        });
+      }
+
       let snapshot: ApprovalPayloadSnapshot | undefined;
       if (input.command.type === "request") {
         snapshot = validateSnapshot(input.command,input.snapshot);
@@ -324,7 +389,7 @@ export class PostgresApprovalRepository {
         [input.organizationId,input.approvalRequestId,result.event.from,result.event.to,
           input.context.actorPrincipalId,input.actorKind,
           result.event.previousVersion,result.event.newVersion,result.event.reason,
-          JSON.stringify({ commandType: input.command.type }),result.event.occurredAt],
+          JSON.stringify({ commandType: input.command.type, ...(appliedTaskReadiness ? { appliedTaskReadiness } : {}) }),result.event.occurredAt],
       );
       return result;
     });

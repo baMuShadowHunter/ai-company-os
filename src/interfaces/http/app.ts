@@ -100,6 +100,7 @@ export function buildApiApp(dependencies: ApiDependencies): FastifyInstance {
     });
   }
   app.get("/workspace-storage.js", async (_request, reply) => { const source = await readFile(new URL("../../../public/workspace-storage.js", import.meta.url), "utf8"); return reply.type("text/javascript; charset=utf-8").send(source); });
+  app.get("/personal-planner.js", async (_request, reply) => { const source = await readFile(new URL("../../../public/personal-planner.js", import.meta.url), "utf8"); return reply.type("text/javascript; charset=utf-8").send(source); });
   app.get("/api/v1/client-config", async (_request, reply) => {
     reply.header("cache-control", "no-store");
     if (!dependencies.supabaseClientConfig) return { authConfigured: false as const };

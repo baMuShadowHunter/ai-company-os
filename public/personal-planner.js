@@ -11,13 +11,13 @@ style.textContent=[
 ".planner-month-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}.planner-month-head strong{font-size:14px}",
 ".planner-month-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.planner-weekday,.planner-day{min-width:0;text-align:center;padding:8px 2px;font-size:11px}",
 ".planner-weekday{color:var(--muted);font-size:9px;text-transform:uppercase}.planner-day{border:1px solid transparent;background:#0d1728;color:var(--text);border-radius:9px;min-height:48px;display:grid;align-content:center;gap:3px}",
-".planner-day:hover,.planner-day[aria-pressed=true]{border-color:#8da8ff;background:#203454}.planner-day.muted{opacity:.38}.planner-day.today{box-shadow:inset 0 0 0 1px #63d6a4}.planner-day-count{font-size:8px;color:#a9bcff;min-height:9px}",
+".planner-day:hover,.planner-day[aria-pressed=true]{border-color:#8da8ff;background:#203454}.planner-day:focus-visible,.planner-month-head button:focus-visible,.planner-entry button:focus-visible{outline:2px solid #b7c7ff;outline-offset:2px}.planner-day.muted{opacity:.38}.planner-day.today{box-shadow:inset 0 0 0 1px #63d6a4}.planner-day-count{font-size:8px;color:#a9bcff;min-height:9px}",
 ".planner-agenda,.planner-note-list{display:grid;gap:8px}.planner-entry{border:1px solid var(--line);border-radius:11px;padding:11px;background:#0d1728}",
 ".planner-entry-top{display:flex;align-items:start;justify-content:space-between;gap:8px}.planner-entry h4{font-size:12px;margin:0 0 4px;overflow-wrap:anywhere}",
 ".planner-entry p{font-size:11px;color:var(--muted);margin:5px 0;white-space:pre-wrap;overflow-wrap:anywhere}.planner-entry-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}",
 ".planner-kind{font-size:9px;color:#b9c9e3;border:1px solid #344968;border-radius:99px;padding:3px 7px}.planner-priority{font-size:9px;border-radius:99px;padding:3px 7px;border:1px solid #46536b;color:#c8d3e5;white-space:nowrap}.planner-priority.urgent{color:#ffaaaa;border-color:#704141}.planner-priority.high{color:#f4c66b;border-color:#68552d}.planner-priority.medium{color:#a9bcff;border-color:#3c527c}.planner-priority.low{color:#9eacc2;border-color:#344968}.planner-muted{color:var(--muted);font-size:11px}",
 "@media(max-width:850px){.planner-layout{grid-template-columns:1fr}.planner-form{grid-template-columns:repeat(2,minmax(0,1fr))}}",
-"@media(max-width:520px){.planner-form{grid-template-columns:1fr}.planner-field.full,.planner-form-actions{grid-column:auto}.planner-day{min-height:42px;padding:5px 1px;font-size:10px}.planner-panel{padding:12px}}"
+"@media(max-width:520px){.planner-form{grid-template-columns:1fr}.planner-field.full,.planner-form-actions{grid-column:auto}.planner-day{min-height:48px;padding:5px 1px;font-size:10px}.planner-panel{padding:12px}.planner-month-grid{gap:3px}.planner-month-head .btn{min-height:40px;min-width:40px}}"
 ].join("");
 document.head.append(style);
 const todayKey=()=>localKey(new Date());
@@ -34,7 +34,7 @@ try{const raw=localStorage.getItem(KEY);if(raw===null)items=[];else{const parsed
 catch(error){const notice=node("div","Planner data could not be read safely and has not been overwritten. Export is unavailable until the saved data is recovered. "+(error?.message||""),"notice");notice.setAttribute("role","alert");root.append(notice);}
 function persist(){try{localStorage.setItem(KEY,JSON.stringify({format:"company-os-planner",version:VERSION,updatedAt:new Date().toISOString(),items}));render();return true;}catch(error){alert("Planner changes could not be saved in this browser. "+(error?.message||""));return false;}}
 const priorityRank={urgent:0,high:1,medium:2,low:3};
-function itemsForDate(date){return items.filter(x=>x.date===date).sort((a,b)=>priorityRank[a.priority]-priorityRank[b.priority]||(a.startTime||"99:99").localeCompare(b.startTime||"99:99")||a.title.localeCompare(b.title));}
+function itemsForDate(date){return items.filter(x=>x.date===date).sort((a,b)=>(a.startTime||"99:99").localeCompare(b.startTime||"99:99")||priorityRank[a.priority]-priorityRank[b.priority]||a.title.localeCompare(b.title));}
 function renderForm(){
  const form=node("form",undefined,"planner-panel");form.id="plannerEntryForm";
  const head=node("div",undefined,"panel-head");head.append(node("h3",editingId?"Edit planner entry":"Quick capture"),node("span","Manual entry · no AI required"));
@@ -66,7 +66,7 @@ function renderMonth(){
  const previous=button("←","prev-month","btn ghost small"),next=button("→","next-month","btn ghost small");previous.setAttribute("aria-label","Previous month");next.setAttribute("aria-label","Next month");head.append(previous,node("strong",month.toLocaleDateString(undefined,{month:"long",year:"numeric"})),next,button("Today","go-today"));
  const grid=node("div",undefined,"planner-month-grid");["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].forEach(x=>grid.append(node("div",x,"planner-weekday")));
  const first=new Date(month.getFullYear(),month.getMonth(),1,12),offset=(first.getDay()+6)%7,start=new Date(first);start.setDate(first.getDate()-offset);
- for(let i=0;i<42;i++){const d=new Date(start);d.setDate(start.getDate()+i);const key=localKey(d),count=itemsForDate(key).length,b=node("button",undefined,"planner-day"+(d.getMonth()!==month.getMonth()?" muted":"")+(key===todayKey()?" today":""));b.type="button";b.dataset.plannerDate=key;b.setAttribute("aria-pressed",String(key===selectedDate));b.append(node("span",String(d.getDate())),node("span",count?count+" item"+(count===1?"":"s"):"","planner-day-count"));grid.append(b);}
+ for(let i=0;i<42;i++){const d=new Date(start);d.setDate(start.getDate()+i);const key=localKey(d),count=itemsForDate(key).length,b=node("button",undefined,"planner-day"+(d.getMonth()!==month.getMonth()?" muted":"")+(key===todayKey()?" today":""));b.type="button";b.dataset.plannerDate=key;b.setAttribute("aria-pressed",String(key===selectedDate));b.setAttribute("aria-label",d.toLocaleDateString(undefined,{weekday:"long",year:"numeric",month:"long",day:"numeric"})+(count?", "+count+" scheduled item"+(count===1?"":"s"):""));if(key===todayKey())b.setAttribute("aria-current","date");b.append(node("span",String(d.getDate())),node("span",count?count+" item"+(count===1?"":"s"):"","planner-day-count"));grid.append(b);}
  panel.append(head,grid);return panel;
 }
 function renderAgenda(){

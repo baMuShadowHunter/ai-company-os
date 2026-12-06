@@ -6,6 +6,7 @@ import {
  CompanyWorkPlanDecisionForbiddenError,
  CompanyWorkPlanInvalidTransitionError,
  CompanyWorkPlanNotFoundError,
+ CompanyWorkPlanProposerCannotDecideError,
  CompanyWorkPlanVersionConflictError,
  type CompanyWorkPlanDecision,
 } from "../../domain/company-work-plan-decision.ts";
@@ -91,7 +92,7 @@ export class PostgresCompanyWorkPlanRepository implements CompanyWorkPlanReposit
    if(!transition.ok){
     if(transition.code==="version_conflict")throw new CompanyWorkPlanVersionConflictError();
     if(transition.code==="invalid_transition")throw new CompanyWorkPlanInvalidTransitionError();
-    if(transition.code==="proposer_cannot_decide")throw new CompanyWorkPlanDecisionForbiddenError();
+    if(transition.code==="proposer_cannot_decide")throw new CompanyWorkPlanProposerCannotDecideError();
     throw new TypeError(transition.message);
    }
    const updated=await client.query<PlanRow>(`UPDATE public.company_work_plans

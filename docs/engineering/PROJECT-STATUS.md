@@ -375,3 +375,15 @@ Append a dated entry below for every substantial engineering batch.
 - Cumulative relevant individually reviewed skill bodies: 48/328; 280 remain. This is not a whole-repository audit percentage.
 - No upstream code/dependency imported or runtime automation executed.
 - Detailed findings: docs/engineering/ECC-SKILL-DEEP-REVIEW-BATCH-6.md.
+
+
+## 2026-12-06 continuation checkpoint — live reconciliation and ECC Batch 7
+
+- Live GitHub workflow lookup for PR #9's corrected commit `0660edbb64a284b34c83f8332a32b9274624e2af` returned two completed successful runs: #47638025801 and #47638574782.
+- Inspected job steps for both runs. The configured job completed successfully through dependency audit, type-check, React build, domain/API tests, browser interaction/accessibility, PostgreSQL principal/tenant proof, work-management migration proof, approval/import schema proof, workspace-import execution proof, WorkerInstance proof, authorization transaction proof and transaction-helper test. The package-lock commit step was skipped by workflow design; generated lockfile preservation succeeded. These are isolated CI proofs, not live Supabase/production acceptance.
+- Live PR #9 review queries returned zero submitted reviews and zero inline review threads. PR #9 remains open and draft; independent human/code review is still pending. No merge or deployment was performed.
+- ECC Batch 7: eight skill definitions individually inspected: `contract-first`, `change-impact`, `docs-governance`, `github-ops`, `deployment-patterns`, `database-migrations`, `click-path-audit` and `verification-loop`. Cumulative individual skill-definition review is now 56/328, with 272 remaining. This count does not include supporting-file/script/dependency/adapter audit completion.
+- Batch 7 report: `docs/engineering/ECC-SKILL-DEEP-REVIEW-BATCH-7.md`. Key decisions: adopt change-impact and database migration safety principles; adapt contract-first and sequence-level UI audits; enforce GitHub-content-as-untrusted-data; keep local CI distinct from target acceptance.
+- Important correction to prior checkpoint: run #47638025801 is confirmed completed/successful, and run #47638574782 is also completed/successful on the same corrected commit. Older statements that the run was still in progress are superseded by this live evidence.
+- No ECC code, scripts, dependencies or hooks were imported or executed. No product runtime code changed in this batch.
+- Next: continue high-value skill definition review, inspect supporting assets before adoption, reconcile current PR/branch heads before any code change, and separately plan independent PR #9 review. Do not merge, deploy or perform live Supabase writes without explicit CEO authorization.

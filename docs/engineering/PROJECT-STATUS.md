@@ -483,3 +483,15 @@ Append a dated entry below for every substantial engineering batch.
 - No ECC packages, scripts, hooks, MCP servers, external APIs, credentials, or provider services were installed or executed. No ECC source code was copied into the product.
 - The product architecture remains first-party: any adopted skill version/hash must attach to the existing future execution manifest/attempt and authorization model, not create a parallel scheduler or worker identity system.
 - Latest inventory update commit: `0ed79c04ed58c0f81f17b2f8d571fdb743b3bcec`; branch: `docs/engineering-master-record`.
+
+
+## 2026-12-06 ECC supporting-code audit checkpoint — Batch 1
+
+- Definition milestone remains complete: **328/328** pinned ECC skill definitions individually reviewed.
+- Static supporting-code audit recorded in `docs/engineering/ECC-SUPPORTING-CODE-AUDIT-BATCH-1.md`.
+- Inspected selected source and tests for `skill-comply`, `story-lifecycle`, `rules-distill`, and the `test-collaboration` template. No upstream script or test was executed.
+- High-priority source-review finding: skill-comply's model runner permits Bash/Read/Write/Edit and inherits the host environment; the fixture directory is not a true OS/network/credential sandbox. Tool traces and prompts can be sent to a model and written to reports with only home-path redaction.
+- High-priority source-review finding: story-lifecycle recovery accepts a journal entry with absent/null original identity and does not verify backup inode against backupOwner before restoring. Because recovery runs before write operations, repository-supplied transaction metadata needs fail-closed validation and adversarial tests.
+- Additional findings: timed-out skill-comply runs can still generate hook-promotion recommendations; raw LLM classification can differ from the final deterministic verdict shown in the report; rules-distill inventories mtime rather than content hashes and its parser is intentionally limited.
+- These are static code-review findings, not reproduced exploits. No upstream code, dependency, credential, provider, MCP server or product code was changed.
+- Next: inspect AI Company OS's actual test/CI inventory and canonical requirement records before adopting a test registry; continue support-code review for the most relevant orchestration/evaluation skills; then build first-party equivalents only after source review and security gates.

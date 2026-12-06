@@ -299,3 +299,18 @@ Two high-priority findings prevent direct adoption:
 - story-lifecycle recovery does not require original identity fields and does not verify backup inode against backupOwner before restoring repository-local journal backups. Treat transaction metadata as untrusted and add adversarial recovery tests before relying on it.
 
 No upstream code or tests were executed. These are static findings, not reproduced exploits. Further support-code, dependency/license, hook, agent, command, adapter and runtime review remains open.
+
+
+## Supporting-code audit — Batch 2: continuous-learning-v2
+
+Static review is recorded in [ECC-SUPPORTING-CODE-AUDIT-BATCH-2.md](./ECC-SUPPORTING-CODE-AUDIT-BATCH-2.md). The reviewed surface includes the 978-line observation hook, 546-line observer loop, project detection, 2,333-line instinct CLI, configuration, and targeted unit tests.
+
+Key findings:
+- The observer invokes Claude with Read/Write tool types but the reviewed invocation does not establish filesystem path confinement, environment-secret isolation or default-deny network. Prompt instructions do not create a sandbox.
+- Tool input/output is persisted and later submitted for model analysis. The pattern-based secret scrubber is useful but cannot guarantee PII/confidential-data removal.
+- Remote instinct import checks the initial DNS answer but does not demonstrate redirect-hop validation or connection pinning; tests do not cover redirect-to-private or rebinding cases.
+- The observer writes generated project instincts without a human review gate. These must remain untrusted candidates, not approved rules/skills.
+- Repository-origin-based project identity must not be reused as a tenant/security boundary.
+- Imported instincts need provenance and quarantine; confidence supplied by imported data is not calibrated evidence.
+
+No script, test, package, hook, Claude CLI, URL or account was executed. These are static findings, not reproduced exploits. Supporting-code and dependency/runtime review remains open.

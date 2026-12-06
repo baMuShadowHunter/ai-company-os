@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
 import type { Pool } from "pg";
 import type { ApprovalPayloadSnapshot } from "../../application/approvals/approval-service.ts";
+import type { WorkspaceImportExecutionInput, WorkspaceImportExecutionResult, WorkspaceImportExecutionRecord } from "../../domain/workspace-import-execution.ts";
+export type { WorkspaceImportExecutionInput, WorkspaceImportExecutionResult, WorkspaceImportExecutionRecord } from "../../domain/workspace-import-execution.ts";
 import {
   transitionApproval,
   type ApprovalRequest,
@@ -29,26 +31,6 @@ import {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export interface WorkspaceImportExecutionInput {
-  readonly organizationId: string;
-  readonly approvalRequestId: string;
-  readonly expectedApprovalVersion: number;
-  /** Resolved from trusted server configuration; never accept this from HTTP input. */
-  readonly executorPrincipalId: string;
-}
-export interface WorkspaceImportExecutionRecord {
-  readonly kind: "project" | "task";
-  readonly sourceRecordId: string;
-  readonly outcome: "created" | "reused" | "skipped";
-  readonly targetId: string | null;
-}
-export interface WorkspaceImportExecutionResult {
-  readonly status: "executed" | "replayed" | "reconciled";
-  readonly organizationId: string;
-  readonly approvalRequestId: string;
-  readonly approvalVersion: number;
-  readonly records: readonly WorkspaceImportExecutionRecord[];
-}
 interface SnapshotRow {
   readonly actionType: string;
   readonly targetResourceType: string;

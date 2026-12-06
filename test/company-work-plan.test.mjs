@@ -3,11 +3,11 @@ import assert from "node:assert/strict";
 import { validateCompanyWorkPlan } from "../src/domain/company-work-plan.ts";
 
 const workforce = [
-  { id: "ceo-office", level: "executive", status: "active", capabilities: ["portfolio-planning"] },
-  { id: "engineering-manager", level: "manager", status: "active", capabilities: ["engineering-planning"] },
-  { id: "research-manager", level: "manager", status: "active", capabilities: ["research-planning"] },
-  { id: "engineer", level: "specialist", status: "active", capabilities: ["typescript", "testing"] },
-  { id: "researcher", level: "specialist", status: "active", capabilities: ["market-research"] },
+  { id: "ceo-office", departmentId: "executive", level: "executive", status: "active", capabilities: ["portfolio-planning"] },
+  { id: "engineering-manager", departmentId: "engineering", level: "manager", status: "active", capabilities: ["engineering-planning"] },
+  { id: "research-manager", departmentId: "research", level: "manager", status: "active", capabilities: ["research-planning"] },
+  { id: "engineer", departmentId: "engineering", level: "specialist", status: "active", capabilities: ["typescript", "testing"] },
+  { id: "researcher", departmentId: "research", level: "specialist", status: "active", capabilities: ["market-research"] },
 ];
 
 function item(overrides = {}) {
@@ -131,4 +131,11 @@ test("rejects duplicate workforce identities instead of silently selecting one",
   const result = validateCompanyWorkPlan(plan(), [...workforce, workforce[0]]);
   assert.equal(result.ok, false);
   if (!result.ok) assert.ok(result.issues.some((issue) => issue.code === "duplicate_workforce_profile"));
+});
+
+
+test("rejects work assigned to a department with no active workforce", () => {
+  const result = validateCompanyWorkPlan(plan([item({ departmentId: "finance" })]), workforce);
+  assert.equal(result.ok, false);
+  if (!result.ok) assert.ok(result.issues.some((issue) => issue.code === "department_not_available"));
 });

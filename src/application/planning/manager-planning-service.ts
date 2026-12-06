@@ -9,6 +9,11 @@ import {
 
 export interface ManagerWorkforceProfile extends WorkforceProfileSnapshot {
   readonly principalId: string;
+  readonly title: string;
+  readonly mission: string;
+  readonly competencyLimits: string;
+  readonly decisionRights: string;
+  readonly successMeasures: string;
 }
 
 export interface ManagerPlanningAuthorizationPort {
@@ -35,6 +40,16 @@ export interface PlanningWorkforceDirectory {
   ): Promise<readonly ManagerWorkforceProfile[]>;
 }
 
+export interface PlanningTaskSnapshot {
+  readonly id: string;
+  readonly title: string;
+  readonly description: string;
+  readonly status: string;
+}
+export interface PlanningTaskReader {
+  listForProject(organizationId: string, projectId: string): Promise<readonly PlanningTaskSnapshot[]>;
+}
+
 export interface ManagerPlanningModelPort {
   proposeWorkItems(input: {
     readonly companyGoal: string;
@@ -42,6 +57,7 @@ export interface ManagerPlanningModelPort {
     readonly project: Pick<Project, "id" | "key" | "name">;
     readonly manager: ManagerWorkforceProfile;
     readonly workforce: readonly ManagerWorkforceProfile[];
+    readonly existingTasks: readonly PlanningTaskSnapshot[];
   }): Promise<unknown>;
 }
 
@@ -70,6 +86,7 @@ export interface ManagerPlanningDependencies {
   readonly authorization: ManagerPlanningAuthorizationPort;
   readonly projects: PlanningProjectReader;
   readonly workforce: PlanningWorkforceDirectory;
+  readonly tasks: PlanningTaskReader;
   readonly model: ManagerPlanningModelPort;
   readonly plans: CompanyWorkPlanRepository;
   readonly ids: ManagerPlanningIdGenerator;
@@ -87,6 +104,7 @@ export type ManagerPlanningErrorCode =
   | "invalid_input"
   | "project_not_found"
   | "manager_profile_unavailable"
+  | "planning_context_unavailable"
   | "invalid_model_output"
   | "planning_model_unavailable";
 
@@ -185,6 +203,22 @@ export class ManagerPlanningService {
       };
     }
 
+    let existingTasks: readonly PlanningTaskSnapshot[];
+    try {
+      existingTasks = await this.dependencies.tasks.listForProject(context.organizationId, project.id);
+      if (!Array.isArray(existingTasks) || existingTasks.length > 200 ||
+          existingTasks.some(task => !task || typeof task.id !== "string" || typeof task.title !== "string" ||
+            typeof task.description !== "string" || typeof task.status !== "string")) {
+        throw new Error("The project task context is incomplete or exceeds the 200-task planning limit.");
+      }
+    } catch {
+      return {
+        ok: false,
+        code: "planning_context_unavailable",
+        message: "The current project task context could not be loaded safely. No plan was saved.",
+      };
+    }
+
     let modelOutput: unknown;
     try {
       modelOutput = await this.dependencies.model.proposeWorkItems({
@@ -193,6 +227,7 @@ export class ManagerPlanningService {
         project: { id: project.id, key: project.key, name: project.name },
         manager,
         workforce,
+        existingTasks: existingTasks.map(task => ({ id: task.id, title: task.title, description: task.description.slice(0, 2000), status: task.status })),
       });
     } catch {
       return {

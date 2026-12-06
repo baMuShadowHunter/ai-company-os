@@ -107,7 +107,7 @@ test("public client config exposes only the Supabase URL and publishable key",as
 });
 test("client config stays disabled in local-only mode",async()=>{
  const app=buildApiApp({async checkReadiness(){return true;}});
- try{const r=await app.inject({method:"GET",url:"/api/v1/client-config"});assert.deepEqual(r.json(),{authConfigured:false,workspaceImportExecutionConfigured:false,geminiConfigured:false,managerPlanningAvailable:false});}finally{await app.close();}
+ try{const r=await app.inject({method:"GET",url:"/api/v1/client-config"});assert.deepEqual(r.json(),{authConfigured:false,workspaceImportExecutionConfigured:false,geminiConfigured:false,managerPlanningAvailable:false,taskReadinessApprovalAvailable:false});}finally{await app.close();}
 });
 test("identity organizations lists memberships for the verified principal",async()=>{
  const app=buildApiApp({async checkReadiness(){return true;},organizationContext:{
@@ -138,7 +138,7 @@ test("client config reports Gemini and manager planning availability without exp
     assert.deepEqual(response.json(), {
       authConfigured: true, supabaseUrl: "https://example.supabase.co",
       supabasePublishableKey: "sb_publishable_test", workspaceImportExecutionConfigured: false,
-      geminiConfigured: true, managerPlanningAvailable: true,
+      geminiConfigured: true, managerPlanningAvailable: true, taskReadinessApprovalAvailable: false,
     });
   } finally { await app.close(); }
 });

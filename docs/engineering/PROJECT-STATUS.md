@@ -462,3 +462,12 @@ Append a dated entry below for every substantial engineering batch.
 - Detailed report: `docs/engineering/ECC-SKILL-DEEP-REVIEW-BATCH-12.md`.
 - Decisions: adopt search-before-build and evidence-first research; keep web search providers replaceable and capability-checked; gate framework-specific skills by actual app versions; preserve upstream provenance/license; apply type-system improvements incrementally.
 - No code, packages, scripts or MCP servers were installed or executed. No Company OS product runtime code changed in this batch.
+
+
+## 2026-12-06 continuation checkpoint — ECC Batch 13
+
+- Batch 13 reviewed four new definitions: `postgres-patterns`, `docker-patterns`, `mcp-server-patterns` and `frontend-design-direction`.
+- Cumulative individual skill-definition review: **98/328; 230 remaining**. Guessed candidate paths that returned 404 were not counted.
+- Detailed report: `docs/engineering/ECC-SKILL-DEEP-REVIEW-BATCH-13.md`.
+- Important adaptations: database recommendations must fit the existing UUID/tenant schema and measured workload; dev Docker Compose is not an untrusted-code sandbox; MCP schemas do not grant authorization; community-origin UI guidance must retain provenance and undergo license review.
+- No containers, MCP servers, scripts or packages were executed or installed. No product runtime code changed in this batch.

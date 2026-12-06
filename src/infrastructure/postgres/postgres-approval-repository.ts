@@ -11,7 +11,7 @@ import {
 import { canonicalizeSourcePayload } from "../../domain/source-import-identity.ts";
 import type { ApprovalEventRecord, ApprovalInboxItem, ApprovalListOptions, ApprovalPayloadSnapshot, ApprovalTransitionInput, CreateApprovalRequestInput } from "../../application/approvals/approval-service.ts";
 import { withTenantTransaction } from "./tenant-transaction.ts";
-import { TASK_READINESS_APPROVAL_ACTION, TaskReadinessApprovalAlreadyRequestedError } from "../../domain/task-readiness-approval.ts";
+import { TASK_READINESS_APPROVAL_ACTION, TaskReadinessApprovalAlreadyRequestedError, TaskReadinessApprovalSnapshotConflictError } from "../../domain/task-readiness-approval.ts";
 import { TaskReadinessApprovalConflictError } from "./task-repository.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -174,7 +174,7 @@ export class PostgresApprovalRepository {
         );
         if (existing.rows[0]) {
           if (existing.rows[0].payloadHash === snapshot.payloadHash) throw new TaskReadinessApprovalAlreadyRequestedError(existing.rows[0].id);
-          throw new TaskReadinessApprovalConflictError("A different task readiness snapshot is already awaiting a CEO decision.");
+          throw new TaskReadinessApprovalSnapshotConflictError();
         }
       }
       await client.query(

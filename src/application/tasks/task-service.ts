@@ -31,6 +31,7 @@ export interface TaskRepositoryPort {
   update(task: Task, expectedVersion: number): Promise<Task | null>;
   list(organizationId: string, page: PageRequest & { readonly projectId?: string }): Promise<PageResult<Task>>;
   requiresPlanTaskApproval(organizationId: string, taskId: string): Promise<boolean>;
+  findPlanTaskApprovalContext(organizationId: string, taskId: string): Promise<import("../../domain/task-readiness-approval.ts").PlanTaskApprovalProvenance | null>;
 }
 
 export interface TaskIdGenerator { next(): string; }

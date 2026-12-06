@@ -453,3 +453,12 @@ Append a dated entry below for every substantial engineering batch.
 - The execution runtime contract and control-plane/worker API contract remain proposals. The atomic claim/generation-fencing contract explicitly states that no production claim repository or SQL claim transaction is implemented.
 - Therefore the accurate state is: execution domain models and isolated worker-instance proof artifacts exist; durable production claim/dispatch persistence, broker enforcement and isolated agent runtime remain pending.
 - Updated `docs/architecture/skill-intelligence-system.md` to pin skill versions/hashes to the future execution manifest/attempt rather than inventing a parallel scheduler or worker identity system.
+
+
+## 2026-12-06 continuation checkpoint — ECC Batch 12
+
+- Batch 12 reviewed seven new definitions: `search-first`, `exa-search`, `market-research`, `nextjs-turbopack`, `react-performance`, `typescript-patterns` and `python-patterns`. Candidate `nodejs-patterns` path returned 404 and was not counted.
+- Cumulative individually reviewed skill definitions: **94/328; 234 remaining**. Supporting assets, scripts, dependencies, tests, licenses and platform adapters remain separate work.
+- Detailed report: `docs/engineering/ECC-SKILL-DEEP-REVIEW-BATCH-12.md`.
+- Decisions: adopt search-before-build and evidence-first research; keep web search providers replaceable and capability-checked; gate framework-specific skills by actual app versions; preserve upstream provenance/license; apply type-system improvements incrementally.
+- No code, packages, scripts or MCP servers were installed or executed. No Company OS product runtime code changed in this batch.

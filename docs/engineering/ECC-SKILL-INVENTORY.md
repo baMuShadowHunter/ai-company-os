@@ -11,9 +11,9 @@ This is a complete entry-point inventory for the inspected upstream snapshot, no
 
 ## Individual review progress
 
-**130 / 328 skill definitions individually reviewed; 198 remain.** The count includes the targeted definition reviews documented in Batches 1–17. It does not mean supporting references, scripts, tests, dependencies, licenses, installer paths, hooks or platform adapters have all been audited. Category counts below remain name-based triage only.
+**138 / 328 skill definitions individually reviewed; 190 remain.** The count includes the targeted definition reviews documented in Batches 1–18. It does not mean supporting references, scripts, tests, dependencies, licenses, installer paths, hooks or platform adapters have all been audited. Category counts below remain name-based triage only.
 
-Latest detailed reviews: [Batch 16](ECC-SKILL-DEEP-REVIEW-BATCH-16.md) and [Batch 17](ECC-SKILL-DEEP-REVIEW-BATCH-17.md).
+Latest detailed reviews: [Batch 17](ECC-SKILL-DEEP-REVIEW-BATCH-17.md) and [Batch 18](ECC-SKILL-DEEP-REVIEW-BATCH-18.md).
 
 ## How ECC's skill mechanism works (verified from the reference audit)
 
@@ -155,3 +155,7 @@ Reviewed eight additional definitions: `code-tour`, `codebase-onboarding`, `code
 
 ## Deep-review batch 17 — 2026-12-06
 Reviewed eight additional definitions: `autonomous-agent-harness`, `bengali-nlp`, `blender-motion-state-inspection`, `cisco-ios-patterns`, `ck`, `competitive-platform-analysis`, `competitive-report-structure`, and `compose-multiplatform-patterns`. Cumulative individual definition review: **130/328**; **198 remain**. Key adaptations: autonomy requires real durable runtime/authorization, resumable checkpoints need canonical structured state, and competitive research must be evidence-led and scoped to a real decision. Off-stack and community-origin skills were not imported. Full findings: [ECC-SKILL-DEEP-REVIEW-BATCH-17.md](./ECC-SKILL-DEEP-REVIEW-BATCH-17.md).
+
+
+## Deep-review batch 18 — 2026-12-06
+Reviewed eight additional definitions: `configure-ecc`, `connections-optimizer`, `content-hash-cache-pattern`, `counterparty-channel-discipline`, `cpp-testing`, `csharp-testing`, `customer-billing-ops`, and `dart-flutter-patterns`. Cumulative individual definition review: **138/328**; **190 remain**. Key adaptations: verified integration setup lifecycle, transport-boundary counterparty controls, and tenant/version-aware Knowledge Factory caching. Financial, social, and off-stack framework skills were not activated or imported. Full findings: [ECC-SKILL-DEEP-REVIEW-BATCH-18.md](./ECC-SKILL-DEEP-REVIEW-BATCH-18.md).

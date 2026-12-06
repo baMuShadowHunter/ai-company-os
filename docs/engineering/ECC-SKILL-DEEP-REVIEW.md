@@ -4,7 +4,7 @@
 **Snapshot:** `main`, tree commit `4adeee6732a12d1540f49a4d50a38ce8c97f9a53`  
 **Review date:** 2026-12-06  
 **Scope:** 9 skill entry points, selected bundled references/scripts, and the upstream skill development/adaptation guidance.  
-**Status:** Initial targeted review only; not a complete audit of all 328 skill bodies or all supporting code.
+**Status:** This was the initial targeted review. Subsequent Batch 1–42 reports completed individual definition-level review of all 328 skill bodies; supporting code/runtime audit remains separate.
 
 ## 1. Verified upstream inventory
 
@@ -79,10 +79,10 @@ These are proposed first-party skill definitions, not yet registered or executab
 
 ## 7. Remaining audit
 
-- Individually review the remaining 319 skill bodies.
+- **Complete:** individually review all 328 skill definitions. Final count: 328/328; 0 remain. See the canonical [skill inventory](./ECC-SKILL-INVENTORY.md) and [final Batch 42 report](./ECC-SKILL-DEEP-REVIEW-BATCH-42.md).
 - Inspect all supporting references/scripts for candidate skills before adoption.
 - Review hook runtime, agent definitions, command shims, rules, platform adapters, installer and package scripts, dependency manifest/lockfile, security tooling and relevant tests.
 - Run upstream tests only in an isolated, non-production environment after reviewing install scripts and dependencies.
 - Validate platform compatibility; README describes capability-limited adapters and does not promise full parity.
 
-**Conclusion:** ECC provides useful workflow patterns and an instructive agent harness architecture. We should adapt selected patterns into a first-party, tenant-aware Skill Intelligence System. No upstream code or dependency has been imported into AI Company OS in this batch.
+**Conclusion:** ECC provides useful workflow patterns and an instructive agent harness architecture. All 328 skill definitions have now been individually reviewed across the initial work and Batches 1–42. Supporting-code, dependency/license, hook, agent, command, adapter, activation/runtime and security audits remain open. We should adapt selected patterns into a first-party, tenant-aware Skill Intelligence System. No upstream code or dependency has been imported into AI Company OS.

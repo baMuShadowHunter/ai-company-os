@@ -191,7 +191,7 @@ export function ManagerPlanPanel({ accessToken, context, projects, planningAvail
               <form className="manager-plan-decision-form" onSubmit={event => void submitDecision(event, draft)}>
                 <h5>CEO decision</h5>
                 <p>Record the decision and rationale. Approval does not start work or create tasks.</p>
-                <label className="manager-plan-field">Decision
+                <label className="manager-plan-field">CEO decision outcome
                   <select value={decisionOutcome} onChange={event => setDecisionOutcome(event.target.value as DecisionOutcome)}>
                     <option value="approved">Approve proposal</option>
                     <option value="rejected">Reject proposal</option>

@@ -161,9 +161,9 @@ BEGIN
   FROM public.company_work_plan_task_links l
   JOIN public.tasks t ON t.organization_id=l.organization_id AND t.id=l.task_id
   WHERE l.organization_id=NEW.organization_id AND l.plan_id=NEW.id
-    AND (t.state <> 'draft' OR t.assignee_principal_id IS NOT NULL
+    AND (t.state IS DISTINCT FROM 'draft' OR t.assignee_principal_id IS NOT NULL
       OR t.accountable_owner_principal_id IS NULL
-      OR t.scope_resource_type <> 'company_work_plan' OR t.scope_resource_id <> NEW.id::text);
+      OR t.scope_resource_type IS DISTINCT FROM 'company_work_plan' OR t.scope_resource_id IS DISTINCT FROM NEW.id::text);
 
   IF v_invalid_count <> 0 THEN
     RAISE EXCEPTION 'plan conversion tasks must be unassigned accountable draft tasks';

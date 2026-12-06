@@ -181,14 +181,16 @@ export class PostgresTaskRepository implements TaskRepositoryPort {
 
     const provenanceResult = await client.query<PlanTaskApprovalProvenance>(
       `SELECT l.plan_id AS "planId",l.work_item_id AS "workItemId",l.source_plan_version AS "sourcePlanVersion",
-        l.department_id AS "departmentId",l.required_capability AS "requiredCapability",l.deliverable,
+        l.department_id AS "departmentId",l.accountable_manager_profile_id AS "accountableManagerProfileId",m.title AS "accountableManagerTitle",sp.title AS "suggestedSpecialistTitle",l.required_capability AS "requiredCapability",l.deliverable,
         l.evidence_requirement AS "evidenceRequirement",l.risk_level AS "riskLevel",
         l.requires_ceo_approval AS "requiresCeoApproval",l.suggested_specialist_profile_id AS "suggestedSpecialistProfileId"
        FROM public.company_work_plan_task_links l
        JOIN public.company_work_plans p ON p.organization_id=l.organization_id AND p.id=l.plan_id
+       JOIN public.workforce_profiles m ON m.organization_id=l.organization_id AND m.id=l.accountable_manager_profile_id
+       JOIN public.workforce_profiles sp ON sp.organization_id=l.organization_id AND sp.id=l.suggested_specialist_profile_id
        WHERE l.organization_id=$1::uuid AND l.task_id=$2::uuid
          AND l.requires_ceo_approval=true AND p.state='approved'
-       FOR SHARE OF l,p`,
+       FOR SHARE OF l,p,m,sp`,
       [input.organizationId, input.taskId],
     );
     const provenance = provenanceResult.rows[0];
@@ -226,11 +228,13 @@ export class PostgresTaskRepository implements TaskRepositoryPort {
     return withTenantTransaction(this.pool, organizationId, async client => {
       const result = await client.query<import("../../domain/task-readiness-approval.ts").PlanTaskApprovalProvenance>(
         `SELECT l.plan_id AS "planId",l.work_item_id AS "workItemId",l.source_plan_version AS "sourcePlanVersion",
-          l.department_id AS "departmentId",l.required_capability AS "requiredCapability",l.deliverable,
+          l.department_id AS "departmentId",l.accountable_manager_profile_id AS "accountableManagerProfileId",m.title AS "accountableManagerTitle",sp.title AS "suggestedSpecialistTitle",l.required_capability AS "requiredCapability",l.deliverable,
           l.evidence_requirement AS "evidenceRequirement",l.risk_level AS "riskLevel",
           l.requires_ceo_approval AS "requiresCeoApproval",l.suggested_specialist_profile_id AS "suggestedSpecialistProfileId"
          FROM public.company_work_plan_task_links l
          JOIN public.company_work_plans p ON p.organization_id=l.organization_id AND p.id=l.plan_id
+       JOIN public.workforce_profiles m ON m.organization_id=l.organization_id AND m.id=l.accountable_manager_profile_id
+       JOIN public.workforce_profiles sp ON sp.organization_id=l.organization_id AND sp.id=l.suggested_specialist_profile_id
          WHERE l.organization_id=$1::uuid AND l.task_id=$2::uuid
            AND l.requires_ceo_approval=true AND p.state='approved'`,
         [organizationId, taskId],

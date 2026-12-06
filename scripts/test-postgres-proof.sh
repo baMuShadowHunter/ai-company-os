@@ -28,7 +28,9 @@ run_sql supabase/migrations/20261204000700_organization_rbac_foundation.sql
 run_sql supabase/migrations/20261204000800_align_application_permissions.sql
 run_sql supabase/migrations/20261206000700_company_work_plans.sql
 run_sql supabase/migrations/20261206000800_company_work_plan_decisions.sql
+run_sql supabase/migrations/20261206000900_company_work_plan_task_conversion.sql
 run_sql db/proof/011-seed-plan-decision-authority.sql
+run_sql db/proof/014-seed-task-conversion-specialist.sql
 run_sql db/proof/012-company-work-plan-decision-authorization.sql
 run_sql db/proof/007-company-work-plan-proof.sql
 

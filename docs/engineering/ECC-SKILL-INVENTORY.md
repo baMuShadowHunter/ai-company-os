@@ -125,3 +125,7 @@ Reviewed: `agent-architecture-audit`, `agent-self-evaluation`, `ai-regression-te
 
 ## Deep-review batch 4 — 2026-12-06
 Reviewed: `team-agent-orchestration`, `browser-qa`, `database-migrations`, `api-design`, `architecture-decision-records`, `e2e-testing`, `project-flow-ops`, `team-builder`. Cumulative: 33/328; remaining: 295. The PostgreSQL migration skill's two linked SQL examples were inspected, not executed. Findings and adaptation boundaries: [ECC-SKILL-DEEP-REVIEW-BATCH-4.md](./ECC-SKILL-DEEP-REVIEW-BATCH-4.md).
+
+
+## Deep-review batch 5 — 2026-12-06
+Reviewed: agent-introspection-debugging, agent-runtime-gateway-smoke-test, postgres-patterns, react-testing, delivery-gate, product-capability, plan-orchestrate, knowledge-ops. Cumulative: 41/328; remaining: 287. Inspected the delivery-gate hook script and plan-orchestrate registry test; not executed. Findings: [ECC-SKILL-DEEP-REVIEW-BATCH-5.md](./ECC-SKILL-DEEP-REVIEW-BATCH-5.md).

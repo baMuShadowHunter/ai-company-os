@@ -33,7 +33,7 @@
 ### Latest high-priority result
 
 - PR #7 approved-plan-to-draft-task conversion: configured CI run **#470 passed** on `a25654c92d5c0b3a982d45cf230556c2a94f9432`.
-- PR #9 high-risk task readiness approval: latest checked run **#474 failed** on `b37d385a22906577b4915b7a7154ac706b28850b`. Dependency audit, type-check, React build, and domain/HTTP tests passed; browser interaction/accessibility failed; PostgreSQL and subsequent database stages were skipped. Root cause of the browser failure is **not yet established** from the available job summary. Do not claim this feature verified.
+- PR #9 high-risk task readiness approval: latest checked run **#474 failed** on `b37d385a22906577b4915b7a7154ac706b28850b`. Dependency audit, type-check, React build, and domain/HTTP tests passed; browser interaction/accessibility failed; PostgreSQL and subsequent database stages were skipped. The browser job log identifies the failing test as `test/browser/workspace.spec.mjs:284` (`authenticated CEO inbox reviews immutable evidence and records a human decision without executing it`): it timed out after 30 seconds on both the initial attempt and retry. The log also records an unhandled Vite proxy request to `/api/v1/approvals?state=requested&limit=50&offset=0`, failing with `ECONNREFUSED 127.0.0.1:4318`. This strongly indicates the browser test's approval-inbox request was not intercepted by its mock route, but the exact reason the route did not match still needs confirmation from the trace/error context. Eleven browser tests passed; this one failed. PostgreSQL stages were skipped. Do not claim this feature verified.
 - PR #11 is a temporary validation-only PR for PR #9's same head. Its description says not to merge and to close after recording CI. It remains open in the last checked snapshot and should be closed after the failed run is recorded.
 - PRs are still drafts and stacked; do not merge them out of dependency order.
 
@@ -129,7 +129,7 @@ Status labels are evidence classifications, not invented percentage estimates.
 
 ## 6. Immediate next engineering sequence
 
-1. **Diagnose PR #9 CI #474 browser failure.** Retrieve the failed browser-test output, identify the exact failing test/assertion and whether it is a product defect, test harness issue or environment issue. Do not guess from the skipped downstream jobs.
+1. **Finish diagnosis of PR #9 CI #474 browser failure.** Inspect the failed test's screenshot/trace/error context and trace the approval-inbox API request. The current log shows the test at `test/browser/workspace.spec.mjs:284` timed out twice after 30 seconds, while `/api/v1/approvals?state=requested&limit=50&offset=0` escaped the mock and hit the Vite proxy (`ECONNREFUSED 127.0.0.1:4318`). Confirm why the `page.route` matcher did not intercept it before changing the matcher or application code.
 2. Correct the root cause on the existing PR #9 head branch; preserve its stacked relationship to PR #7.
 3. Run one complete CI validation after the fix. Confirm browser/accessibility and every PostgreSQL stage execute and pass; a skipped DB stage is not a pass.
 4. Obtain independent security/code review for PR #9: requester/CEO identity, permission revocation races, immutable task snapshot, task/provenance locks, expected versions, duplicate/replay behavior and transaction rollback.
@@ -193,10 +193,10 @@ Append a dated entry below for every substantial engineering batch.
 
 - Branch: `docs/engineering-master-record`, created from `dev`; proposed for review via a documentation-only PR.
 - Repository state checked: live branch list, PR #1/#3/#4/#5/#7/#9/#11 and latest Actions runs.
-- Confirmed latest PR #9 validation run #474 failed at browser interaction/accessibility; database jobs were skipped.
+- Confirmed latest PR #9 validation run #474 failed at browser interaction/accessibility; retrieved job #146033274193 logs. One approval-inbox browser test timed out twice; an approvals GET escaped interception and hit the Vite proxy at 127.0.0.1:4318. 11 browser tests passed; PostgreSQL stages were skipped.
 - Confirmed PR #7 run #470 passed and PR #5 run #465 passed per their PR verification records.
 - ECC tree inventory: 4,951 files, not truncated. Targeted reference files read as listed above.
-- No product code, database, deployment or merge changed in this batch.
+- Closed temporary validation PR #11 as directed by its description; it was not merged. No product code, database, deployment or merge changed in this batch.
 - Exact next step: diagnose PR #9 browser failure, while keeping this record current.
 
 ---

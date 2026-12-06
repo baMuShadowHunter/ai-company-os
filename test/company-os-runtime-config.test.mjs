@@ -28,3 +28,13 @@ test("workspace import approval requires an explicit paired server policy and bo
  assert.equal(config?.workspaceImportApprovalPolicyVersion,policy.WORKSPACE_IMPORT_APPROVAL_POLICY_VERSION);
  assert.equal(config?.workspaceImportApprovalTtlSeconds,3600);
 });
+
+test("workspace import executor identity is server-only, UUID-validated and opt-in",()=>{
+ const policy={WORKSPACE_IMPORT_APPROVAL_POLICY_VERSION:"workspace-import-policy-v1",WORKSPACE_IMPORT_APPROVAL_TTL_SECONDS:"3600"};
+ const executorId="44000000-0000-4000-8000-000000000004";
+ assert.throws(()=>readCompanyOsRuntimeConfig({WORKSPACE_IMPORT_EXECUTOR_PRINCIPAL_ID:executorId}),/requires the workspace import approval policy configuration/);
+ assert.throws(()=>readCompanyOsRuntimeConfig({...auth,DATABASE_URL:database,...policy,WORKSPACE_IMPORT_EXECUTOR_PRINCIPAL_ID:"not-a-uuid"}),/valid UUID/);
+ const config=readCompanyOsRuntimeConfig({...auth,DATABASE_URL:database,...policy,WORKSPACE_IMPORT_EXECUTOR_PRINCIPAL_ID:executorId});
+ assert.equal(config?.workspaceImportExecutorPrincipalId,executorId);
+ assert.equal(readCompanyOsRuntimeConfig({...auth,DATABASE_URL:database,...policy})?.workspaceImportExecutorPrincipalId,undefined);
+});

@@ -3,7 +3,7 @@
 **Upstream:** https://github.com/affaan-m/ECC  
 **Snapshot:** `main` at audit refresh on 2026-12-06  
 **Inventory method:** GitHub recursive tree API; entries matching `skills/*/SKILL.md`  
-**Result:** 328 skill entry points. The recursive tree returned 4,951 blobs with `truncated=false`.
+**Result:** 328 skill entry points. The recursive tree returned 6,756 entries with `truncated=false`.
 
 ## Important interpretation
 
@@ -11,9 +11,9 @@ This is a complete entry-point inventory for the inspected upstream snapshot, no
 
 ## Individual review progress
 
-**98 / 328 skill definitions individually reviewed; 230 remain.** The count includes the targeted definition reviews documented in Batches 1–13. It does not mean supporting references, scripts, tests, dependencies, licenses, installer paths, hooks or platform adapters have all been audited. Category counts below remain name-based triage only.
+**106 / 328 skill definitions individually reviewed; 222 remain.** The count includes the targeted definition reviews documented in Batches 1–14. It does not mean supporting references, scripts, tests, dependencies, licenses, installer paths, hooks or platform adapters have all been audited. Category counts below remain name-based triage only.
 
-Latest detailed reviews: [Batch 12](ECC-SKILL-DEEP-REVIEW-BATCH-12.md) and [Batch 13](ECC-SKILL-DEEP-REVIEW-BATCH-13.md).
+Latest detailed reviews: [Batch 13](ECC-SKILL-DEEP-REVIEW-BATCH-13.md) and [Batch 14](ECC-SKILL-DEEP-REVIEW-BATCH-14.md).
 
 ## How ECC's skill mechanism works (verified from the reference audit)
 
@@ -139,3 +139,7 @@ Reviewed: agent-introspection-debugging, agent-runtime-gateway-smoke-test, postg
 
 ## Deep-review batch 6 — 2026-12-06
 Reviewed: agentic-os, dev-team, automation-audit-ops, production-audit, module-governance, recursive-decision-ledger, council. Cumulative relevant reviews: 48/328; remaining: 280. The manufacturing-specific quality-nonconformance skill was excluded due to domain mismatch. Findings: [ECC-SKILL-DEEP-REVIEW-BATCH-6.md](./ECC-SKILL-DEEP-REVIEW-BATCH-6.md).
+
+
+## Deep-review batch 14 — 2026-12-06
+Reviewed eight additional definitions: `agent-payment-x402`, `agent-sort`, `ai-first-engineering`, `android-clean-architecture`, `angular-developer`, `api-connector-builder`, `article-writing`, and `benchmark-methodology`. Cumulative individual definition review: **106/328**; **222 remain**. The payment skill is marked community-origin and was rejected for direct adoption; Android/Angular remain off-stack library references. Full findings and boundaries: [ECC-SKILL-DEEP-REVIEW-BATCH-14.md](./ECC-SKILL-DEEP-REVIEW-BATCH-14.md). No packages, scripts, wallets, payment infrastructure or upstream code were executed/imported.

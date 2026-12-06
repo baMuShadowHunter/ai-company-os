@@ -21,9 +21,12 @@ For each work item:
 3. Preserve deliverable, evidence requirement, required capability, proposed specialist profile, risk level, CEO-approval requirement and dependency mapping in structured provenance metadata.
 4. Translate work-item dependencies into task IDs only after every task ID has been allocated.
 5. Commit every task, criterion, provenance record and plan conversion marker in one transaction. Any failure must roll back the entire batch.
+   The database trigger verifies the link count and confirms every created task is still Draft, unassigned, accountable and scoped to its source plan before the marker can be committed. The marker is immutable afterward.
 
 ## Idempotency and authorization
 
+- The explicit `POST /api/v1/manager-plans/:planId/draft-tasks` action is separate from plan approval.
+- The separate `workflow.plan.tasks.create` permission is granted to the Founder & CEO role and revalidated in the transaction.
 - A unique tenant-scoped key for each `(plan_id, work_item_id)` conversion makes retries idempotent; a repeated request returns the existing task IDs without creating duplicates.
 - Require an explicit `workflow.plan.tasks.create` permission for a verified active human executive.
 - Revalidate the active membership and permission inside the same transaction as the task inserts.

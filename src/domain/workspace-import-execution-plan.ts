@@ -39,7 +39,8 @@ export interface TaskImportPlan {
 export class WorkspaceImportPlanError extends Error {
   constructor(message: string) { super(message); this.name = "WorkspaceImportPlanError"; }
 }
-const PROJECT_KEY = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;\nconst UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const PROJECT_KEY = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 function object(value: unknown, label: string): Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new WorkspaceImportPlanError(`Approved ${label} must be an object.`);
   return value as Record<string, unknown>;
@@ -69,7 +70,8 @@ export function buildWorkspaceImportExecutionPlan(input: {
   readonly newId: () => string;
 }): WorkspaceImportExecutionPlan {
   const { verified } = input;
-  const actorPrincipalId = requiredText(input.actorPrincipalId, "execution actor principal ID", 128);\n  if (!UUID.test(actorPrincipalId)) throw new WorkspaceImportPlanError("Execution actor must be an authenticated principal UUID.");
+  const actorPrincipalId = requiredText(input.actorPrincipalId, "execution actor principal ID", 128);
+  if (!UUID.test(actorPrincipalId)) throw new WorkspaceImportPlanError("Execution actor must be an authenticated principal UUID.");
   if (typeof input.newId !== "function") throw new WorkspaceImportPlanError("A server-side target ID generator is required.");
   const { approval, binding, snapshot } = verified;
   const decisions = decisionMap(snapshot.decisions);
@@ -90,7 +92,10 @@ export function buildWorkspaceImportExecutionPlan(input: {
       name = requiredText(source.name, "project name", 120);
       const owners = snapshot.principalMappings.resolved.projectOwnerPrincipalIds as Record<string, unknown>;
       ownerPrincipalId = requiredText(owners[sourceRecordId], "reviewed project owner principal", 128);
-      const preview = snapshot.preview.projects.find((item) => item.localProjectId === sourceRecordId);
+      const previewProjects = snapshot.preview.projects;
+      if (!Array.isArray(previewProjects)) throw new WorkspaceImportPlanError("Approved preview project classifications are missing.");
+      const preview = previewProjects.find((item) => !!item && typeof item === "object" && !Array.isArray(item) &&
+        (item as Record<string, unknown>).localProjectId === sourceRecordId) as Record<string, unknown> | undefined;
       if (!preview) throw new WorkspaceImportPlanError(`Project ${sourceRecordId} is absent from the approved preview.`);
       if (preview.cloudStatusMapping === "requires_review" && decision.statusDecision !== "active" && decision.statusDecision !== "archived") {
         throw new WorkspaceImportPlanError(`Project ${sourceRecordId} needs an explicit cloud status decision.`);
@@ -114,7 +119,8 @@ export function buildWorkspaceImportExecutionPlan(input: {
     if (decision.action === "create") targetTaskId = requiredText(input.newId(), "generated task ID", 128);
     if (decision.action === "reuse") targetTaskId = requiredText(decision.targetRecordId, "reused task target ID", 128);
     let projectReference: TaskImportPlan["projectReference"] = null;
-    let title: string | null = null, description: string | null = null, accountableOwnerPrincipalId: string | null = null;\n    let state: "draft" | null = null, createdByPrincipalId: string | null = null;
+    let title: string | null = null, description: string | null = null, accountableOwnerPrincipalId: string | null = null;
+    let state: "draft" | null = null, createdByPrincipalId: string | null = null;
     let acceptanceCriteria: readonly { readonly id: string; readonly description: string }[] = [];
     if (decision.action !== "skip") {
       const localProjectId = requiredText(source.projectId, "task parent project ID", 200);

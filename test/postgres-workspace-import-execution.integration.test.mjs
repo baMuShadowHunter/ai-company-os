@@ -5,6 +5,10 @@ import { Pool } from "pg";
 import { PostgresWorkspaceImportExecutionRepository, WorkspaceImportExecutionNotAuthorizedError } from "../src/infrastructure/postgres/workspace-import-execution-repository.ts";
 import { ApprovalService } from "../src/application/approvals/approval-service.ts";
 import { PostgresApprovalRepository } from "../src/infrastructure/postgres/postgres-approval-repository.ts";
+import { PostgresProjectRepository } from "../src/infrastructure/postgres/project-repository.ts";
+import { PostgresTaskRepository } from "../src/infrastructure/postgres/task-repository.ts";
+import { createProject } from "../src/domain/project.ts";
+import { createDraftTask } from "../src/domain/task.ts";
 import { createImportApprovalBinding } from "../src/domain/import-approval-binding.ts";
 import { resolveImportPrincipalMappings } from "../src/domain/import-principal-mapping.ts";
 import { fingerprintSourceRecord } from "../src/domain/source-import-identity.ts";
@@ -279,6 +283,25 @@ test("real PostgreSQL: atomic create, dependent task/criteria, concurrent replay
     );
     assert.equal(membershipLedger.rowCount, 0);
     assert.equal(membershipApproval.rows[0].state, "approved");
+
+    // Existing project/task adapters also exercise the same tenant-scoped principal lock.
+    const projectRepository = new PostgresProjectRepository(pool);
+    const taskRepository = new PostgresTaskRepository(pool);
+    const project = createProject({
+      id: randomUUID(), organizationId, key: "membership-lock-" + randomUUID().slice(0, 8),
+      name: "Membership lock helper proof", ownerPrincipalId: actorId,
+      createdByPrincipalId: executorId, createdAt: clock(),
+    });
+    const savedProject = await projectRepository.create(project);
+    const task = createDraftTask({
+      id: randomUUID(), organizationId, projectId: savedProject.id,
+      title: "Membership lock helper task", description: "Verifies safe row locking.",
+      createdByPrincipalId: executorId, accountableOwnerPrincipalId: actorId,
+      acceptanceCriteria: [], createdAt: clock(),
+    });
+    const savedTask = await taskRepository.create(task);
+    assert.equal(savedProject.ownerPrincipalId, actorId);
+    assert.equal(savedTask.accountableOwnerPrincipalId, actorId);
   } finally {
     await pool.end();
   }

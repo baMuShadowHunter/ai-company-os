@@ -89,3 +89,8 @@ PostgreSQL integration tests must prove:
 - RLS prevents cross-tenant reads/writes even when a foreign UUID is supplied.
 
 The route remains disabled until this suite, type-check, API tests and browser-level authorization tests pass. No production migration or live Supabase write is implied by this contract.
+
+
+### Runtime membership locking
+
+Membership checks must call `company_os_lock_active_tenant_principals(organization_id, principal_ids)`. This narrowly scoped `SECURITY DEFINER` function verifies the transaction-local `app.organization_id`, calls `company_os_lock_active_tenant_memberships` to lock active membership rows in stable principal-ID order, then locks principal registry rows and confirms active status. The outer function returns a boolean; the inner function returns only matched membership IDs. The `company_os_runtime` role retains read-only membership privileges; do not grant it `UPDATE` merely to make `FOR SHARE` work.

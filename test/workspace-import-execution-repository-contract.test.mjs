@@ -31,7 +31,7 @@ test("workspace import execution is one ordered tenant transaction with approval
     readFile(principalLockUrl, "utf8"),
   ]);
   assert.match(membershipLock, /SECURITY DEFINER/);
-  assert.match(membershipLock, /ORDER BY membership\.principal_id FOR SHARE/);
+  assert.match(membershipLock, /ORDER BY membership\.principal_id\s+FOR SHARE/);
   assert.match(principalLock, /company_os_lock_active_tenant_memberships/);
   assert.match(principalLock, /ORDER BY principal\.id FOR SHARE/);
   assert.match(source, /ORDER BY id FOR UPDATE/);

@@ -332,6 +332,7 @@ test("local Founder planner supports manual task, event and note capture with re
 
   await page.getByLabel("Title *").fill("Review the manager workflow");
   await page.getByLabel("Type").selectOption("task");
+  await page.getByLabel("Priority").selectOption("urgent");
   await page.getByLabel("Date").fill("2026-12-07");
   await page.getByLabel("Start time").fill("09:30");
   await page.getByLabel("End time").fill("10:15");
@@ -341,6 +342,7 @@ test("local Founder planner supports manual task, event and note capture with re
 
   await page.getByLabel("Title *").fill("Founder planning meeting");
   await page.getByLabel("Type").selectOption("event");
+  await page.getByLabel("Priority").selectOption("high");
   await page.getByLabel("Start time").fill("11:00");
   await page.getByLabel("End time").fill("11:30");
   await page.getByRole("button", { name: "Add to planner" }).click();
@@ -348,6 +350,7 @@ test("local Founder planner supports manual task, event and note capture with re
 
   await page.getByLabel("Title *").fill("Send follow-up reminder");
   await page.getByLabel("Type").selectOption("reminder");
+  await page.getByLabel("Priority").selectOption("low");
   await page.getByLabel("Start time").fill("13:00");
   await page.getByRole("button", { name: "Add to planner" }).click();
   await expect(page.getByText("Send follow-up reminder", { exact: true })).toBeVisible();
@@ -363,6 +366,10 @@ test("local Founder planner supports manual task, event and note capture with re
   await nav.getByRole("button", { name: /Planner & notes/ }).click();
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("company-os.personal-planner.v1") || "{}"));
   expect(saved.items).toHaveLength(4);
+  expect(saved.items.find(item => item.title === "Review the manager workflow")?.priority).toBe("urgent");
+  expect(saved.items.find(item => item.title === "Founder planning meeting")?.priority).toBe("high");
+  expect(saved.items.find(item => item.title === "Send follow-up reminder")?.priority).toBe("low");
+  expect(saved.items.find(item => item.title === "Idea: connect calendar later")?.priority).toBe("medium");
   await page.locator('[data-planner-date="2026-12-07"]').click();
   await expect(page.getByText("Review the manager workflow", { exact: true })).toBeVisible();
   await expect(page.getByText("Founder planning meeting", { exact: true })).toBeVisible();

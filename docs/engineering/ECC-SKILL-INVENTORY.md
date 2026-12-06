@@ -11,9 +11,9 @@ This is a complete entry-point inventory for the inspected upstream snapshot, no
 
 ## Individual review progress
 
-**194 / 328 skill definitions individually reviewed; 134 remain.** The count includes the targeted definition reviews documented in Batches 1–25. It does not mean supporting references, scripts, tests, dependencies, licenses, installer paths, hooks or platform adapters have all been audited. Category counts below remain name-based triage only.
+**202 / 328 skill definitions individually reviewed; 126 remain.** The count includes the targeted definition reviews documented in Batches 1–26. It does not mean supporting references, scripts, tests, dependencies, licenses, installer paths, hooks or platform adapters have all been audited. Category counts below remain name-based triage only.
 
-Latest detailed reviews: [Batch 24](ECC-SKILL-DEEP-REVIEW-BATCH-24.md) and [Batch 25](ECC-SKILL-DEEP-REVIEW-BATCH-25.md).
+Latest detailed reviews: [Batch 25](ECC-SKILL-DEEP-REVIEW-BATCH-25.md) and [Batch 26](ECC-SKILL-DEEP-REVIEW-BATCH-26.md).
 
 ## How ECC's skill mechanism works (verified from the reference audit)
 
@@ -187,3 +187,7 @@ Reviewed eight additional definitions: `homelab-vlan-segmentation`, `homelab-wir
 
 ## Deep-review batch 25 — 2026-12-06
 Reviewed eight additional definitions: `ito-baskets`, `ito-compute`, `ito-inference`, `ito-training`, `java-coding-standards`, `jpa-patterns`, `jira-integration`, and `kotlin-coroutines-flows`. Cumulative individual definition review: **194/328**; **134 remain**. Key findings: market data must remain separate from trading/procurement, Itô inference/training are explicit unavailable scaffolds, Jira ticket content is untrusted, and framework-specific persistence/concurrency patterns must not be imported into the current stack. No external market, compute, training or Jira service was accessed. Full findings: [ECC-SKILL-DEEP-REVIEW-BATCH-25.md](./ECC-SKILL-DEEP-REVIEW-BATCH-25.md).
+
+
+## Deep-review batch 26 — 2026-12-06
+Reviewed eight additional definitions: `kotlin-exposed-patterns`, `kotlin-ktor-patterns`, `kotlin-patterns`, `kotlin-testing`, `kubernetes-patterns`, `laravel-patterns`, `laravel-security`, and `laravel-tdd`. Cumulative individual definition review: **202/328**; **126 remain**. Key findings: ORM/framework conventions must not be imported into the current stack, authorization cannot rely on route/ORM convenience scopes, and infrastructure manifests require exact deployment context. Full findings: [ECC-SKILL-DEEP-REVIEW-BATCH-26.md](./ECC-SKILL-DEEP-REVIEW-BATCH-26.md).

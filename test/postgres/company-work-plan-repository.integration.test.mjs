@@ -2,15 +2,15 @@ import test,{after} from "node:test";
 import assert from "node:assert/strict";
 import {randomUUID} from "node:crypto";
 import pg from "pg";
-import {PostgresCompanyWorkPlanRepository,CompanyWorkPlanManagerUnavailableError,CompanyWorkPlanProjectUnavailableError,CompanyWorkPlanInvalidDraftError,CompanyWorkPlanAccountableManagerUnavailableError} from "../../src/infrastructure/postgres/company-work-plan-repository.ts";
+import {PostgresCompanyWorkPlanRepository,CompanyWorkPlanManagerUnavailableError,CompanyWorkPlanProjectUnavailableError,CompanyWorkPlanInvalidDraftError} from "../../src/infrastructure/postgres/company-work-plan-repository.ts";
 import {PostgresTaskRepository} from "../../src/infrastructure/postgres/task-repository.ts";
 import {CompanyWorkPlanDecisionForbiddenError,CompanyWorkPlanInvalidTransitionError,CompanyWorkPlanVersionConflictError} from "../../src/domain/company-work-plan-decision.ts";
 import {CompanyWorkPlanConflictError} from "../../src/infrastructure/postgres/company-work-plan-repository.ts";
 import {withTenantTransaction} from "../../src/infrastructure/postgres/tenant-transaction.ts";
 const{Pool}=pg;const reviewer="88000000-0000-4000-8000-000000000008";const databaseUrl=process.env.DATABASE_URL;if(!databaseUrl)throw new Error("DATABASE_URL is required for company work plan integration tests.");
-const pool=new Pool({connectionString:databaseUrl,max:2,connectionTimeoutMillis:5000});const repo=new PostgresCompanyWorkPlanRepository(pool);const taskRepo=new PostgresTaskRepository(pool);
+const pool=new Pool({connectionString:databaseUrl,max:2,connectionTimeoutMillis:5000});const repo=new PostgresCompanyWorkPlanRepository(pool);const taskRepo=new PostgresTaskRepository(pool);const extraTaskIds=[];
 const org1="10000000-0000-4000-8000-000000000001",org2="20000000-0000-4000-8000-000000000002",project="81000000-0000-4000-8000-000000000001",actor="11000000-0000-4000-8000-000000000001",ceo="91000000-0000-4000-8000-000000000011",ids=[];
-after(async()=>{if(ids.length)await withTenantTransaction(pool,org1,c=>c.query("DELETE FROM public.company_work_plans WHERE organization_id=$1::uuid AND id=ANY($2::uuid[])",[org1,ids]));await pool.end();});
+after(async()=>{if(ids.length)await withTenantTransaction(pool,org1,async c=>{const linked=await c.query("SELECT task_id FROM public.company_work_plan_task_links WHERE organization_id=$1::uuid AND plan_id=ANY($2::uuid[])",[org1,ids]);await c.query("DELETE FROM public.company_work_plan_task_dependencies WHERE organization_id=$1::uuid AND plan_id=ANY($2::uuid[])",[org1,ids]);await c.query("DELETE FROM public.company_work_plan_task_links WHERE organization_id=$1::uuid AND plan_id=ANY($2::uuid[])",[org1,ids]);const taskIds=[...linked.rows.map(x=>x.task_id),...extraTaskIds];if(taskIds.length)await c.query("DELETE FROM public.tasks WHERE organization_id=$1::uuid AND id=ANY($2::uuid[])",[org1,taskIds]);await c.query("DELETE FROM public.company_work_plans WHERE organization_id=$1::uuid AND id=ANY($2::uuid[])",[org1,ids]);});await pool.end();});
 function draft(overrides={}){const id=randomUUID();return{id,organizationId:org1,projectId:project,proposedByPrincipalId:actor,managerProfileId:ceo,state:"awaiting_ceo_review",version:0,decision:null,highRiskApprovalRequired:false,draftTasksCreatedAt:null,draftTasksCreatedByPrincipalId:null,draftTasksCreatedCount:null,plan:{id,goal:"Deliver the requested product milestone",proposingManagerProfileId:ceo,workItems:[{id:"work-1",title:"Build a verified deliverable",departmentId:"engineering",accountableManagerProfileId:ceo,assignedSpecialistProfileId:"91000000-0000-4000-8000-000000000012",requiredCapability:"typescript",deliverable:"Reviewed implementation",acceptanceCriteria:["Automated tests pass"],evidenceRequirement:"Test report and reviewed diff",dependencies:[],riskLevel:"medium",requiresCeoApproval:false}]},createdAt:"2026-12-04T10:00:00.000Z",...overrides};}
 async function tracked(d){const saved=await repo.createDraft(d);ids.push(saved.id);return saved;}
 test("persists a manager proposal for CEO review with actor-attributed history",async()=>{const d=await tracked(draft());assert.equal(d.state,"awaiting_ceo_review");assert.equal((await repo.findById(org1,d.id))?.id,d.id);assert.ok((await repo.listForProject(org1,project)).some(x=>x.id===d.id));const h=await withTenantTransaction(pool,org1,c=>c.query('SELECT event_type AS "eventType",changed_by_principal_id AS "actor" FROM public.company_work_plan_history WHERE organization_id=$1::uuid AND plan_id=$2::uuid',[org1,d.id]));assert.deepEqual(h.rows,[{eventType:"plan.proposed",actor}]);});
@@ -106,14 +106,11 @@ test("concurrent conversion retries create one task batch and return the same ta
 });
 
 test("task batch failure rolls back every inserted task and conversion marker",async()=>{
- const d0=await tracked(draft());
- const second={...d0.plan.workItems[0],id:"work-2",title:"Second deliverable",dependencies:["work-1"]};
- const d=await repo.findById(org1,d0.id);
- const updatedDraft={...d,plan:{...d.plan,workItems:[d.plan.workItems[0],second]}};
- // A new immutable proposal is required for this altered test snapshot.
- const secondPlan=await tracked(draft({plan:{...d0.plan,workItems:[d0.plan.workItems[0],second]}}));
+ const base=draft();
+ const second={...base.plan.workItems[0],id:"work-2",title:"Second deliverable",dependencies:["work-1"]};
+ const secondPlan=await tracked(draft({plan:{...base.plan,workItems:[base.plan.workItems[0],second]}}));
  await repo.decide({organizationId:org1,planId:secondPlan.id,expectedVersion:0,actorPrincipalId:reviewer,outcome:"approved",reason:"Approved for atomicity test.",findings:[],decidedAt:"2026-12-06T12:00:00.000Z"});
- const existingTask=randomUUID();
+ const existingTask=randomUUID();extraTaskIds.push(existingTask);
  await withTenantTransaction(pool,org1,c=>c.query(`INSERT INTO public.tasks(id,organization_id,project_id,title,description,created_by_principal_id,accountable_owner_principal_id,state,version,work_cycle,blockers,evidence,scope_resource_type,scope_resource_id,created_at,updated_at)
   VALUES($1::uuid,$2::uuid,$3::uuid,'Collision task','Collision fixture',$4::uuid,$4::uuid,'draft',0,1,'[]'::jsonb,'[]'::jsonb,'project',$3::text,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)`,[existingTask,org1,project,actor]));
  const firstTask=randomUUID();

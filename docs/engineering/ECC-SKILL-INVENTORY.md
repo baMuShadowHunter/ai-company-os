@@ -11,9 +11,9 @@ This is a complete entry-point inventory for the inspected upstream snapshot, no
 
 ## Individual review progress
 
-**154 / 328 skill definitions individually reviewed; 174 remain.** The count includes the targeted definition reviews documented in Batches 1–20. It does not mean supporting references, scripts, tests, dependencies, licenses, installer paths, hooks or platform adapters have all been audited. Category counts below remain name-based triage only.
+**162 / 328 skill definitions individually reviewed; 166 remain.** The count includes the targeted definition reviews documented in Batches 1–21. It does not mean supporting references, scripts, tests, dependencies, licenses, installer paths, hooks or platform adapters have all been audited. Category counts below remain name-based triage only.
 
-Latest detailed reviews: [Batch 19](ECC-SKILL-DEEP-REVIEW-BATCH-19.md) and [Batch 20](ECC-SKILL-DEEP-REVIEW-BATCH-20.md).
+Latest detailed reviews: [Batch 20](ECC-SKILL-DEEP-REVIEW-BATCH-20.md) and [Batch 21](ECC-SKILL-DEEP-REVIEW-BATCH-21.md).
 
 ## How ECC's skill mechanism works (verified from the reference audit)
 
@@ -167,3 +167,7 @@ Reviewed eight additional definitions: `dashboard-builder`, `data-scraper-agent`
 
 ## Deep-review batch 20 — 2026-12-06
 Reviewed eight additional definitions: `django-tdd`, `django-verification`, `dotnet-patterns`, `dynamic-workflow-mode`, `energy-procurement`, `error-handling`, `esign-field-placement`, and `eval-harness`. Cumulative individual definition review: **154/328**; **174 remain**. Key adaptations: task-local harnesses with explicit action-to-tool/entity scope, read-only verification, robust typed error contracts, and eval-first agent quality gates. E-signature automation remains blocked without a verified browser runtime and exact approval; off-stack frameworks and US energy procurement were deferred. Full findings: [ECC-SKILL-DEEP-REVIEW-BATCH-20.md](./ECC-SKILL-DEEP-REVIEW-BATCH-20.md).
+
+
+## Deep-review batch 21 — 2026-12-06
+Reviewed eight additional definitions: `fal-ai-media`, `fastapi-patterns`, `finance-billing-ops`, `flox-environments`, `flutter-dart-code-review`, `foundation-models-on-device`, `frontend-a11y`, and `frontend-slides`. Cumulative individual definition review: **162/328**; **166 remain**. Key adaptations: current-schema/cost checks for media providers, evidence-separated billing truth, supply-chain review for toolchain changes, and behavior-based accessibility validation. Financial/media providers were not connected; off-stack frameworks and environment managers were deferred. Full findings: [ECC-SKILL-DEEP-REVIEW-BATCH-21.md](./ECC-SKILL-DEEP-REVIEW-BATCH-21.md).

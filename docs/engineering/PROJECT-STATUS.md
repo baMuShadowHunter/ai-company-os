@@ -319,3 +319,11 @@ Append a dated entry below for every substantial engineering batch.
 - Re-read exact-head workflow runs: only run #47638576853 was returned for the PR event; conclusion `success`, completed, exact same head SHA. This is CI evidence, not independent review or deployment acceptance.
 - Re-read open PR stack: #1, #3, #4, #5, #7, #9 and documentation PR #12 are open/draft/unmerged; temporary validation PRs #10, #11, #13 are closed/unmerged; #2, #6, #8 are also closed/unmerged. PR #12's head is the master-record branch at `52510c06a7023cd14de026704658795a6f5915c1`.
 - Corrected earlier inaccurate historical note about PR #13 in the master record. No merge, deployment or live database write performed.
+
+
+
+### Latest documentation branch head — 2026-12-06
+
+- Documentation branch `docs/engineering-master-record` advanced through the second ECC deep-review batch. Latest commit at this checkpoint: `6ea091311473dd380cdb26c0101190164f7e626d`.
+- PR #12 remains open, draft, unmerged, based on `dev`; it automatically includes the latest documentation commits. The earlier recorded PR #12 head `52510c06...` is historical and superseded by the branch head above.
+- PR #9's exact-head CI evidence remains run #47638576853 on `532e59a9fb4d398536f2738e751575b767f1a189`, conclusion success. No independent reviews/inline review threads were returned by GitHub at the latest check. Do not claim PR #9 independently reviewed or merge-ready.

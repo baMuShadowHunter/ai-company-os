@@ -266,3 +266,8 @@ Eight additional skill definitions and selected supporting implementation/tests 
 
 ## Deep-review batch 3 — 2026-12-06
 Eight additional skill definitions and selected evaluator/supporting references reviewed. See [ECC-SKILL-DEEP-REVIEW-BATCH-3.md](./ECC-SKILL-DEEP-REVIEW-BATCH-3.md). Cumulative individually reviewed skill bodies: 25/328; 303 remain. Supporting repository surfaces and remaining skill assets are not yet fully audited.
+
+
+## Deep-review batch 4 — 2026-12-06
+
+Eight additional skill bodies were reviewed: `team-agent-orchestration`, `browser-qa`, `database-migrations`, `api-design`, `architecture-decision-records`, `e2e-testing`, `project-flow-ops`, and `team-builder`. The two PostgreSQL SQL examples referenced by database-migrations were also inspected but not executed. Cumulative individual skill-body review: 33/328; 295 remain. Findings, host-compatibility caveats and adoption dispositions are recorded in [ECC-SKILL-DEEP-REVIEW-BATCH-4.md](./ECC-SKILL-DEEP-REVIEW-BATCH-4.md). No ECC code or dependencies imported.

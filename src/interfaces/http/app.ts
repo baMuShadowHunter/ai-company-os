@@ -237,6 +237,15 @@ export function buildApiApp(dependencies: ApiDependencies): FastifyInstance {
       app.post<{ Params: { approvalRequestId: string }; Body: { expectedVersion: number } }>(
         "/api/v1/workspace-imports/approval-requests/:approvalRequestId/execute",
         {
+          preValidation: async (request, reply) => {
+            const body = request.body;
+            if (body && typeof body === "object" && !Array.isArray(body)) {
+              const extraKeys = Object.keys(body).filter((key) => key !== "expectedVersion");
+              if (extraKeys.length > 0) {
+                return reply.code(400).send({ error: { code: "INVALID_IMPORT_EXECUTION", message: "Only expectedVersion is accepted; executor identity is server-configured.", requestId: request.id } });
+              }
+            }
+          },
           preHandler: identityGuard,
           schema: {
             params: {

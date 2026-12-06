@@ -18,6 +18,8 @@ npm run start
 
 Open [http://127.0.0.1:4317](http://127.0.0.1:4317).
 
+The local Founder workspace also includes **Planner & notes** for manually adding tasks, events/meetings, timed reminders and undated notes, browsing a month calendar and selected-day agenda, and exporting/importing a dedicated planner backup. Planner data is currently stored separately in this browser/device; it is not synchronized with Google Calendar, Google Tasks, Google Keep, cloud accounts or the main workspace backup. Background notifications and recurring schedules are not included yet.
+
 Keep the terminal running while using the workspace. The server binds to loopback only; it is not exposed to your network. Export a JSON backup regularly. Browser local storage is not cloud sync and can be lost if browser data is cleared.
 
 **Current limitations:** Supabase AICompany now contains the canonical Founder identity, personal organization, department/workforce schema and an AI hiring-requisition foundation. The Founder account is provisioned; the HR & Talent Manager profile is planned, not active. Server-side Supabase Auth verification and membership lookup are wired to an authenticated identity-context API route, Persisted Founder CEO RBAC is seeded. There is still no sign-in UI, cloud project/task API, browser cloud sync or connected AI execution runtime. The local workspace remains browser-local. There is no connected model provider, autonomous agent execution, persistent server-side database for the UI, account authentication, cross-device sync, external app integration or shared Knowledge Factory in this local UI yet. Do not enter secrets or sensitive financial/identity data.

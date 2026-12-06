@@ -10,6 +10,7 @@ import { PostgresProjectRepository } from "../../infrastructure/postgres/project
 import { PostgresTaskRepository } from "../../infrastructure/postgres/task-repository.ts";
 import { PostgresApprovalRepository } from "../../infrastructure/postgres/postgres-approval-repository.ts";
 import { ApprovalService } from "../../application/approvals/approval-service.ts";
+import { TaskReadinessApprovalService } from "../../application/approvals/task-readiness-approval-service.ts";
 import { WorkspaceImportReconciliationService } from "../../application/workspace-import-reconciliation-service.ts";
 import { PostgresWorkspaceImportLedgerRepository } from "../../infrastructure/postgres/postgres-workspace-import-ledger-repository.ts";
 import { PostgresImportPrincipalDirectoryReader } from "../../infrastructure/postgres/postgres-import-principal-directory-reader.ts";
@@ -50,6 +51,7 @@ let approvals: ApprovalService | undefined;
 let importReconciliation: WorkspaceImportReconciliationService | undefined;
 let workspaceImportApproval: WorkspaceImportApprovalService | undefined;
 let workspaceImportExecution: WorkspaceImportExecutionService | undefined;
+let taskReadinessApproval: TaskReadinessApprovalService | undefined;
 if (runtimeConfig && pool) {
   const authorization = new PostgresOrganizationAuthorization(pool);
   const projectRepository = new PostgresProjectRepository(pool);
@@ -58,6 +60,16 @@ if (runtimeConfig && pool) {
   const taskRepository = new PostgresTaskRepository(pool);
   tasks = new TaskService({ authorization, repository: taskRepository, ids: { next: () => randomUUID() }, clock: { now: () => new Date().toISOString() } });
   approvals = new ApprovalService({ authorization, repository: new PostgresApprovalRepository(pool, taskRepository), ids: { next: () => randomUUID() }, clock: { now: () => new Date().toISOString() } });
+  if (runtimeConfig.taskReadinessApprovalPolicyVersion && runtimeConfig.taskReadinessApprovalTtlSeconds !== undefined) {
+    const clock = { now: () => new Date().toISOString() };
+    taskReadinessApproval = new TaskReadinessApprovalService({
+      tasks,
+      repository: taskRepository,
+      approvals,
+      policy: { async resolve(input) { return { policyVersion: runtimeConfig.taskReadinessApprovalPolicyVersion!, expiresAt: new Date(Date.parse(input.requestedAt) + runtimeConfig.taskReadinessApprovalTtlSeconds! * 1000).toISOString() }; } },
+      clock,
+    });
+  }
   importReconciliation = new WorkspaceImportReconciliationService({ authorization, repository: new PostgresWorkspaceImportLedgerRepository(pool) });
   if (runtimeConfig.workspaceImportApprovalPolicyVersion && runtimeConfig.workspaceImportApprovalTtlSeconds !== undefined) {
     const clock = { now: () => new Date().toISOString() };
@@ -166,6 +178,7 @@ const app = buildApiApp({
   ...(projects ? { projects } : {}),
   ...(tasks ? { tasks } : {}),
   ...(approvals ? { approvals } : {}),
+  ...(taskReadinessApproval ? { taskReadinessApproval, taskReadinessApprovalAvailable: true } : {}),
   ...(importReconciliation ? { importReconciliation } : {}),
   ...(workspaceImportApproval ? { workspaceImportApproval } : {}),
   ...(workspaceImportExecution ? { workspaceImportExecution } : {}),

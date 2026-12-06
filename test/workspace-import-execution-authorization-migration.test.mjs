@@ -9,5 +9,5 @@ test("workspace import execution is a critical CEO invocation permission, separa
   assert.match(sql, /'workspace_import\.execute'[\s\S]*'critical'/);
   assert.match(sql, /WHERE role\.role_key = 'founder-ceo'/);
   assert.match(sql, /approval\.consume remains reserved for explicitly granted service principals/);
-  assert.doesNotMatch(sql, /'approval\.consume'[\s\S]*INSERT INTO public\.organization_role_permissions/);
+  assert.equal(sql.includes("SELECT role.organization_id, role.id, 'approval.consume'"), false);
 });

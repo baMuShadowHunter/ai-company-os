@@ -11,9 +11,9 @@ This is a complete entry-point inventory for the inspected upstream snapshot, no
 
 ## Individual review progress
 
-**242 / 328 skill definitions individually reviewed; 86 remain.** The count includes the targeted definition reviews documented in Batches 1–31. It does not mean supporting references, scripts, tests, dependencies, licenses, installer paths, hooks or platform adapters have all been audited. Category counts below remain name-based triage only.
+**250 / 328 skill definitions individually reviewed; 78 remain.** The count includes the targeted definition reviews documented in Batches 1–32. It does not mean supporting references, scripts, tests, dependencies, licenses, installer paths, hooks or platform adapters have all been audited. Category counts below remain name-based triage only.
 
-Latest detailed reviews: [Batch 30](ECC-SKILL-DEEP-REVIEW-BATCH-30.md) and [Batch 31](ECC-SKILL-DEEP-REVIEW-BATCH-31.md).
+Latest detailed reviews: [Batch 31](ECC-SKILL-DEEP-REVIEW-BATCH-31.md) and [Batch 32](ECC-SKILL-DEEP-REVIEW-BATCH-32.md).
 
 ## How ECC's skill mechanism works (verified from the reference audit)
 
@@ -211,3 +211,7 @@ Reviewed eight additional definitions: `network-interface-health`, `nextjs-turbo
 
 ## Deep-review batch 31 — 2026-12-06
 Reviewed eight additional definitions: `perl-patterns`, `perl-security`, `perl-testing`, `plankton-code-quality`, `platform-factory`, `prompt-caching-strategy`, `prompt-optimizer`, and `recsys-pipeline-architect`. Cumulative individual definition review: **242/328**; **86 remain**. Key findings: adopt provider-aware cache accounting with tenant isolation; never let advisory prompt rewriting block direct execution; do not treat fire-and-forget as durable delivery; and do not install host-specific write-time hooks or third-party container tooling without inspecting their executable code and enforcement boundaries. Perl tooling remains off-stack. Full findings: [ECC-SKILL-DEEP-REVIEW-BATCH-31.md](./ECC-SKILL-DEEP-REVIEW-BATCH-31.md).
+
+
+## Deep-review batch 32 — 2026-12-06
+Reviewed eight additional definitions: `quarkus-patterns`, `quarkus-security`, `quarkus-tdd`, `quarkus-verification`, `rails-patterns`, `rails-security`, `react-native-patterns`, and `react-patterns`. Cumulative individual definition review: **250/328**; **78 remain**. Key findings: async event publishing within transactions needs an outbox; sample JWT validation stubs and in-memory rate limiters are not production security; durable/idempotent jobs and tenant-scoped authorization are transferable; React patterns are a strong adoption candidate subject to installed-version checks. Framework-specific Java, Rails and React Native code remains off-stack. Full findings: [ECC-SKILL-DEEP-REVIEW-BATCH-32.md](./ECC-SKILL-DEEP-REVIEW-BATCH-32.md).

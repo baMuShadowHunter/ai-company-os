@@ -145,6 +145,46 @@ test("task conversion revalidates accountable manager profile status",async()=>{
  const stored=await repo.findById(org1,d.id);assert.equal(stored.draftTasksCreatedAt,null);
 });
 
+test("CEO approval atomically moves the exact high-risk task snapshot to Ready",async()=>{
+ const base=draft();const highRiskItem={...base.plan.workItems[0],riskLevel:"high",requiresCeoApproval:true};
+ const plan=await tracked({...base,highRiskApprovalRequired:true,plan:{...base.plan,workItems:[highRiskItem]}});
+ await repo.decide({organizationId:org1,planId:plan.id,expectedVersion:0,actorPrincipalId:reviewer,outcome:"approved",reason:"Approve the plan for task drafting.",findings:[],decidedAt:"2026-12-06T13:00:00.000Z"});
+ const taskId=randomUUID();await repo.createDraftTasks({organizationId:org1,planId:plan.id,expectedVersion:1,actorPrincipalId:reviewer,taskIds:[taskId],createdAt:"2026-12-06T13:01:00.000Z"});
+ const task=await taskRepo.findById(org1,taskId);assert.equal(task.state,"draft");assert.equal(task.requiresCeoApproval,true);assert.equal(task.assigneePrincipalId,null);
+ const provenance=await taskRepo.findPlanTaskApprovalContext(org1,taskId);assert.ok(provenance);
+ const binding=createTaskReadinessApprovalBinding(task,provenance);
+ const approvalId=randomUUID();approvalIds.push(approvalId);const requestedAt="2026-12-06T13:02:00.000Z";
+ const approvalRepo=new PostgresApprovalRepository(pool,taskRepo);
+ const request=await approvalRepo.createRequested({
+  draft:createDraftApproval({id:approvalId,organizationId:org1,requesterPrincipalId:actor,createdAt:requestedAt}),
+  command:{type:"request",actionType:binding.actionType,target:binding.target,payloadHash:binding.payloadHash,policyVersion:"task-readiness-policy-v1",expiresAt:"2026-12-07T13:02:00.000Z"},
+  context:{organizationId:org1,actorPrincipalId:actor,expectedVersion:0,occurredAt:requestedAt},actorKind:"human",
+  snapshot:{actionType:binding.actionType,target:binding.target,payloadHash:binding.payloadHash,previewHash:null,payloadSnapshot:binding.payloadSnapshot},
+ });
+ assert.equal(request.ok,true);assert.equal(request.approval.state,"requested");
+ const decision=await approvalRepo.transition({organizationId:org1,approvalRequestId:approvalId,expectedVersion:1,actorKind:"human",context:{organizationId:org1,actorPrincipalId:reviewer,expectedVersion:1,occurredAt:"2026-12-06T13:03:00.000Z"},command:{type:"decide",outcome:"approved",reason:"The task contract and evidence requirements are complete.",findings:[]}});
+ assert.equal(decision.ok,true);assert.equal(decision.approval.state,"approved");
+ const ready=await taskRepo.findById(org1,taskId);assert.equal(ready.state,"ready");assert.equal(ready.version,1);assert.equal(ready.assigneePrincipalId,null);assert.equal(ready.readinessApprovalState,"approved");
+ const events=await approvalRepo.events(org1,approvalId);assert.equal(events.length,2);
+ assert.deepEqual(events[1].eventPayload.appliedTaskReadiness,{taskId,planId:plan.id,workItemId:"work-1",previousVersion:0,newVersion:1});
+});
+
+test("task readiness approval rejects non-executives and rolls back when the reviewed task version is stale",async()=>{
+ const base=draft();const highRiskItem={...base.plan.workItems[0],riskLevel:"high",requiresCeoApproval:true};
+ const plan=await tracked({...base,highRiskApprovalRequired:true,plan:{...base.plan,workItems:[highRiskItem]}});
+ await repo.decide({organizationId:org1,planId:plan.id,expectedVersion:0,actorPrincipalId:reviewer,outcome:"approved",reason:"Approve for drafting.",findings:[],decidedAt:"2026-12-06T14:00:00.000Z"});
+ const taskId=randomUUID();await repo.createDraftTasks({organizationId:org1,planId:plan.id,expectedVersion:1,actorPrincipalId:reviewer,taskIds:[taskId],createdAt:"2026-12-06T14:01:00.000Z"});
+ const task=await taskRepo.findById(org1,taskId);const provenance=await taskRepo.findPlanTaskApprovalContext(org1,taskId);const binding=createTaskReadinessApprovalBinding(task,provenance);
+ const approvalId=randomUUID();approvalIds.push(approvalId);const requestedAt="2026-12-06T14:02:00.000Z";const approvalRepo=new PostgresApprovalRepository(pool,taskRepo);
+ await approvalRepo.createRequested({draft:createDraftApproval({id:approvalId,organizationId:org1,requesterPrincipalId:actor,createdAt:requestedAt}),command:{type:"request",actionType:binding.actionType,target:binding.target,payloadHash:binding.payloadHash,policyVersion:"task-readiness-policy-v1",expiresAt:"2026-12-07T14:02:00.000Z"},context:{organizationId:org1,actorPrincipalId:actor,expectedVersion:0,occurredAt:requestedAt},actorKind:"human",snapshot:{actionType:binding.actionType,target:binding.target,payloadHash:binding.payloadHash,previewHash:null,payloadSnapshot:binding.payloadSnapshot}});
+ await assert.rejects(approvalRepo.transition({organizationId:org1,approvalRequestId:approvalId,expectedVersion:1,actorKind:"human",context:{organizationId:org1,actorPrincipalId:actor,expectedVersion:1,occurredAt:"2026-12-06T14:03:00.000Z"},command:{type:"decide",outcome:"approved",reason:"Non-executive attempt.",findings:[]}}),ApprovalTaskReadinessForbiddenError);
+ await withTenantTransaction(pool,org1,c=>c.query("UPDATE public.tasks SET title='Changed after request',version=version+1 WHERE organization_id=$1::uuid AND id=$2::uuid",[org1,taskId]));
+ await assert.rejects(approvalRepo.transition({organizationId:org1,approvalRequestId:approvalId,expectedVersion:1,actorKind:"human",context:{organizationId:org1,actorPrincipalId:reviewer,expectedVersion:1,occurredAt:"2026-12-06T14:04:00.000Z"},command:{type:"decide",outcome:"approved",reason:"Stale task snapshot.",findings:[]}}),TaskReadinessApprovalConflictError);
+ const events=await approvalRepo.events(org1,approvalId);assert.equal(events.length,1);
+ const stored=await approvalRepo.list(org1,{state:"requested",limit:10,offset:0});assert.ok(stored.items.some(x=>x.approval.id===approvalId));
+ const staleTask=await taskRepo.findById(org1,taskId);assert.equal(staleTask.state,"draft");assert.equal(staleTask.version,1);
+});
+
 test("pending plans cannot be converted even by an authorized CEO",async()=>{
  const d=await tracked(draft());
  await assert.rejects(repo.createDraftTasks({organizationId:org1,planId:d.id,expectedVersion:0,actorPrincipalId:reviewer,taskIds:[randomUUID()],createdAt:"2026-12-06T12:01:00.000Z"}),CompanyWorkPlanInvalidTransitionError);

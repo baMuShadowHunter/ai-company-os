@@ -103,3 +103,11 @@ The names above are prioritization candidates only; their full contents and supp
 For each candidate: read the complete `SKILL.md`; enumerate and read every referenced supporting file; inspect executable scripts and tests; identify external dependencies and host assumptions; record license/provenance; map to one or more AI Company OS roles; define safe input/output/tool contracts; decide adopt/adapt/reject/defer; create an original implementation and regression tests only where justified.
 
 No ECC code or skill text is copied into AI Company OS by this inventory commit.
+
+
+
+## Deep-review batch 1 — 2026-12-06
+
+Reviewed nine skill definitions: `continuous-agent-loop`, `verification-loop`, `tdd-workflow`, `security-review`, `skill-stocktake`, `iterative-retrieval`, `docs-governance`, `unified-memory`, and `context-and-decisions`. Inspected supporting scripts for skill-stocktake and docs-governance plus selected references. Findings, limits and first-party adoption candidates: [ECC-SKILL-DEEP-REVIEW.md](./ECC-SKILL-DEEP-REVIEW.md).
+
+Snapshot correction: upstream main tree commit `4adeee6732a12d1540f49a4d50a38ce8c97f9a53`, 6,756 entries, not truncated; 328 skill entry points remain verified. Earlier 4,951 total-entry count is stale.

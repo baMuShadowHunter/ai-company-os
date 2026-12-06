@@ -137,6 +137,28 @@ export class ManagerPlanningService {
     this.dependencies = dependencies;
   }
 
+  async listForProject(
+    context: OrganizationContext,
+    projectId: string,
+  ): Promise<{ readonly ok: true; readonly items: readonly CompanyWorkPlanDraft[] } | { readonly ok: false; readonly code: "forbidden" | "invalid_input" | "project_not_found"; readonly message: string }> {
+    if (!nonBlank(projectId)) return { ok: false, code: "invalid_input", message: "A valid project ID is required." };
+    if (context.principalKind !== "human" && context.principalKind !== "agent") {
+      return { ok: false, code: "forbidden", message: "Only an authorized human or AI manager may view company plans." };
+    }
+    const allowed = await this.dependencies.authorization.isAllowed({
+      actorPrincipalId: context.principalId,
+      organizationId: context.organizationId,
+      permission: "workflow.plan",
+      resourceId: projectId,
+    });
+    if (!allowed) return { ok: false, code: "forbidden", message: "The principal cannot view plans for this project." };
+    const project = await this.dependencies.projects.findById(context.organizationId, projectId);
+    if (!project || project.organizationId !== context.organizationId || project.status !== "active") {
+      return { ok: false, code: "project_not_found", message: "The requested active project was not found." };
+    }
+    return { ok: true, items: await this.dependencies.plans.listForProject(context.organizationId, projectId) };
+  }
+
   async propose(
     context: OrganizationContext,
     command: ProposeCompanyPlanCommand,

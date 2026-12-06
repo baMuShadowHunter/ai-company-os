@@ -123,7 +123,7 @@ if (runtimeConfig && pool) {
           const page = await taskRepository.list(organizationId, { limit: 100, offset, projectId });
           all.push(...page.items);
         }
-        return all.map(task => ({ id: task.id, title: task.title, description: task.description, status: task.status }));
+        return all.map(task => ({ id: task.id, title: task.title, description: task.description, status: task.state }));
       },
     },
     workforce: {

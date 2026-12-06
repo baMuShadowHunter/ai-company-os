@@ -266,6 +266,8 @@ test("Supabase sign-in verifies organization without uploading browser-local rec
  await expect(page.getByText("Approved",{exact:true}).first()).toBeVisible();
  expect(submittedPlanDecision).toEqual({expectedVersion:0,outcome:"approved",reason:"The proposal is complete and evidence-backed.",findings:[]});
  await page.getByRole("button",{name:"Create unassigned draft tasks"}).click();
+ await expect(page.getByRole("heading",{name:"Confirm draft task creation"})).toBeVisible();
+ await page.getByRole("button",{name:"Confirm and create draft tasks"}).click();
  await expect(page.getByText("1 draft task created",{exact:true})).toBeVisible();
  await expect(page.getByText(/Created 1 unassigned draft task\./)).toBeVisible();
  expect(submittedTaskConversion).toEqual({expectedVersion:1});

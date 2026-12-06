@@ -11,9 +11,9 @@ This is a complete entry-point inventory for the inspected upstream snapshot, no
 
 ## Individual review progress
 
-**306 / 328 skill definitions individually reviewed; 22 remain.** The count includes the targeted definition reviews documented in Batches 1–39. It does not mean supporting references, scripts, tests, dependencies, licenses, installer paths, hooks or platform adapters have all been audited. Category counts below remain name-based triage only.
+**314 / 328 skill definitions individually reviewed; 14 remain.** The count includes the targeted definition reviews documented in Batches 1–40. It does not mean supporting references, scripts, tests, dependencies, licenses, installer paths, hooks or platform adapters have all been audited. Category counts below remain name-based triage only.
 
-Latest detailed reviews: [Batch 38](ECC-SKILL-DEEP-REVIEW-BATCH-38.md) and [Batch 39](ECC-SKILL-DEEP-REVIEW-BATCH-39.md).
+Latest detailed reviews: [Batch 39](ECC-SKILL-DEEP-REVIEW-BATCH-39.md) and [Batch 40](ECC-SKILL-DEEP-REVIEW-BATCH-40.md).
 
 ## How ECC's skill mechanism works (verified from the reference audit)
 
@@ -243,3 +243,7 @@ Reviewed eight additional definitions: `scientific-db-openalex-database`, `scien
 
 ## Deep-review batch 39 — 2026-12-06
 Reviewed eight additional definitions: `prediction-market-oracle-research`, `prediction-market-risk-review`, `prisma-patterns`, `product-lens`, `production-audit`, `production-scheduling`, `python-testing`, and `pytorch-patterns`. Cumulative individual definition review: **306/328**; **22 remain**. Key findings: informational market data must remain separate from trading authority; product-market-fit claims require real customer/retention/revenue evidence; production readiness must be tied to inspected evidence; ORM guidance must match the actual stack; manufacturing thresholds are plant-specific; and ML reproducibility needs dataset/runtime/training-state provenance. Full findings: [ECC-SKILL-DEEP-REVIEW-BATCH-39.md](./ECC-SKILL-DEEP-REVIEW-BATCH-39.md).
+
+
+## Deep-review batch 40 — 2026-12-06
+Reviewed eight additional definitions: `orch-add-feature`, `orch-build-mvp`, `orch-change-feature`, `orch-fix-defect`, `orch-pipeline`, `orch-refine-code`, `product-capability`, and `quality-nonconformance`. Cumulative individual definition review: **314/328**; **14 remain**. Key findings: distinguish new features, behavior changes, defects and refactors; prompt-level delegation is not a durable scheduler; approval gates require server-side enforcement; capability contracts should be canonical and evidence-based; and manufacturing regulatory references require current qualified review. Full findings: [ECC-SKILL-DEEP-REVIEW-BATCH-40.md](./ECC-SKILL-DEEP-REVIEW-BATCH-40.md).

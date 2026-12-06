@@ -93,6 +93,11 @@ jobs:
           POSTGRES_CONTAINER_ID: ${{ job.services.postgres.id }}
         run: bash scripts/test-approval-migration.sh
 
+      - name: Run real PostgreSQL workspace import execution integration proof
+        env:
+          POSTGRES_CONTAINER_ID: ${{ job.services.postgres.id }}
+        run: bash scripts/test-workspace-import-execution.sh
+
       - name: Run PostgreSQL WorkerInstance alternative-model proof
         env:
           POSTGRES_CONTAINER_ID: ${{ job.services.postgres.id }}

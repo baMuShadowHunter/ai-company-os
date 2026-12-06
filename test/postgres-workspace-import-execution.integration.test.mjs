@@ -1,0 +1,227 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { Pool } from "pg";
+import { PostgresWorkspaceImportExecutionRepository, WorkspaceImportExecutionNotAuthorizedError } from "../src/infrastructure/postgres/workspace-import-execution-repository.ts";
+import { createImportApprovalBinding } from "../src/domain/import-approval-binding.ts";
+import { resolveImportPrincipalMappings } from "../src/domain/import-principal-mapping.ts";
+import { fingerprintSourceRecord } from "../src/domain/source-import-identity.ts";
+
+const enabled = Boolean(process.env.DATABASE_URL);
+const organizationId = "10000000-0000-4000-8000-000000000001";
+const actorId = "11000000-0000-4000-8000-000000000001";
+const executorId = "44000000-0000-4000-8000-000000000004";
+
+function createFixture({ suffix, approvalRequestId, now }) {
+  const workspaceId = `workspace-${suffix}`;
+  const projectId = `local-project-${suffix}`;
+  const taskId = `local-task-${suffix}`;
+  const personId = `local-person-${suffix}`;
+  const sourceRecords = {
+    projects: [{ id: projectId, key: `project-${suffix}`, name: `Project ${suffix}`, status: "active", owner: personId }],
+    tasks: [{
+      id: taskId, projectId, title: `Task ${suffix}`, description: "Create the page safely",
+      accountableManagerProfileId: personId,
+      acceptanceCriteria: [{ id: `criterion-${suffix}`, description: "The page renders successfully" }],
+    }],
+    people: [{ id: personId, name: `Owner ${suffix}` }],
+  };
+  const mappings = [{ localPersonId: personId, principalId: actorId }];
+  const resolution = resolveImportPrincipalMappings({
+    people: sourceRecords.people, projects: sourceRecords.projects, tasks: sourceRecords.tasks,
+    directory: [{ id: actorId, status: "active" }], mappings,
+  });
+  const preview = {
+    workspaceId, generatedAt: new Date(now - 60_000).toISOString(),
+    sourceCounts: { projects: 1, tasks: 1, people: 1, decisions: 0, plans: 0 },
+    cloudCounts: { projects: 0, tasks: 0 }, cloudVersions: { projects: [], tasks: [] },
+    projects: [{ localProjectId: projectId, status: "candidate_create", cloudStatusMapping: "direct" }],
+    tasks: [{ localTaskId: taskId, status: "manual_identity_review" }],
+    writesEnabled: false,
+  };
+  const decisions = [
+    { sourceRecordKind: "project", sourceRecordId: projectId, sourceFingerprint: fingerprintSourceRecord("mapping-v1", sourceRecords.projects[0]), action: "create", targetRecordId: null, expectedTargetVersion: null, statusDecision: null },
+    { sourceRecordKind: "task", sourceRecordId: taskId, sourceFingerprint: fingerprintSourceRecord("mapping-v1", sourceRecords.tasks[0]), action: "create", targetRecordId: null, expectedTargetVersion: null, statusDecision: null },
+  ];
+  const binding = createImportApprovalBinding({
+    organizationId, sourceWorkspaceId: workspaceId, mappingContractVersion: "mapping-v1",
+    preview, decisions, sourceRecords, reviewedPrincipalMappings: mappings,
+    principalMappingResolution: resolution,
+  });
+  return {
+    approvalRequestId,
+    binding,
+    sourceRecords,
+    decidedAt: new Date(now - 30_000).toISOString(),
+    expiresAt: new Date(now + 3_600_000).toISOString(),
+    createdAt: new Date(now - 60_000).toISOString(),
+  };
+}
+
+async function insertApprovedFixture(pool, fixture) {
+  const { binding } = fixture;
+  await pool.query(
+    `INSERT INTO public.approval_requests (
+      id, organization_id, requester_principal_id, state, version, action_type,
+      target_resource_type, target_resource_id, payload_hash, policy_version, expires_at,
+      decision_outcome, decided_by_principal_id, decided_at, decision_reason, decision_findings,
+      created_at, updated_at
+    ) VALUES ($1,$2,$3,'approved',2,$4,$5,$6,$7,'policy-v1',$8,'approved',$3,$9,'CEO reviewed exact source records','[]'::jsonb,$10,$9)`,
+    [fixture.approvalRequestId, organizationId, actorId, binding.actionType,
+      binding.target.resourceType, binding.target.resourceId, binding.payloadHash,
+      fixture.expiresAt, fixture.decidedAt, fixture.createdAt],
+  );
+  await pool.query(
+    `INSERT INTO public.approval_payload_snapshots (
+      organization_id, approval_request_id, action_type, target_resource_type,
+      target_resource_id, payload_hash, preview_hash, payload_snapshot
+    ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+    [organizationId, fixture.approvalRequestId, binding.actionType, binding.target.resourceType,
+      binding.target.resourceId, binding.payloadHash, binding.previewHash, binding.immutableSnapshot],
+  );
+  await pool.query(
+    `INSERT INTO public.resource_grants (
+      id, organization_id, principal_id, permission_key, resource_type, resource_id,
+      status, valid_from, granted_by_kind
+    ) VALUES ($1,$2,$3,'approval.consume','approval_request',$4,'active',now() - interval '1 minute','system')`,
+    [randomUUID(), organizationId, executorId, fixture.approvalRequestId],
+  );
+}
+
+test("real PostgreSQL: atomic create, dependent task/criteria, concurrent replay, rollback and membership revocation", { skip: !enabled }, async () => {
+  const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 8 });
+  const now = Date.now();
+  const clock = () => new Date(now + 5_000).toISOString();
+  const repository = new PostgresWorkspaceImportExecutionRepository(pool, clock);
+  const fixtures = [
+    createFixture({ suffix: "atomic", approvalRequestId: "a1000000-0000-4000-8000-000000000001", now }),
+    createFixture({ suffix: "rollback", approvalRequestId: "a2000000-0000-4000-8000-000000000002", now }),
+    createFixture({ suffix: "membership", approvalRequestId: "a3000000-0000-4000-8000-000000000003", now }),
+  ];
+  try {
+    await pool.query(
+      "INSERT INTO public.service_principals(principal_id,service_key) VALUES ($1,'workspace-import-executor') ON CONFLICT (principal_id) DO NOTHING",
+      [executorId],
+    );
+    for (const fixture of fixtures) await insertApprovedFixture(pool, fixture);
+
+    const command = (fixture) => ({
+      organizationId, approvalRequestId: fixture.approvalRequestId,
+      expectedApprovalVersion: 2, executorPrincipalId: executorId,
+    });
+    const [first, second] = await Promise.all([
+      repository.execute(command(fixtures[0])),
+      repository.execute(command(fixtures[0])),
+    ]);
+    assert.deepEqual([first.status, second.status].sort(), ["executed", "replayed"]);
+    const replay = await repository.execute(command(fixtures[0]));
+    assert.equal(replay.status, "replayed");
+
+    const projects = await pool.query(
+      "SELECT id,key,owner_principal_id,created_by_principal_id,status,version FROM public.projects WHERE organization_id=$1",
+      [organizationId],
+    );
+    const tasks = await pool.query(
+      "SELECT id,project_id,title,state,accountable_owner_principal_id,created_by_principal_id,version FROM public.tasks WHERE organization_id=$1",
+      [organizationId],
+    );
+    const criteria = await pool.query(
+      "SELECT criterion_id,position,description FROM public.task_acceptance_criteria WHERE organization_id=$1",
+      [organizationId],
+    );
+    const ledger = await pool.query(
+      "SELECT approval_request_id,source_record_kind,outcome FROM public.workspace_import_ledger WHERE organization_id=$1 AND approval_request_id=$2",
+      [organizationId, fixtures[0].approvalRequestId],
+    );
+    const approval = await pool.query(
+      "SELECT state,version,consumed_by_principal_id FROM public.approval_requests WHERE organization_id=$1 AND id=$2",
+      [organizationId, fixtures[0].approvalRequestId],
+    );
+    const events = await pool.query(
+      "SELECT from_state,to_state,actor_principal_id,actor_kind FROM public.approval_events WHERE organization_id=$1 AND approval_request_id=$2",
+      [organizationId, fixtures[0].approvalRequestId],
+    );
+    assert.equal(projects.rowCount, 1);
+    assert.equal(projects.rows[0].owner_principal_id, actorId);
+    assert.equal(projects.rows[0].created_by_principal_id, executorId);
+    assert.equal(tasks.rowCount, 1);
+    assert.equal(tasks.rows[0].project_id, projects.rows[0].id);
+    assert.equal(tasks.rows[0].state, "draft");
+    assert.equal(tasks.rows[0].accountable_owner_principal_id, actorId);
+    assert.equal(tasks.rows[0].created_by_principal_id, executorId);
+    assert.equal(criteria.rowCount, 1);
+    assert.equal(criteria.rows[0].position, 0);
+    assert.equal(ledger.rowCount, 2);
+    assert.equal(approval.rows[0].state, "consumed");
+    assert.equal(approval.rows[0].version, 3);
+    assert.equal(approval.rows[0].consumed_by_principal_id, executorId);
+    assert.equal(events.rowCount, 1);
+    assert.equal(events.rows[0].from_state, "approved");
+    assert.equal(events.rows[0].to_state, "consumed");
+    assert.equal(events.rows[0].actor_principal_id, executorId);
+    assert.equal(events.rows[0].actor_kind, "service");
+
+    await pool.query(`
+      CREATE OR REPLACE FUNCTION public.fail_task_import_ledger_for_test() RETURNS trigger
+      LANGUAGE plpgsql AS $$
+      BEGIN
+        IF NEW.source_record_kind = 'task' THEN
+          RAISE EXCEPTION 'injected workspace import ledger failure';
+        END IF;
+        RETURN NEW;
+      END;
+      $$;
+    `);
+    await pool.query(`
+      CREATE TRIGGER fail_task_import_ledger_for_test
+      BEFORE INSERT ON public.workspace_import_ledger
+      FOR EACH ROW EXECUTE FUNCTION public.fail_task_import_ledger_for_test()
+    `);
+    try {
+      await assert.rejects(repository.execute(command(fixtures[1])), /injected workspace import ledger failure/);
+    } finally {
+      await pool.query("DROP TRIGGER IF EXISTS fail_task_import_ledger_for_test ON public.workspace_import_ledger");
+      await pool.query("DROP FUNCTION IF EXISTS public.fail_task_import_ledger_for_test()");
+    }
+    const rollbackLedger = await pool.query(
+      "SELECT id FROM public.workspace_import_ledger WHERE organization_id=$1 AND approval_request_id=$2",
+      [organizationId, fixtures[1].approvalRequestId],
+    );
+    const rollbackApproval = await pool.query(
+      "SELECT state,version FROM public.approval_requests WHERE organization_id=$1 AND id=$2",
+      [organizationId, fixtures[1].approvalRequestId],
+    );
+    const projectCount = await pool.query("SELECT count(*)::int AS count FROM public.projects WHERE organization_id=$1", [organizationId]);
+    const taskCount = await pool.query("SELECT count(*)::int AS count FROM public.tasks WHERE organization_id=$1", [organizationId]);
+    assert.equal(rollbackLedger.rowCount, 0);
+    assert.equal(rollbackApproval.rows[0].state, "approved");
+    assert.equal(rollbackApproval.rows[0].version, 2);
+    assert.equal(projectCount.rows[0].count, 1);
+    assert.equal(taskCount.rows[0].count, 1);
+
+    await pool.query(
+      "UPDATE public.principal_memberships SET status='revoked' WHERE organization_id=$1 AND principal_id=$2",
+      [organizationId, actorId],
+    );
+    try {
+      await assert.rejects(repository.execute(command(fixtures[2])), WorkspaceImportExecutionNotAuthorizedError);
+    } finally {
+      await pool.query(
+        "UPDATE public.principal_memberships SET status='active' WHERE organization_id=$1 AND principal_id=$2",
+        [organizationId, actorId],
+      );
+    }
+    const membershipLedger = await pool.query(
+      "SELECT id FROM public.workspace_import_ledger WHERE organization_id=$1 AND approval_request_id=$2",
+      [organizationId, fixtures[2].approvalRequestId],
+    );
+    const membershipApproval = await pool.query(
+      "SELECT state FROM public.approval_requests WHERE organization_id=$1 AND id=$2",
+      [organizationId, fixtures[2].approvalRequestId],
+    );
+    assert.equal(membershipLedger.rowCount, 0);
+    assert.equal(membershipApproval.rows[0].state, "approved");
+  } finally {
+    await pool.end();
+  }
+});

@@ -358,3 +358,12 @@ Append a dated entry below for every substantial engineering batch.
 - GitHub review submissions: 0; inline review threads: 0. Independent review remains outstanding; PR #9 remains open/draft/unmerged.
 - PR #12 remains open/draft/unmerged on `docs/engineering-master-record`. Documentation commits are on its branch; do not merge without review and dependency-aware integration.
 - No code implementation, merge, deployment, production write or live migration was performed in this ECC documentation batch.
+
+
+### ECC deep-review batch 5 — 2026-12-06
+- Reviewed eight additional skills: agent-introspection-debugging, agent-runtime-gateway-smoke-test, postgres-patterns, react-testing, delivery-gate, product-capability, plan-orchestrate, and knowledge-ops.
+- Inspected the delivery-gate Python hook and plan-orchestrate registry test; neither was executed. No tunnel, route change or remote runtime test was attempted.
+- Cumulative individually reviewed skill bodies: 41/328; 287 remain. This is not an overall repository audit percentage.
+- Adaptations: evidence-based contained recovery; future isolated gateway smoke-test contract; workload-specific PostgreSQL review; behavior-first React tests; capability contracts; fail-closed task scope binding; canonical live truth vs curated knowledge.
+- Deferred/rejected direct use of Claude Stop-hook paths, Claude slash commands, MCP memory tool assumptions, Linear workflow and generic PostgreSQL/Supabase snippets. No upstream code or dependency imported.
+- Detailed findings: docs/engineering/ECC-SKILL-DEEP-REVIEW-BATCH-5.md.

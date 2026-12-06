@@ -124,6 +124,16 @@ test("high-risk plan tasks cannot be marked ready without separate CEO approval"
   assert.deepEqual(calls.approvalGates[0], { orgId: context.organizationId, id: taskId });
 });
 
+test("task contract cannot be revised while a readiness approval is pending", async () => {
+  const initial={...baseTask(),readinessApprovalState:"requested"};
+  const {service,calls,read}=setup({initial});
+  const result=await service.transition(context,taskId,{type:"revise_draft",title:"Changed title",description:"Changed",accountableOwnerPrincipalId:context.principalId,scope:{resourceType:"project",resourceId:projectId},acceptanceCriteria:[{id:"ac-1",description:"Changed criterion"}]},0);
+  assert.equal(result.ok,false);
+  if(!result.ok)assert.equal(result.code,"approval_pending");
+  assert.equal(read()?.title,"Implement task service");
+  assert.equal(calls.updates.length,0);
+});
+
 test("transition uses action-specific authorization before reading task", async () => {
   const { service, calls } = setup({ allowed: false, initial: baseTask() });
   const result = await service.transition(context, taskId, {

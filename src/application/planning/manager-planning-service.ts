@@ -31,7 +31,7 @@ export interface ManagerPlanningAuthorizationPort {
     readonly actorPrincipalId: string;
     readonly organizationId: string;
     readonly permission: "workflow.plan" | "workflow.plan.decide";
-    readonly resourceId: string;
+    readonly resourceId?: string;
   }): Promise<boolean>;
 }
 
@@ -203,6 +203,13 @@ export class ManagerPlanningService {
       return { ok: false, code: "invalid_input", message: "A plan ID, expected version, decision, reason and findings are required." };
     }
 
+    const allowed = await this.dependencies.authorization.isAllowed({
+      actorPrincipalId: context.principalId,
+      organizationId: context.organizationId,
+      permission: "workflow.plan.decide",
+    });
+    if (!allowed) return { ok: false, code: "forbidden", message: "This human principal does not have CEO manager-plan decision permission." };
+
     let current: CompanyWorkPlanDraft | null;
     try {
       current = await this.dependencies.plans.findById(context.organizationId, planId);
@@ -210,14 +217,6 @@ export class ManagerPlanningService {
       return { ok: false, code: "planning_context_unavailable", message: "The manager plan could not be loaded safely." };
     }
     if (!current) return { ok: false, code: "not_found", message: "The manager plan was not found in this organization." };
-
-    const allowed = await this.dependencies.authorization.isAllowed({
-      actorPrincipalId: context.principalId,
-      organizationId: context.organizationId,
-      permission: "workflow.plan.decide",
-      resourceId: current.projectId,
-    });
-    if (!allowed) return { ok: false, code: "forbidden", message: "This human principal does not have CEO manager-plan decision permission." };
 
     const decidedAt = this.dependencies.clock.now();
     const preview = decideCompanyWorkPlan(current, command, {

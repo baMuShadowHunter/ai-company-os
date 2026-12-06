@@ -114,7 +114,7 @@ export function buildWorkspaceImportExecutionPlan(input: {
     if (decision.action === "create") targetTaskId = requiredText(input.newId(), "generated task ID", 128);
     if (decision.action === "reuse") targetTaskId = requiredText(decision.targetRecordId, "reused task target ID", 128);
     let projectReference: TaskImportPlan["projectReference"] = null;
-    let title: string | null = null, description: string | null = null, accountableOwnerPrincipalId: string | null = null;
+    let title: string | null = null, description: string | null = null, accountableOwnerPrincipalId: string | null = null;\n    let state: "draft" | null = null, createdByPrincipalId: string | null = null;
     let acceptanceCriteria: readonly { readonly id: string; readonly description: string }[] = [];
     if (decision.action !== "skip") {
       const localProjectId = requiredText(source.projectId, "task parent project ID", 200);
@@ -145,14 +145,14 @@ export function buildWorkspaceImportExecutionPlan(input: {
     return Object.freeze({
       sourceRecordId, sourceFingerprint: decision.sourceFingerprint, action: decision.action,
       targetTaskId, expectedTargetVersion: decision.expectedTargetVersion,
-      projectReference, title, description, accountableOwnerPrincipalId, acceptanceCriteria,
+      projectReference, title, description, accountableOwnerPrincipalId, state, createdByPrincipalId, acceptanceCriteria,
       ledgerEvidence: Object.freeze({ sourceRecord: source, reviewedDecision: decision, mappingContractVersion: snapshot.mappingContractVersion, previewHash: binding.previewHash, actorPrincipalId }),
     });
   });
   return Object.freeze({
     organizationId: approval.organizationId, sourceWorkspaceId: requiredText(snapshot.preview.workspaceId, "approved source workspace ID", 200),
     approvalRequestId: approval.id, approvalVersion: approval.version,
-    approvalPayloadHash: requiredText(approval.payloadHash, "approved payload hash", 80), mappingContractVersion: snapshot.mappingContractVersion,
+    approvalPayloadHash: requiredText(approval.payloadHash, "approved payload hash", 80), executingPrincipalId: actorPrincipalId, mappingContractVersion: snapshot.mappingContractVersion,
     projects: Object.freeze(projects), tasks: Object.freeze(tasks),
   });
 }

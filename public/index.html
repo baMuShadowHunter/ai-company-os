@@ -81,7 +81,7 @@ button:disabled{cursor:not-allowed;opacity:.55}
 </section>
 <section class="view" id="view-planner">
   <div class="section-title"><div><h2>Personal planner</h2><p>Manually organize your day, events, reminders and notes. Works independently of AI.</p></div><div class="toolbar"><button class="btn ghost" id="plannerExportBtn" type="button">Export planner</button><button class="btn ghost" id="plannerImportBtn" type="button">Import planner</button><input id="plannerImportFile" type="file" accept="application/json,.json" hidden></div></div>
-  <div id="plannerRoot" aria-live="polite"></div>
+  <div id="plannerRoot" role="region" aria-label="Personal planner"></div>
 </section>
 <section class="view" id="view-projects">
   <div class="section-title"><div><h2>Project portfolio</h2><p>Manage existing products, new ideas and every other kind of work.</p></div><button class="btn primary" data-action="new-project">＋ New project</button></div>

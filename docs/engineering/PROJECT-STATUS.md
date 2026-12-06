@@ -443,3 +443,13 @@ Append a dated entry below for every substantial engineering batch.
 - Proposes immutable skill versions/content hashes, candidate→review→approved→deprecated→retired lifecycle, provenance/license records, capability/risk/policy-aware selection, server-authorized tools, pinned execution evidence, bounded retries/cancellation and evaluation gates.
 - Connects the Skill Registry to the Hybrid Knowledge Factory without allowing retrieved memory or skill content to grant permissions or override policy.
 - Implementation is intentionally gated on inspecting the actual current application/domain/database execution architecture. No schema or runtime code was added.
+
+
+## 2026-12-06 implementation-boundary discovery — execution model
+
+- Inspected the complete recursive tree for PR #9 head `532e59a9fb4d398536f2738e751575b767f1a189`: 393 entries, `truncated=false`.
+- No existing Skill Registry or durable skill runtime path was found in this snapshot.
+- Existing related foundations are present: TaskExecutionRun domain state machine, ExecutionAttempt domain state machine, WorkerInstance/credential domain model and worker authorization domain model.
+- The execution runtime contract and control-plane/worker API contract remain proposals. The atomic claim/generation-fencing contract explicitly states that no production claim repository or SQL claim transaction is implemented.
+- Therefore the accurate state is: execution domain models and isolated worker-instance proof artifacts exist; durable production claim/dispatch persistence, broker enforcement and isolated agent runtime remain pending.
+- Updated `docs/architecture/skill-intelligence-system.md` to pin skill versions/hashes to the future execution manifest/attempt rather than inventing a parallel scheduler or worker identity system.

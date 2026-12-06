@@ -11,9 +11,9 @@ This is a complete entry-point inventory for the inspected upstream snapshot, no
 
 ## Individual review progress
 
-**314 / 328 skill definitions individually reviewed; 14 remain.** The count includes the targeted definition reviews documented in Batches 1–40. It does not mean supporting references, scripts, tests, dependencies, licenses, installer paths, hooks or platform adapters have all been audited. Category counts below remain name-based triage only.
+**322 / 328 skill definitions individually reviewed; 6 remain.** The count includes the targeted definition reviews documented in Batches 1–41. It does not mean supporting references, scripts, tests, dependencies, licenses, installer paths, hooks or platform adapters have all been audited. Category counts below remain name-based triage only.
 
-Latest detailed reviews: [Batch 39](ECC-SKILL-DEEP-REVIEW-BATCH-39.md) and [Batch 40](ECC-SKILL-DEEP-REVIEW-BATCH-40.md).
+Latest detailed reviews: [Batch 40](ECC-SKILL-DEEP-REVIEW-BATCH-40.md) and [Batch 41](ECC-SKILL-DEEP-REVIEW-BATCH-41.md).
 
 ## How ECC's skill mechanism works (verified from the reference audit)
 
@@ -247,3 +247,7 @@ Reviewed eight additional definitions: `prediction-market-oracle-research`, `pre
 
 ## Deep-review batch 40 — 2026-12-06
 Reviewed eight additional definitions: `orch-add-feature`, `orch-build-mvp`, `orch-change-feature`, `orch-fix-defect`, `orch-pipeline`, `orch-refine-code`, `product-capability`, and `quality-nonconformance`. Cumulative individual definition review: **314/328**; **14 remain**. Key findings: distinguish new features, behavior changes, defects and refactors; prompt-level delegation is not a durable scheduler; approval gates require server-side enforcement; capability contracts should be canonical and evidence-based; and manufacturing regulatory references require current qualified review. Full findings: [ECC-SKILL-DEEP-REVIEW-BATCH-40.md](./ECC-SKILL-DEEP-REVIEW-BATCH-40.md).
+
+
+## Deep-review batch 41 — 2026-12-06
+Reviewed eight additional definitions: `ralphinho-rfc-pipeline`, `recursive-decision-ledger`, `regex-vs-llm-structured-text`, `remotion-video-creation`, `roundhouse-x402`, `security-bounty-hunter`, `security-scan`, and `short-video-distribution`. Cumulative individual definition review: **322/328**; **6 remain**. Key findings: multi-agent DAGs require durable claims/fencing/recovery; recursive reasoning is not certainty; extraction confidence must be calibrated; paid x402 and wallet settlement require separate economic authorization; static security scanners are not certification; and public publishing requires exact content/account/privacy approval. Full findings: [ECC-SKILL-DEEP-REVIEW-BATCH-41.md](./ECC-SKILL-DEEP-REVIEW-BATCH-41.md).

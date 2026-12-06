@@ -117,3 +117,7 @@ Snapshot correction: upstream main tree commit `4adeee6732a12d1540f49a4d50a38ce8
 ## Deep-review batch 2 — 2026-12-06
 
 Additional individually reviewed skill bodies: `agent-harness-construction`, `agent-security-hardening`, `agentic-engineering`, `continuous-learning-v2`, `operator-approval-loop`, `parallel-execution-optimizer`, `enterprise-agent-ops`, and `agent-eval`. Cumulative deep-reviewed: 17/328; remaining: 311. Supporting files and evidence are documented in [ECC-SKILL-DEEP-REVIEW-BATCH-2.md](./ECC-SKILL-DEEP-REVIEW-BATCH-2.md). This is not a complete audit of all support files or the whole repository.
+
+
+## Deep-review batch 3 — 2026-12-06
+Reviewed: `agent-architecture-audit`, `agent-self-evaluation`, `ai-regression-testing`, `accessibility`, `deep-research`, `backend-patterns`, `frontend-patterns`, `mcp-dependency-review`. Cumulative: 25/328; remaining: 303. Findings: [ECC-SKILL-DEEP-REVIEW-BATCH-3.md](./ECC-SKILL-DEEP-REVIEW-BATCH-3.md). No code/dependency imported.

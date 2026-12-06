@@ -40,11 +40,11 @@ function renderForm(){
  const head=node("div",undefined,"panel-head");head.append(node("h3",editingId?"Edit planner entry":"Quick capture"),node("span","Manual entry · no AI required"));
  const grid=node("div",undefined,"planner-form"),old=items.find(x=>x.id===editingId);
  const title=control("input","title",old?.title||"","text");title.id="plannerTitle";title.required=true;title.maxLength=180;title.placeholder="What do you need to remember or do?";
- const kind=control("select","kind",old?.kind||"task");kind.id="plannerKind";[["task","Task"],["event","Event / meeting"],["reminder","Reminder"],["note","Note / idea"]].forEach(([v,t])=>kind.add(new Option(t,v)));
+ const kind=control("select","kind");kind.id="plannerKind";[["task","Task"],["event","Event / meeting"],["reminder","Reminder"],["note","Note / idea"]].forEach(([v,t])=>kind.add(new Option(t,v)));kind.value=old?.kind||"task";
  const date=control("input","date",old?.date??selectedDate,"date");date.id="plannerDate";
  const start=control("input","startTime",old?.startTime||"","time"),end=control("input","endTime",old?.endTime||"","time");start.id="plannerStart";end.id="plannerEnd";
- const priority=control("select","priority",old?.priority||"medium");priority.id="plannerPriority";[["urgent","Urgent"],["high","High"],["medium","Medium"],["low","Low"]].forEach(([v,t])=>priority.add(new Option(t,v)));
- const status=control("select","status",old?.status||"open");status.id="plannerStatus";[["open","Open"],["done","Completed"]].forEach(([v,t])=>status.add(new Option(t,v)));
+ const priority=control("select","priority");priority.id="plannerPriority";[["urgent","Urgent"],["high","High"],["medium","Medium"],["low","Low"]].forEach(([v,t])=>priority.add(new Option(t,v)));priority.value=old?.priority||"medium";
+ const status=control("select","status");status.id="plannerStatus";[["open","Open"],["done","Completed"]].forEach(([v,t])=>status.add(new Option(t,v)));status.value=old?.status||"open";
  const details=control("textarea","details",old?.details||"");details.id="plannerDetails";details.maxLength=12000;details.placeholder="Details, links, context, checklist or meeting notes…";
  grid.append(field("Title *",title,true),field("Type",kind),field("Priority",priority),field("Date",date),field("Start time",start),field("End time",end),field("Status",status),field("Details / notes",details,true));
  const actions=node("div",undefined,"planner-form-actions");if(editingId)actions.append(button("Cancel edit","cancel-edit","btn ghost"));

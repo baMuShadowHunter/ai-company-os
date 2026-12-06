@@ -212,7 +212,7 @@ export function ManagerPlanPanel({ accessToken, context, projects, planningAvail
             <p><strong>Recorded:</strong> {new Date(draft.decision.decidedAt).toLocaleString()}</p>
             <p><strong>Reviewer principal:</strong> <code>{draft.decision.decidedByPrincipalId}</code></p>
             {draft.decision.findings.length > 0 && <><strong>Required changes</strong><ul>{draft.decision.findings.map((finding, index) => <li key={index}>{finding}</li>)}</ul></>}
-            {draft.state === "approved" && <p className="manager-plan-boundary">Approval records the decision only. Draft-task creation, specialist assignment and execution are separate, not-yet-enabled steps.</p>}
+            {draft.state === "approved" && <p className="manager-plan-boundary">Approval records the decision only. Draft-task creation is a separate explicit action; specialist assignment and execution remain separate gated steps.</p>}
             {draft.state !== "approved" && <p className="manager-plan-boundary">This proposal is closed. Submit a new manager proposal after addressing the decision.</p>}
           </section>}
           {draft.state === "awaiting_ceo_review" && canDecide && <div className="manager-plan-decision-actions">

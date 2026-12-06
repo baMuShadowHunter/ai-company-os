@@ -29,6 +29,16 @@ test("workspace import approval requires an explicit paired server policy and bo
  assert.equal(config?.workspaceImportApprovalTtlSeconds,3600);
 });
 
+test("task readiness approval requires an explicit paired policy and bounded expiry",()=>{
+ const policy={TASK_READINESS_APPROVAL_POLICY_VERSION:"task-readiness-policy-v1",TASK_READINESS_APPROVAL_TTL_SECONDS:"7200"};
+ assert.throws(()=>readCompanyOsRuntimeConfig({...auth,DATABASE_URL:database,TASK_READINESS_APPROVAL_POLICY_VERSION:policy.TASK_READINESS_APPROVAL_POLICY_VERSION}),/configured together/);
+ assert.throws(()=>readCompanyOsRuntimeConfig({...auth,DATABASE_URL:database,...policy,TASK_READINESS_APPROVAL_TTL_SECONDS:"59"}),/between 60 and 2592000/);
+ assert.throws(()=>readCompanyOsRuntimeConfig({...policy}),/requires authenticated Supabase and PostgreSQL/);
+ const config=readCompanyOsRuntimeConfig({...auth,DATABASE_URL:database,...policy});
+ assert.equal(config?.taskReadinessApprovalPolicyVersion,policy.TASK_READINESS_APPROVAL_POLICY_VERSION);
+ assert.equal(config?.taskReadinessApprovalTtlSeconds,7200);
+});
+
 test("workspace import executor identity is server-only, UUID-validated and opt-in",()=>{
  const policy={WORKSPACE_IMPORT_APPROVAL_POLICY_VERSION:"workspace-import-policy-v1",WORKSPACE_IMPORT_APPROVAL_TTL_SECONDS:"3600"};
  const executorId="44000000-0000-4000-8000-000000000004";

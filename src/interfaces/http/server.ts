@@ -15,6 +15,8 @@ import { PostgresWorkspaceImportLedgerRepository } from "../../infrastructure/po
 import { PostgresImportPrincipalDirectoryReader } from "../../infrastructure/postgres/postgres-import-principal-directory-reader.ts";
 import { WorkspaceImportPreviewService } from "../../application/imports/workspace-import-preview-service.ts";
 import { WorkspaceImportApprovalService } from "../../application/imports/workspace-import-approval-service.ts";
+import { WorkspaceImportExecutionService } from "../../application/imports/workspace-import-execution-service.ts";
+import { PostgresWorkspaceImportExecutionRepository } from "../../infrastructure/postgres/workspace-import-execution-repository.ts";
 import { ProjectService } from "../../application/projects/project-service.ts";
 import { TaskService } from "../../application/tasks/task-service.ts";
 import { WorkforceHiringService, type WorkforceHiringModelPort } from "../../application/workforce/workforce-hiring-service.ts";
@@ -43,6 +45,7 @@ let tasks: TaskService | undefined;
 let approvals: ApprovalService | undefined;
 let importReconciliation: WorkspaceImportReconciliationService | undefined;
 let workspaceImportApproval: WorkspaceImportApprovalService | undefined;
+let workspaceImportExecution: WorkspaceImportExecutionService | undefined;
 if (runtimeConfig && pool) {
   const authorization = new PostgresOrganizationAuthorization(pool);
   projects = new ProjectService({ authorization, repository: new PostgresProjectRepository(pool), ids: { next: () => randomUUID() }, clock: { now: () => new Date().toISOString() } });
@@ -71,6 +74,13 @@ if (runtimeConfig && pool) {
       },
       clock,
       mappingContractVersion: "workspace-import-mapping-v1",
+    });
+  }
+  if (runtimeConfig.workspaceImportExecutorPrincipalId) {
+    workspaceImportExecution = new WorkspaceImportExecutionService({
+      authorization,
+      repository: new PostgresWorkspaceImportExecutionRepository(pool),
+      executorPrincipalId: runtimeConfig.workspaceImportExecutorPrincipalId,
     });
   }
   const profiles = new PostgresWorkforceProfileRepository(pool);
@@ -108,6 +118,7 @@ const app = buildApiApp({
   ...(approvals ? { approvals } : {}),
   ...(importReconciliation ? { importReconciliation } : {}),
   ...(workspaceImportApproval ? { workspaceImportApproval } : {}),
+  ...(workspaceImportExecution ? { workspaceImportExecution } : {}),
 });
 await app.listen({ port, host });
 const mode=organizationContext?"Supabase identity and database configured":supabaseClientConfig?"Supabase sign-in configured; database API not connected":"local-only mode";

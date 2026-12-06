@@ -16,6 +16,16 @@ import { ApprovalForbiddenError, ApprovalHumanDecisionRequiredError } from "../.
 import { ApprovalVersionConflictError } from "../../infrastructure/postgres/postgres-approval-repository.ts";
 import type { WorkspaceImportReconciliationService } from "../../application/workspace-import-reconciliation-service.ts";
 import type { WorkspaceImportApprovalService, SubmitWorkspaceImportApprovalCommand } from "../../application/imports/workspace-import-approval-service.ts";
+import type { WorkspaceImportExecutionService } from "../../application/imports/workspace-import-execution-service.ts";
+import { WorkspaceImportExecutionForbiddenError } from "../../application/imports/workspace-import-execution-service.ts";
+import {
+  WorkspaceImportExecutionNotFoundError,
+  WorkspaceImportExecutionNotAuthorizedError,
+  WorkspaceImportExecutionVersionConflictError,
+  WorkspaceImportExecutionConflictError,
+  WorkspaceImportExecutionIntegrityError,
+  WorkspaceImportExecutionOutcomeUnknownError,
+} from "../../infrastructure/postgres/workspace-import-execution-repository.ts";
 import { ImportReconciliationForbiddenError } from "../../application/workspace-import-reconciliation-service.ts";
 import { createOrganizationContextGuard, readBearerCredential } from "./organization-context-guard.ts";
 import { resolveCredentialPrincipal } from "../../application/identity/organization-context-service.ts";
@@ -31,6 +41,7 @@ export interface ApiDependencies {
   readonly approvals?: ApprovalService;
   readonly importReconciliation?: WorkspaceImportReconciliationService;
   readonly workspaceImportApproval?: WorkspaceImportApprovalService;
+  readonly workspaceImportExecution?: WorkspaceImportExecutionService;
 }
 const healthResponseSchema = { type: "object", additionalProperties: false, required: ["status"], properties: { status: { type: "string", enum: ["ok", "ready", "not_ready"] } } } as const;
 const gapBodySchema = {
@@ -220,6 +231,62 @@ export function buildApiApp(dependencies: ApiDependencies): FastifyInstance {
           throw error;
         }
       });
+    }
+
+    if (dependencies.workspaceImportExecution) {
+      app.post<{ Params: { approvalRequestId: string }; Body: { expectedVersion: number } }>(
+        "/api/v1/workspace-imports/approval-requests/:approvalRequestId/execute",
+        {
+          preHandler: identityGuard,
+          schema: {
+            params: {
+              type: "object", additionalProperties: false, required: ["approvalRequestId"],
+              properties: { approvalRequestId: { type: "string", format: "uuid" } },
+            },
+            body: {
+              type: "object", additionalProperties: false, required: ["expectedVersion"],
+              properties: { expectedVersion: { type: "integer", minimum: 0 } },
+            },
+          },
+        },
+        async (request, reply) => {
+          const context = request.organizationContext;
+          if (!context) return reply.code(401).send({ error: { code: "AUTHENTICATION_REQUIRED", message: "Authenticated organization context is required.", requestId: request.id } });
+          try {
+            const execution = await dependencies.workspaceImportExecution!.execute(context, {
+              approvalRequestId: request.params.approvalRequestId,
+              expectedApprovalVersion: request.body.expectedVersion,
+            });
+            return reply.code(execution.status === "executed" ? 201 : 200).send({ execution });
+          } catch (error) {
+            if (error instanceof WorkspaceImportExecutionForbiddenError) {
+              return reply.code(403).send({ error: { code: "FORBIDDEN", message: "This principal is not authorized to execute workspace imports.", requestId: request.id } });
+            }
+            if (error instanceof WorkspaceImportExecutionNotFoundError) {
+              return reply.code(404).send({ error: { code: "APPROVAL_NOT_FOUND", message: "The approved workspace import was not found.", requestId: request.id } });
+            }
+            if (error instanceof WorkspaceImportExecutionVersionConflictError) {
+              return reply.code(409).send({ error: { code: "VERSION_CONFLICT", message: error.message, requestId: request.id } });
+            }
+            if (error instanceof WorkspaceImportExecutionConflictError) {
+              return reply.code(409).send({ error: { code: "IMPORT_CONFLICT", message: error.message, requestId: request.id } });
+            }
+            if (error instanceof WorkspaceImportExecutionIntegrityError) {
+              return reply.code(409).send({ error: { code: "IMPORT_RECONCILIATION_REQUIRED", message: "The approval or ledger evidence is inconsistent. Do not retry until it has been reviewed.", requestId: request.id } });
+            }
+            if (error instanceof WorkspaceImportExecutionNotAuthorizedError) {
+              return reply.code(503).send({ error: { code: "IMPORT_EXECUTOR_UNAVAILABLE", message: "The dedicated executor identity or exact approval grant is not active.", requestId: request.id } });
+            }
+            if (error instanceof WorkspaceImportExecutionOutcomeUnknownError) {
+              return reply.code(503).send({ error: { code: "IMPORT_OUTCOME_UNKNOWN", message: "The database did not confirm the commit outcome. Do not retry until reconciliation completes.", requestId: request.id } });
+            }
+            if (error instanceof TypeError) {
+              return reply.code(400).send({ error: { code: "INVALID_IMPORT_EXECUTION", message: error.message, requestId: request.id } });
+            }
+            throw error;
+          }
+        },
+      );
     }
 
     if (dependencies.importReconciliation) {

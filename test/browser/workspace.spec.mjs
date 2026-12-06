@@ -253,7 +253,7 @@ test("Supabase sign-in verifies organization without uploading browser-local rec
  await page.getByLabel("Reason *").fill("Add a clear rollback and verification plan.");
  await page.getByLabel(/Actionable findings/).fill("Document rollback steps\nAdd an independent verification checklist");
  await page.getByRole("button",{name:"Submit CEO decision"}).click();
- await expect(page.getByText("Changes requested",{exact:true})).toBeVisible();
+ await expect(page.getByText("Changes requested",{exact:true}).first()).toBeVisible();
  await expect(page.getByText("Document rollback steps",{exact:true})).toBeVisible();
  expect(submittedPlanDecision).toEqual({expectedVersion:0,outcome:"changes_requested",reason:"Add a clear rollback and verification plan.",findings:["Document rollback steps","Add an independent verification checklist"]});
  const local=await page.evaluate(()=>JSON.parse(localStorage.getItem("company-os.local.v1")||"{}"));

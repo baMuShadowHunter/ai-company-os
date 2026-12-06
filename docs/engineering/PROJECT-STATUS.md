@@ -342,3 +342,19 @@ Append a dated entry below for every substantial engineering batch.
 - Latest master-record commit after Batch 3: `d752f98c8fd79977b6ca7b271b4e6f1d29b93c28`.
 - PR #12 metadata rechecked; branch remains open/draft and unmerged. The branch now contains Batch 3 documentation commits; do not rely on the older head SHA recorded in earlier notes.
 - Current canonical links: [master status](https://github.com/baMuShadowHunter/ai-company-os/blob/docs/engineering-master-record/docs/engineering/PROJECT-STATUS.md), [ECC audit](https://github.com/baMuShadowHunter/ai-company-os/blob/docs/engineering-master-record/docs/engineering/ECC-REFERENCE-AUDIT.md), [Batch 3 review](https://github.com/baMuShadowHunter/ai-company-os/blob/docs/engineering-master-record/docs/engineering/ECC-SKILL-DEEP-REVIEW-BATCH-3.md).
+
+
+### ECC deep-review batch 4 — 2026-12-06
+- Reviewed eight additional skill definitions: `team-agent-orchestration`, `browser-qa`, `database-migrations`, `api-design`, `architecture-decision-records`, `e2e-testing`, `project-flow-ops`, and `team-builder`.
+- Inspected both PostgreSQL SQL examples directly referenced by database-migrations; they were read but not executed.
+- Cumulative individually reviewed skill bodies: 33/328; 295 remain. This is not an overall repository audit percentage.
+- Key adaptations: work-item ownership/scope/evidence/merge gates; INCONCLUSIVE when browser visual baselines are absent; migration lock/backfill/concurrent-writer/parity discipline; API contract/pagination validation; ADR approval before recording; stable E2E evidence; PR triage; dynamic but bounded capability discovery.
+- Host-compatibility boundaries: Claude CLI/Agent tool assumptions in team-builder are not our runtime; Linear is not configured as our tracking system; Next.js/Django/Go examples do not replace our Fastify/PostgreSQL conventions. No upstream code/dependency imported or executed.
+- Detailed findings: `docs/engineering/ECC-SKILL-DEEP-REVIEW-BATCH-4.md`.
+
+### Live PR #9 verification — 2026-12-06
+- Re-read PR #9 branch head: `532e59a9fb4d398536f2738e751575b767f1a189` (branch `feat/atomic-high-risk-task-readiness-approval`, base PR #7 branch).
+- Exact-head pull-request workflow run #47638576853 completed successfully. This is CI evidence only.
+- GitHub review submissions: 0; inline review threads: 0. Independent review remains outstanding; PR #9 remains open/draft/unmerged.
+- PR #12 remains open/draft/unmerged on `docs/engineering-master-record`. Documentation commits are on its branch; do not merge without review and dependency-aware integration.
+- No code implementation, merge, deployment, production write or live migration was performed in this ECC documentation batch.

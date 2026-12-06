@@ -379,7 +379,7 @@ export function buildApiApp(dependencies: ApiDependencies): FastifyInstance {
           const result = await dependencies.managerPlanning!.propose(context, {
             projectId: request.params.projectId,
             goal: request.body.goal,
-            constraints: request.body.constraints,
+            ...(request.body.constraints !== undefined ? { constraints: request.body.constraints } : {}),
           });
           if (!result.ok) return reply.code(managerPlanningFailureStatus(result.code)).send({ error: { code: result.code.toUpperCase(), message: result.message, issues: result.issues, requestId: request.id } });
           return reply.code(201).send(result);

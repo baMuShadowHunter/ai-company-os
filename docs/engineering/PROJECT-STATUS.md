@@ -285,3 +285,14 @@ Append a dated entry below for every substantial engineering batch.
 - `autonomous-loops` is marked compatibility-only upstream; its canonical replacement is `continuous-agent-loop`. Future review must inspect the replacement, not copy the deprecated guidance.
 - No ECC code/dependency/skill text imported. All-328 body review and supporting-code audit remain incomplete.
 - Documentation commits: inventory `104b13c0b1217855dfae952ea80688d7a74f1a9a`; audit refresh follows in this branch.
+
+
+
+### ECC skills work — verified continuation 2026-12-06
+
+- Answer to CEO question: yes, skills work is underway as a distinct audit/adoption/runtime workstream, not merely a proposal. However, first-party skill execution is not yet implemented in the product.
+- Re-read current ECC `main` recursive tree at commit `4adeee6732a12d1540f49a4d50a38ce8c97f9a53`: 6,756 entries, `truncated=false`; 328 `skills/*/SKILL.md`, 72 agent Markdown entries, 99 command Markdown files, 12 hook paths, 444 script paths. Prior total of 4,951 entries was stale; skill count remains 328.
+- Completed a targeted source review of nine skill definitions and selected supporting scripts/references. Detailed evidence and dispositions in `docs/engineering/ECC-SKILL-DEEP-REVIEW.md`.
+- Inspected upstream Skill Development Guide and Skill Adaptation Policy. ECC describes skills as context-loaded knowledge/workflows, distinct from agents, commands, hooks and rules. It recommends focused activation descriptions, examples, anti-patterns, related skills and target-harness testing.
+- No ECC source code, script or dependency imported. No runtime installation or upstream test execution performed.
+- Remaining: 319 skill bodies, supporting scripts/references for all candidates, agents/rules/hooks/adapters/installer/dependencies/tests audit, then implement first-party registry and contracts in the product.

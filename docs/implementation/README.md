@@ -9,6 +9,7 @@ Evidence-based implementation status for the AI Company OS prototype.
 - [Import approval binding v0.1](import-approval-binding-v0.1.md) — binds a read-only preview, cloud versions and explicit record decisions to one exact approval payload.
 - [Source import identity and replay decision v0.1](source-import-identity-v0.1.md) — deterministic source fingerprints, append-only ledger schema and read-only reconciliation contracts, now paired with the atomic executor below; live deployment remains gated.
 - [Atomic workspace import executor contract v0.1](atomic-workspace-import-executor-contract-v0.1.md) — one-transaction project/task create/reuse/skip, approval consumption, membership/principal locking, ledger replay and unknown-COMMIT recovery; CI #428 passed, while live service-principal provisioning and production deployment remain pending.
+- [Gemini provider foundation v0.1](gemini-provider-foundation-v0.1.md) — Gemini role-design model is composed into the authenticated workforce-hiring service; API credentials and a live request remain unverified.
 - [API-0 and identity-context implementation record v0.1](api0-and-identity-context-v0.1.md) — Fastify health/readiness foundation, verification evidence, and the first fail-closed organization-context helper.
 - [Task domain core v0.1](task-domain-core-v0.1.md)
 - [Task application and PostgreSQL repository v0.1](task-application-and-postgres-repository-v0.1.md)

@@ -35,7 +35,7 @@ More details: [Local founder workspace guide](docs/guides/local-founder-workspac
 | Database | Supabase PostgreSQL 17 | Tenant-scoped schemas, RLS, approval/import ledger, atomic import repository and isolated PostgreSQL CI proofs; live deployment and production credentials remain gated |
 | Authentication | Supabase Auth | Browser sign-in and server-side token/organization verification implemented; live production configuration is not verified |
 | Object storage | Supabase private Storage | Private bucket and server adapter foundation; resource authorization and artifact API integration remain |
-| AI provider | Gemini Developer API | Workforce role-design adapter; API key/model configuration and a live request are not yet verified |
+| AI provider | Gemini Developer API | Workforce role-design adapter is composed into the authenticated hiring service; API key/model and live request are not yet verified |
 | Tests | Node.js test runner, JavaScript `.mjs` tests, PostgreSQL integration proofs | CI #428 passed the applicable type-check, build, browser, RLS, migration and PostgreSQL suites; production QA remains separate |
 
 **Why GitHub may show JavaScript:** automated tests use `.mjs`, and the legacy workspace at `/` remains HTML/CSS/vanilla JavaScript while the React + TypeScript app at `/app/` is the active frontend pilot. Backend and application/domain layers are TypeScript `.ts`. The React migration is underway, not complete across every surface.

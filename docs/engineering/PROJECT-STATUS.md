@@ -411,3 +411,16 @@ Append a dated entry below for every substantial engineering batch.
 - Notable limits: the skill-comply definition invokes `uv run python -m scripts.run`, but a direct root `scripts/run.py` lookup at the pinned upstream ref returned 404; implementation location is unresolved. The root `pyproject.toml` inspected describes a separate `llm-abstraction` package and must not be assumed to own that runner.
 - No ECC scripts, dependencies, hooks, runtime or installer were executed or imported. No Company OS product runtime code changed; this batch is documentation-only.
 - Next: continue definition reviews and trace supporting files at their actual paths; inspect first-party app architecture before implementing a registry/runtime; keep PR #9 pending independent review and require explicit CEO authorization for merge, deployment or production writes.
+
+
+## 2026-12-06 continuation checkpoint — ECC Batch 10 and PR #9 AI review
+
+- ECC Batch 10 reviewed eight more definitions: `frontend-patterns`, `loop-design-check`, `benchmark`, `deep-research`, `research-ops`, `agentic-engineering`, `autonomous-loops` and `continuous-agent-loop`.
+- Cumulative individually reviewed skill definitions: **80/328; 248 remaining**. Supporting files, scripts, tests, dependencies, licenses, installers, hooks and adapters remain a separate audit.
+- Detailed report: `docs/engineering/ECC-SKILL-DEEP-REVIEW-BATCH-10.md`.
+- PR #9 live metadata reports current head `532e59a9fb4d398536f2738e751575b767f1a189`, open/draft/unmerged. CI #47638576853 is successful for that exact head. Earlier commit `0660edbb64a284b34c83f8332a32b9274624e2af` has successful runs #47638025801 and #47638574782. This resolves the earlier apparent SHA mismatch: the current PR head has its own successful run.
+- Read-only AI-assisted review identified a provisional medium-severity consistency/availability race: request creation reads task/provenance before its transaction; the request transaction's advisory lock is not visibly shared by task revision, and task update SQL does not itself guard against a pending readiness request. A concurrent edit/request interleaving may persist a stale pending snapshot, then block later revisions until resolution/expiry. Not reproduced against a live database; require targeted concurrency tests and a shared transactional serialization boundary.
+- Low-severity documentation issue: `docs/architecture/high-risk-plan-task-approval.md` repeats the opt-in/no-production-change status sentence.
+- Detailed review notes: `docs/engineering/PR-9-AI-REVIEW-NOTES.md`. This is AI-assisted review, not an independent human approval. No GitHub review was submitted.
+- Current GitHub review queries still show 0 submitted reviews and 0 inline threads. PR #9 remains draft; do not merge until the concurrency concern is fixed or disproved with tests, documentation duplication is cleaned up, and a separate human review is completed.
+- No ECC scripts/packages/runtime were executed or imported. No Company OS runtime code changed in this continuation; documentation only. No merge, deployment or production write.

@@ -49,7 +49,8 @@ Last checked on 2026-12-06. All listed open PRs were draft and unmerged.
 | [#5](https://github.com/baMuShadowHunter/ai-company-os/pull/5) | CEO manager-plan approve/reject/request-changes lifecycle | `feat/ceo-manager-plan-decisions-v1` / `e85821bf5a76bba90e65be1fc4859fbcd9c6dfdd` | PR #1 branch | CI #465 passed per PR verification notes | Draft; stacked on #1 |
 | [#7](https://github.com/baMuShadowHunter/ai-company-os/pull/7) | Approved manager plan → unassigned Draft tasks | `feat/approved-plan-draft-task-conversion` / `a25654c92d5c0b3a982d45cf230556c2a94f9432` | PR #5 branch | CI #470 passed; full configured suite including browser and isolated PostgreSQL proofs per PR body | Draft; stacked on #5 |
 | [#9](https://github.com/baMuShadowHunter/ai-company-os/pull/9) | Atomic CEO approval for high-risk task readiness | `feat/atomic-high-risk-task-readiness-approval` / `b37d385a22906577b4915b7a7154ac706b28850b` | PR #7 branch | CI #474 failed at browser interaction/accessibility; DB stages skipped | Draft; stacked on #7 |
-| [#11](https://github.com/baMuShadowHunter/ai-company-os/pull/11) | Temporary CI validation for PR #9 | same head as #9 | `dev` | Triggered validation; #474 failed | Temporary; close, never merge |
+| [#11](https://github.com/baMuShadowHunter/ai-company-os/pull/11) | Temporary CI validation for PR #9 | same head as #9 | `dev` | #474 failed | Closed; not merged |
+| [#12](https://github.com/baMuShadowHunter/ai-company-os/pull/12) | This engineering master record | `docs/engineering-master-record` / `8c0562eab4bf094dd630cdef8e3b33d0a930e550` | `dev` | Documentation-only; review pending | Draft; not merged |
 
 Previously reported closed validation/duplicate PRs: #6, #8 and #10. PR #10 was closed as duplicate of #7. Re-check live state before any cleanup action.
 
@@ -142,7 +143,7 @@ Status labels are evidence classifications, not invented percentage estimates.
 ## 7. ECC repository audit — reference, not dependency
 
 Repository audited: https://github.com/affaan-m/ECC  
-Observed default branch: `main`. The recursive Git tree returned **4,951 files, not truncated**. This is a repository-wide inventory plus targeted reading of the README, short/long/security guides, AGENTS guidance, session save/resume/checkpoint commands, agent architecture audit skill, harness construction skill, security review skill, code-reviewer/security-reviewer agent definitions, and memory-persistence hook documentation. This is **not** a claim that every one of the 4,951 files has been manually reviewed line-by-line.
+Observed default branch: `main`. The recursive Git tree returned **4,951 files, not truncated** (2,928 Markdown, 1,155 JavaScript, 281 JSON, 191 Python, 60 YAML, 34 shell scripts, plus other formats). This is a repository-wide inventory plus targeted reading of the README, short/long/security guides, AGENTS guidance, session save/resume/checkpoint commands, agent architecture audit skill, harness construction skill, security review skill, code-reviewer/security-reviewer agent definitions, and memory-persistence hook documentation. This is **not** a claim that every one of the 4,951 files has been manually reviewed line-by-line.
 
 ### Useful patterns to adapt
 
@@ -150,7 +151,8 @@ Observed default branch: `main`. The recursive Git tree returned **4,951 files, 
 - **Evidence discipline:** code reviewer guidance requires exact file/line, concrete failure mode, surrounding context and confidence; zero findings is acceptable. Adopt this to reduce speculative reviews.
 - **Security-by-default:** treat external text and tool output as untrusted; use least privilege, schema validation, server-side authorization, secret hygiene and tenant isolation. This aligns with our existing threat model.
 - **Agent harness contracts:** narrow typed tools, deterministic result shapes, explicit error/retry/stop behavior, and separate execution from validation. Useful for future manager/specialist orchestration.
-- **Lifecycle hooks (conceptual):** SessionStart loads bounded prior context; PreCompact preserves state; Stop/SessionEnd records a checkpoint; tool observations can inform later learning. Implement only where the host platform supports it reliably and with opt-in/privacy controls.
+- **Lifecycle hooks (conceptual):** SessionStart loads bounded prior context; PreCompact preserves state; Stop/SessionEnd records a checkpoint; tool observations can inform later learning. The reviewed ECC docs specify local-first persistence, bounded session context, opt-out/profile controls and explicit hook consent. The v2 learning config currently sets its observer to disabled by default. Implement only where the host platform supports it reliably and with opt-in/privacy controls.
+- **Project-scoped learning:** ECC continuous-learning-v2 stores instincts per project by default and promotes cross-project patterns only when supported by repeated evidence. This helps avoid cross-project memory contamination. We should keep the GitHub engineering record as canonical factual project state and consider a small project-scoped lessons file only for reusable verified engineering patterns.
 - **Workflow modularity:** skills/workflows should be loaded when needed instead of injecting every long instruction into every session.
 - **Independent verification:** define acceptance checks before execution and have a separate reviewer validate artifacts rather than trusting the executing agent's self-report.
 
@@ -195,7 +197,7 @@ Append a dated entry below for every substantial engineering batch.
 - Repository state checked: live branch list, PR #1/#3/#4/#5/#7/#9/#11 and latest Actions runs.
 - Confirmed latest PR #9 validation run #474 failed at browser interaction/accessibility; retrieved job #146033274193 logs. One approval-inbox browser test timed out twice; 11 browser tests passed. A nearby approvals GET hit the Vite proxy, but parallel test execution means its source is unconfirmed. PostgreSQL stages were skipped.
 - Confirmed PR #7 run #470 passed and PR #5 run #465 passed per their PR verification records.
-- ECC tree inventory: 4,951 files, not truncated. Targeted reference files read as listed above.
+- ECC tree inventory: 4,951 files, not truncated (2,928 Markdown, 1,155 JavaScript, 281 JSON, 191 Python, 60 YAML, 34 shell). Read selected actual session hook scripts, project-scoped continuous-learning-v2 skill/config/observer, installer guarded-write/contained-fs/hook-consent code, CI workflow-security validator, plus the previously listed guides and reviewer definitions. No ECC code was copied.
 - Closed temporary validation PR #11 as directed by its description; it was not merged. No product code, database, deployment or merge changed in this batch.
 - Exact next step: diagnose PR #9 browser failure, while keeping this record current.
 

@@ -104,9 +104,9 @@ export interface ManagerPlanningClock { now(): string; }
 export interface CompanyWorkPlanDraftTaskSummary {
   readonly id: string;
   readonly title: string;
-  readonly state: "draft";
-  readonly accountableOwnerPrincipalId: string;
-  readonly assigneePrincipalId: null;
+  readonly state: string;
+  readonly accountableOwnerPrincipalId: string | null;
+  readonly assigneePrincipalId: string | null;
   readonly acceptanceCriteria: readonly { readonly id: string; readonly description: string }[];
 }
 export interface CompanyWorkPlanDraftTaskConversion {

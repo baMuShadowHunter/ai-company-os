@@ -74,8 +74,8 @@ export class PostgresWorkforceProfileRepository implements WorkforceProfileRepos
  private async lockHierarchy(client:Pick<PoolClient,"query">,org:string):Promise<void>{await client.query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))",[org]);}
  private async assertActiveMemberships(client:Pick<PoolClient,"query">,org:string,ids:readonly string[]):Promise<void>{
   const required=[...new Set(ids)].sort();if(!required.length)return;
-  const r=await client.query<{principalIds:string[]}>(`SELECT public.company_os_lock_active_tenant_principals($1::uuid,$2::uuid[]) AS "principalIds"`,[org,required]);
-  if(r.rows[0]?.principalIds?.length!==required.length||required.some((id,index)=>r.rows[0]?.principalIds[index]!==id))throw new WorkforceProfileNotActiveMemberError();
+  const r=await client.query<{authorized:boolean}>(`SELECT public.company_os_lock_active_tenant_principals($1::uuid,$2::uuid[]) AS authorized`,[org,required]);
+  if(r.rows[0]?.authorized!==true)throw new WorkforceProfileNotActiveMemberError();
  }
  private async assertReportingManager(client:Pick<PoolClient,"query">,org:string,profileId:string,managerId:string|null):Promise<void>{
   if(managerId===null)return;

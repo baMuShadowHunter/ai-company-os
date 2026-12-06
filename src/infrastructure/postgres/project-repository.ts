@@ -82,12 +82,11 @@ export class PostgresProjectRepository implements ProjectRepositoryPort {
             ]),
           ];
           const required = [...requiredPrincipals].sort();
-          const membershipResult = await client.query<{ principalIds: string[] }>(
-            "SELECT public.company_os_lock_active_tenant_principals($1::uuid,$2::uuid[]) AS \"principalIds\"",
+          const membershipResult = await client.query<{ authorized: boolean }>(
+            "SELECT public.company_os_lock_active_tenant_principals($1::uuid,$2::uuid[]) AS authorized",
             [project.organizationId, required],
           );
-          if (membershipResult.rows[0]?.principalIds?.length !== required.length ||
-              required.some((id,index)=>membershipResult.rows[0]?.principalIds[index]!==id)) throw new ProjectPrincipalNotActiveMemberError();
+          if (membershipResult.rows[0]?.authorized !== true) throw new ProjectPrincipalNotActiveMemberError();
 
           const inserted = await client.query<ProjectRow>(
             `INSERT INTO public.projects

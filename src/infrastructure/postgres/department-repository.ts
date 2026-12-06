@@ -60,8 +60,8 @@ export class PostgresDepartmentRepository implements DepartmentRepositoryPort{
  private assertIdentity(org:string,actor:string):void{if(!UUID.test(org)||!UUID.test(actor))throw new TypeError("Valid organization and acting principal UUIDs are required.");}
  private async lock(client:Pick<PoolClient,"query">,org:string):Promise<void>{await client.query("SELECT pg_advisory_xact_lock(hashtextextended($1,1))",[org]);}
  private async assertActor(client:Pick<PoolClient,"query">,org:string,actor:string):Promise<void>{
-  const r=await client.query<{principalIds:string[]}>(`SELECT public.company_os_lock_active_tenant_principals($1::uuid,$2::uuid[]) AS "principalIds"`,[org,[actor]]);
-  if(!r.rows[0]?.principalIds?.includes(actor))throw new Error("The acting principal must be an active member of the department organization.");
+  const r=await client.query<{authorized:boolean}>(`SELECT public.company_os_lock_active_tenant_principals($1::uuid,$2::uuid[]) AS authorized`,[org,[actor]]);
+  if(r.rows[0]?.authorized!==true)throw new Error("The acting principal must be an active member of the department organization.");
  }
  private async assertParent(client:Pick<PoolClient,"query">,org:string,id:string,parentId:string|null):Promise<void>{
   if(parentId===null)return;
@@ -76,8 +76,8 @@ export class PostgresDepartmentRepository implements DepartmentRepositoryPort{
   const principal=await client.query<{principalId:string}>(`SELECT principal_id AS "principalId" FROM public.workforce_profiles WHERE organization_id=$1::uuid AND id=$2::uuid`,[org,managerId]);
   const principalId=principal.rows[0]?.principalId;
   if(!principalId)throw new DepartmentManagerNotAvailableError();
-  const membership=await client.query<{principalIds:string[]}>(`SELECT public.company_os_lock_active_tenant_principals($1::uuid,$2::uuid[]) AS "principalIds"`,[org,[principalId]]);
-  if(!membership.rows[0]?.principalIds?.includes(principalId))throw new DepartmentManagerNotAvailableError();
+  const membership=await client.query<{authorized:boolean}>(`SELECT public.company_os_lock_active_tenant_principals($1::uuid,$2::uuid[]) AS authorized`,[org,[principalId]]);
+  if(membership.rows[0]?.authorized!==true)throw new DepartmentManagerNotAvailableError();
   const r=await client.query<ManagerRow>(`SELECT wp.id,wp.department_id AS "departmentId",wp.role_level AS "roleLevel",wp.status,pm.status AS "membershipStatus",(pm.valid_from<=CURRENT_TIMESTAMP) AS "membershipValidFrom",(pm.valid_until IS NULL OR pm.valid_until>CURRENT_TIMESTAMP) AS "membershipValidUntil" FROM public.workforce_profiles wp JOIN public.principal_memberships pm ON pm.organization_id=wp.organization_id AND pm.principal_id=wp.principal_id WHERE wp.organization_id=$1::uuid AND wp.id=$2::uuid AND wp.principal_id=$3::uuid FOR SHARE OF wp`,[org,managerId,principalId]);
   const m=r.rows[0];if(!m||m.departmentId!==departmentId||m.status!=="active"||m.membershipStatus!=="active"||!m.membershipValidFrom||!m.membershipValidUntil||(m.roleLevel!=="executive"&&m.roleLevel!=="manager"))throw new DepartmentManagerNotAvailableError();
  }

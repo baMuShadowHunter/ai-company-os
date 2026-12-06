@@ -233,11 +233,11 @@ export class PostgresTaskRepository implements TaskRepositoryPort {
   ): Promise<void> {
     if (principalIds.length === 0) return;
     const required=[...new Set(principalIds)].sort();
-    const result=await client.query<{principalIds:string[]}>(
-      "SELECT public.company_os_lock_active_tenant_principals($1::uuid,$2::uuid[]) AS \"principalIds\"",
+    const result=await client.query<{authorized:boolean}>(
+      "SELECT public.company_os_lock_active_tenant_principals($1::uuid,$2::uuid[]) AS authorized",
       [organizationId,required],
     );
-    if(result.rows[0]?.principalIds?.length!==required.length||required.some((id,index)=>result.rows[0]?.principalIds[index]!==id))throw new TaskPrincipalNotActiveMemberError(role);
+    if(result.rows[0]?.authorized!==true)throw new TaskPrincipalNotActiveMemberError(role);
   }
 
   private async replaceCriteria(

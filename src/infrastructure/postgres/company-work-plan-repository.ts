@@ -61,8 +61,8 @@ export class PostgresCompanyWorkPlanRepository implements CompanyWorkPlanReposit
   if(d.highRiskApprovalRequired!==approval)throw new CompanyWorkPlanInvalidDraftError();
  }
  private async assertActiveActor(client:Pick<PoolClient,"query">,org:string,actor:string):Promise<void>{
-  const r=await client.query<{principalIds:string[]}>(`SELECT public.company_os_lock_active_tenant_principals($1::uuid,$2::uuid[]) AS "principalIds"`,[org,[actor]]);
-  if(!r.rows[0]?.principalIds?.includes(actor))throw new CompanyWorkPlanManagerUnavailableError();
+  const r=await client.query<{authorized:boolean}>(`SELECT public.company_os_lock_active_tenant_principals($1::uuid,$2::uuid[]) AS authorized`,[org,[actor]]);
+  if(r.rows[0]?.authorized!==true)throw new CompanyWorkPlanManagerUnavailableError();
  }
  private async assertActiveProject(client:Pick<PoolClient,"query">,org:string,project:string):Promise<void>{
   const r=await client.query<ProjectRow>(`SELECT id FROM public.projects WHERE organization_id=$1::uuid AND id=$2::uuid AND status='active' FOR SHARE`,[org,project]);

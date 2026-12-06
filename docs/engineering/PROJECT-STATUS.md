@@ -517,3 +517,12 @@ Append a dated entry below for every substantial engineering batch.
 - The harness-optimizer example proposes moving a blocking PreToolUse check to PostToolUse to improve latency; that can weaken authorization and must not be accepted without a security-preserving redesign.
 - No agent, command, hook, external connector, model CLI, database query, package install or production action was executed.
 - Next: continue the remaining 56 agent definitions; then audit the 99 command files and hook runtime, with explicit attention to fail-open error handling and tool/action semantics.
+
+
+## 2026-12-06 ECC agent-definition review checkpoint — Batch 3
+
+- Agent definitions: **24/72 individually reviewed; 48 remain**. Canonical inventory and checkmarks are in `docs/engineering/ECC-AGENT-INVENTORY.md`.
+- Batch 3 reviewed build-error-resolver, code-architect, code-explorer, code-simplifier, comment-analyzer, commit-reviewer, conversation-analyzer and cpp-build-resolver.
+- New guardrails: do not delete lockfiles or use unpinned npx as build recovery; keep code exploration/architecture read-only; refactoring requires behavior evidence; commit-message drafting is separate from commit/push; conversation mining requires explicit scope/consent; build commands execute project-controlled scripts and need isolation.
+- No build/test/package command, Git commit/push, conversation mining, hook creation or production action was performed.
+- Continue the remaining 48 agent definitions, then finish command/hook source review and reconcile the findings with the first-party agent capability model.

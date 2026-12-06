@@ -393,6 +393,8 @@ test("planner assigns a safe default priority to entries saved before priority s
   await page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: /Planner & notes/ }).click();
   await expect(page.getByText("Legacy planner note", { exact: true })).toBeVisible();
   await expect(page.locator(".planner-priority.medium")).toContainText("Medium");
+  await page.getByRole("button", { name: "Edit" }).click();
+  await page.getByRole("button", { name: "Save changes" }).click();
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("company-os.personal-planner.v1") || "{}"));
   expect(saved.items[0].priority).toBe("medium");
 });

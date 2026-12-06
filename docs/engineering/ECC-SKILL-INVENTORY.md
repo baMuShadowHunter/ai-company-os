@@ -11,9 +11,9 @@ This is a complete entry-point inventory for the inspected upstream snapshot, no
 
 ## Individual review progress
 
-**282 / 328 skill definitions individually reviewed; 46 remain.** The count includes the targeted definition reviews documented in Batches 1–36. It does not mean supporting references, scripts, tests, dependencies, licenses, installer paths, hooks or platform adapters have all been audited. Category counts below remain name-based triage only.
+**290 / 328 skill definitions individually reviewed; 38 remain.** The count includes the targeted definition reviews documented in Batches 1–37. It does not mean supporting references, scripts, tests, dependencies, licenses, installer paths, hooks or platform adapters have all been audited. Category counts below remain name-based triage only.
 
-Latest detailed reviews: [Batch 35](ECC-SKILL-DEEP-REVIEW-BATCH-35.md) and [Batch 36](ECC-SKILL-DEEP-REVIEW-BATCH-36.md).
+Latest detailed reviews: [Batch 36](ECC-SKILL-DEEP-REVIEW-BATCH-36.md) and [Batch 37](ECC-SKILL-DEEP-REVIEW-BATCH-37.md).
 
 ## How ECC's skill mechanism works (verified from the reference audit)
 
@@ -231,3 +231,7 @@ Reviewed eight additional definitions: `swift-protocol-di-testing`, `swiftui-pat
 
 ## Deep-review batch 36 — 2026-12-06
 Reviewed eight additional definitions: `unified-notifications-ops`, `video-editing`, `videodb`, `visa-doc-translate`, `vite-patterns`, `vue-patterns`, `web-perimeter-owasp-2025-audit`, and `windows-desktop-e2e`. Cumulative individual definition review: **282/328**; **46 remain**. Key findings: notification dedupe requires durable identity/delivery; media capture and provider uploads are sensitive; model-generated translations must not claim certification; Vite client environment variables and dev-server exposure require version-specific review; perimeter checks are not application security certification; and Windows environment redirection is not a security sandbox. Full findings: [ECC-SKILL-DEEP-REVIEW-BATCH-36.md](./ECC-SKILL-DEEP-REVIEW-BATCH-36.md).
+
+
+## Deep-review batch 37 — 2026-12-06
+Reviewed eight additional definitions: `ui-demo`, `ui-to-vue`, `uncloud`, `x-api`, `yoruba-localization-testing`, `rust-patterns`, `rust-testing`, and `scientific-thinking-literature-review`. Cumulative individual definition review: **290/328**; **38 remain**. Key findings: demo recordings need isolated seeded environments and business-state assertions; Uncloud and X writes require exact external approval; Yoruba localization needs native-speaker review in addition to Unicode tests; Rust compilation is not proof of business correctness; and research needs reproducible source logs and citation verification. Full findings: [ECC-SKILL-DEEP-REVIEW-BATCH-37.md](./ECC-SKILL-DEEP-REVIEW-BATCH-37.md).

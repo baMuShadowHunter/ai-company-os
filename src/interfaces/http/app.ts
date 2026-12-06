@@ -670,7 +670,7 @@ export function buildApiApp(dependencies: ApiDependencies): FastifyInstance {
         if (!context) return reply.code(401).send({ error: { code: "AUTHENTICATION_REQUIRED", message: "Authenticated organization context is required.", requestId: request.id } });
         const result = await dependencies.tasks!.transition(context, request.params.taskId, request.body.command, request.body.expectedVersion);
         if (!result.ok) {
-          const status = result.code === "forbidden" ? 403 : result.code === "not_found" ? 404 : result.code === "version_conflict" ? 409 : result.code === "unsupported_transition" || result.code === "invalid_transition" || result.code === "invalid_input" ? 400 : result.code === "approval_required" ? 409 : 422;
+          const status = result.code === "forbidden" ? 403 : result.code === "not_found" ? 404 : result.code === "version_conflict" ? 409 : result.code === "unsupported_transition" || result.code === "invalid_transition" || result.code === "invalid_input" ? 400 : result.code === "approval_required" || result.code === "approval_pending" ? 409 : 422;
           return reply.code(status).send({ error: { code: result.code.toUpperCase(), message: result.message, requestId: request.id } });
         }
         return result;

@@ -94,7 +94,9 @@ BEGIN
 END;
 $function$;
 
-ALTER FUNCTION public.company_os_authorize_company_work_plan_decision(uuid,uuid) OWNER TO company_os_schema_owner;
+-- Keep the function owned by the migration administrator, matching the existing
+-- principal-lock helper that reads the global principal registry without granting
+-- the tenant runtime or schema-owner role direct registry access.
 REVOKE ALL ON FUNCTION public.company_os_authorize_company_work_plan_decision(uuid,uuid) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.company_os_authorize_company_work_plan_decision(uuid,uuid) TO company_os_runtime;
 

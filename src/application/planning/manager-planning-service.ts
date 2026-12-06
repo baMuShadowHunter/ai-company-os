@@ -12,6 +12,8 @@ import {
   CompanyWorkPlanInvalidTransitionError,
   CompanyWorkPlanNotFoundError,
   CompanyWorkPlanProposerCannotDecideError,
+  CompanyWorkPlanTaskCreationForbiddenError,
+  CompanyWorkPlanInvalidTaskPlanError,
   CompanyWorkPlanVersionConflictError,
   type CompanyWorkPlanDecision,
   type CompanyWorkPlanDecisionCommand,
@@ -323,8 +325,9 @@ export class ManagerPlanningService {
     } catch (error) {
       if (error instanceof CompanyWorkPlanVersionConflictError) return { ok: false, code: "version_conflict", message: error.message };
       if (error instanceof CompanyWorkPlanInvalidTransitionError) return { ok: false, code: "invalid_transition", message: error.message };
-      if (error instanceof CompanyWorkPlanDecisionForbiddenError) return { ok: false, code: "forbidden", message: error.message };
+      if (error instanceof CompanyWorkPlanDecisionForbiddenError || error instanceof CompanyWorkPlanTaskCreationForbiddenError) return { ok: false, code: "forbidden", message: error.message };
       if (error instanceof CompanyWorkPlanNotFoundError) return { ok: false, code: "not_found", message: error.message };
+      if (error instanceof CompanyWorkPlanInvalidTaskPlanError) return { ok: false, code: "invalid_input", message: error.message };
       return { ok: false, code: "planning_context_unavailable", message: "The approved plan could not be converted atomically. No partial tasks were committed." };
     }
   }

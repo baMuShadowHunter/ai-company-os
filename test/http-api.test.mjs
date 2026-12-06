@@ -103,7 +103,7 @@ test("serves the built React Founder workspace under /app without replacing the 
 
 test("public client config exposes only the Supabase URL and publishable key",async()=>{
  const app=buildApiApp({async checkReadiness(){return true;},supabaseClientConfig:{url:"https://example.supabase.co",publishableKey:"sb_publishable_test"}});
- try{const r=await app.inject({method:"GET",url:"/api/v1/client-config"});assert.equal(r.statusCode,200);assert.equal(r.headers["cache-control"],"no-store");assert.deepEqual(r.json(),{authConfigured:true,supabaseUrl:"https://example.supabase.co",supabasePublishableKey:"sb_publishable_test",workspaceImportExecutionConfigured:false,geminiConfigured:false,managerPlanningAvailable:false});}finally{await app.close();}
+ try{const r=await app.inject({method:"GET",url:"/api/v1/client-config"});assert.equal(r.statusCode,200);assert.equal(r.headers["cache-control"],"no-store");assert.deepEqual(r.json(),{authConfigured:true,supabaseUrl:"https://example.supabase.co",supabasePublishableKey:"sb_publishable_test",workspaceImportExecutionConfigured:false,geminiConfigured:false,managerPlanningAvailable:false,taskReadinessApprovalAvailable:false});}finally{await app.close();}
 });
 test("client config stays disabled in local-only mode",async()=>{
  const app=buildApiApp({async checkReadiness(){return true;}});

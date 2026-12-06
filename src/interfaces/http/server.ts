@@ -57,7 +57,7 @@ if (runtimeConfig && pool) {
   projects = new ProjectService({ authorization, repository: projectRepository, ids: { next: () => randomUUID() }, clock: { now: () => new Date().toISOString() } });
   const taskRepository = new PostgresTaskRepository(pool);
   tasks = new TaskService({ authorization, repository: taskRepository, ids: { next: () => randomUUID() }, clock: { now: () => new Date().toISOString() } });
-  approvals = new ApprovalService({ authorization, repository: new PostgresApprovalRepository(pool), ids: { next: () => randomUUID() }, clock: { now: () => new Date().toISOString() } });
+  approvals = new ApprovalService({ authorization, repository: new PostgresApprovalRepository(pool, taskRepository), ids: { next: () => randomUUID() }, clock: { now: () => new Date().toISOString() } });
   importReconciliation = new WorkspaceImportReconciliationService({ authorization, repository: new PostgresWorkspaceImportLedgerRepository(pool) });
   if (runtimeConfig.workspaceImportApprovalPolicyVersion && runtimeConfig.workspaceImportApprovalTtlSeconds !== undefined) {
     const clock = { now: () => new Date().toISOString() };

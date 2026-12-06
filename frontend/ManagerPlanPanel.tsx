@@ -240,7 +240,7 @@ export function ManagerPlanPanel({ accessToken, context, projects, planningAvail
               </form>}
           </div>}
           {draft.state === "approved" && !draft.draftTasksCreatedAt && canCreateDraftTasks && <div className="manager-plan-decision-actions">
-            <button className="button primary compact" type="button" disabled={draftTaskBusyId === draft.id} onClick={() => void createDraftTasks(draft)}>
+            <button className="button primary compact" type="button" disabled={Boolean(draftTaskBusyId)} onClick={() => void createDraftTasks(draft)}>
               {draftTaskBusyId === draft.id ? "Creating draft tasks…" : "Create unassigned draft tasks"}
             </button>
             <p className="manager-plan-boundary">This creates draft tasks only. Proposed specialists remain suggestions; no assignments, readiness changes or execution are started.</p>

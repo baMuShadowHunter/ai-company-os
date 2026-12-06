@@ -2,7 +2,7 @@
 
 > **Purpose:** Durable, evidence-based handoff for every ChatGPT/engineering session. Read this file before repository work; update it after every meaningful implementation batch, CI result, architecture decision, or handoff.
 >
-> **Last verified against GitHub:** 2026-12-06 (UTC)
+> **Last verified against GitHub:** 2026-12-06 (UTC), after PR #9 browser-test correction and CI run #47635875366 started
 > **Tracking branch:** `docs/engineering-master-record` (proposed via PR; based on `dev`)
 > **Product owner:** Founder & CEO
 > **Repository:** https://github.com/baMuShadowHunter/ai-company-os
@@ -33,7 +33,7 @@
 ### Latest high-priority result
 
 - PR #7 approved-plan-to-draft-task conversion: configured CI run **#470 passed** on `a25654c92d5c0b3a982d45cf230556c2a94f9432`.
-- PR #9 high-risk task readiness approval: latest checked run **#474 failed** on the previous head `b37d385a22906577b4915b7a7154ac706b28850b`. Dependency audit, type-check, React build, and domain/HTTP tests passed; browser interaction/accessibility failed; PostgreSQL and subsequent database stages were skipped. The failing test at `test/browser/workspace.spec.mjs:284` used a fixed expiry `2026-12-06T00:00:00.000Z`; the GitHub run occurred later that day. The UI's `isExpiredApproval` guard correctly disables decision controls for expired requests, explaining the test timeout. The fixture was corrected on the current PR #9 head to compute a future expiry (`Date.now() + 60 minutes`); production expiry validation was not weakened. The separate proxy error in the parallel test log is not attributed to the failing test because the adjacent sign-in test does not stub the approvals endpoint. New validation is running on temporary PR #13: Actions run [#47635580068](https://github.com/baMuShadowHunter/ai-company-os/actions/runs/47635580068) is in progress on the corrected head. Do not claim this feature verified.
+- PR #9 high-risk task readiness approval: latest checked run **#474 failed** on the previous head `b37d385a22906577b4915b7a7154ac706b28850b`. Dependency audit, type-check, React build, and domain/HTTP tests passed; browser interaction/accessibility failed; PostgreSQL and subsequent database stages were skipped. The failing test at `test/browser/workspace.spec.mjs:284` clicked the first **Approve** button and immediately expected the success notice. The actual UI intentionally opens a second explicit **Confirm CEO decision** panel; the test never clicked **Confirm approval**, so no PATCH decision was submitted. The test now verifies the confirmation panel and clicks the confirmation action. The fixture expiry was also made dynamic (`Date.now() + 60 minutes`) as a robustness improvement, but it was **not** the cause of this particular failure. The unrelated Vite proxy error occurred in the parallel sign-in test and is not treated as causal. Corrected head: `7de4c5f54912c370dc43f0060a2d2b0c17cfab2b`. New CI run [#47635875366](https://github.com/baMuShadowHunter/ai-company-os/actions/runs/47635875366) is in progress on temporary PR #13. Do not claim this feature verified.
 - PR #11 is a temporary validation-only PR for PR #9's same head. Its description says not to merge and to close after recording CI. It remains open in the last checked snapshot and should be closed after the failed run is recorded.
 - PRs are still drafts and stacked; do not merge them out of dependency order.
 
@@ -49,7 +49,8 @@ Last checked on 2026-12-06. All listed open PRs were draft and unmerged.
 | [#5](https://github.com/baMuShadowHunter/ai-company-os/pull/5) | CEO manager-plan approve/reject/request-changes lifecycle | `feat/ceo-manager-plan-decisions-v1` / `e85821bf5a76bba90e65be1fc4859fbcd9c6dfdd` | PR #1 branch | CI #465 passed per PR verification notes | Draft; stacked on #1 |
 | [#7](https://github.com/baMuShadowHunter/ai-company-os/pull/7) | Approved manager plan → unassigned Draft tasks | `feat/approved-plan-draft-task-conversion` / `a25654c92d5c0b3a982d45cf230556c2a94f9432` | PR #5 branch | CI #470 passed; full configured suite including browser and isolated PostgreSQL proofs per PR body | Draft; stacked on #5 |
 | [#9](https://github.com/baMuShadowHunter/ai-company-os/pull/9) | Atomic CEO approval for high-risk task readiness | `feat/atomic-high-risk-task-readiness-approval` / `3f528d24f981cb9b3766d403e29c191362ea3919` | PR #7 branch | CI #474 failed at browser interaction/accessibility; DB stages skipped | Draft; stacked on #7 |
-| [#11](https://github.com/baMuShadowHunter/ai-company-os/pull/11) | Temporary CI validation for PR #9 | same head as #9 | `dev` | #474 failed | Closed; not merged |
+| [#11](https://github.com/baMuShadowHunter/ai-company-os/pull/11) | Temporary CI validation for PR #9 | same head as #9 | `dev` | Closed after previous validation; not merged | Closed; not merged |
+| [#13](https://github.com/baMuShadowHunter/ai-company-os/pull/13) | Temporary CI validation for PR #9 confirmation-flow test correction | same head as #9 | `dev` | CI #47635875366 in progress | Temporary; close after recording; never merge |
 | [#12](https://github.com/baMuShadowHunter/ai-company-os/pull/12) | This engineering master record | `docs/engineering-master-record` / `8c0562eab4bf094dd630cdef8e3b33d0a930e550` | `dev` | Documentation-only; review pending | Draft; not merged |
 
 Previously reported closed validation/duplicate PRs: #6, #8 and #10. PR #10 was closed as duplicate of #7. Re-check live state before any cleanup action.
@@ -130,7 +131,7 @@ Status labels are evidence classifications, not invented percentage estimates.
 
 ## 6. Immediate next engineering sequence
 
-1. **Validate the PR #9 expiry-fixture correction.** The fixed UTC expiry was in the past when CI ran, so the application correctly disabled approval. The test now uses a future expiry generated at runtime; validate the browser test and the complete PostgreSQL stages on temporary PR #13. If it still fails, then inspect the new trace/error context rather than assuming the old proxy log caused it.
+1. **Validate the PR #9 confirmation-flow test correction.** The previous browser test clicked only the initial Approve action, not the explicit Confirm approval action. CI #47635875366 is now running on corrected head `7de4c5f54912c370dc43f0060a2d2b0c17cfab2b`; inspect browser and PostgreSQL stages and logs. If it fails, diagnose the exact new assertion before editing code.
 2. Correct the root cause on the existing PR #9 head branch; preserve its stacked relationship to PR #7.
 3. Run one complete CI validation after the fix. Confirm browser/accessibility and every PostgreSQL stage execute and pass; a skipped DB stage is not a pass.
 4. Obtain independent security/code review for PR #9: requester/CEO identity, permission revocation races, immutable task snapshot, task/provenance locks, expected versions, duplicate/replay behavior and transaction rollback.
@@ -143,7 +144,7 @@ Status labels are evidence classifications, not invented percentage estimates.
 ## 7. ECC repository audit — reference, not dependency
 
 Repository audited: https://github.com/affaan-m/ECC  
-Observed default branch: `main`. The recursive Git tree returned **4,951 files, not truncated** (2,928 Markdown, 1,155 JavaScript, 281 JSON, 191 Python, 60 YAML, 34 shell scripts, plus other formats). This is a repository-wide inventory plus targeted reading of the README, short/long/security guides, AGENTS guidance, session save/resume/checkpoint commands, agent architecture audit skill, harness construction skill, security review skill, code-reviewer/security-reviewer agent definitions, and memory-persistence hook documentation. This is **not** a claim that every one of the 4,951 files has been manually reviewed line-by-line.
+Observed default branch: `main`. The recursive Git tree returned **4,951 files, not truncated** (2,928 Markdown, 1,155 JavaScript, 281 JSON, 191 Python, 60 YAML, 34 shell scripts, plus other formats). This is a repository-wide inventory plus targeted reading of the README, short/long/security guides, AGENTS guidance, session save/resume/checkpoint commands, agent architecture audit skill, harness construction skill, security review skill, code-reviewer/security-reviewer agent definitions, and memory-persistence hook documentation. This is **not** a claim that every one of the 4,951 files has been manually reviewed line-by-line. ECC is a broad agent-harness/toolkit spanning multiple agent harnesses, reusable agent roles, skills, hooks, workflows, installer paths and security tooling; it is a reference architecture, not a drop-in multi-agent runtime for our Node/Fastify/React/Supabase application.
 
 ### Useful patterns to adapt
 

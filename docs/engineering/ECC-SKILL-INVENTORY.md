@@ -11,9 +11,9 @@ This is a complete entry-point inventory for the inspected upstream snapshot, no
 
 ## Individual review progress
 
-**146 / 328 skill definitions individually reviewed; 182 remain.** The count includes the targeted definition reviews documented in Batches 1–19. It does not mean supporting references, scripts, tests, dependencies, licenses, installer paths, hooks or platform adapters have all been audited. Category counts below remain name-based triage only.
+**154 / 328 skill definitions individually reviewed; 174 remain.** The count includes the targeted definition reviews documented in Batches 1–20. It does not mean supporting references, scripts, tests, dependencies, licenses, installer paths, hooks or platform adapters have all been audited. Category counts below remain name-based triage only.
 
-Latest detailed reviews: [Batch 18](ECC-SKILL-DEEP-REVIEW-BATCH-18.md) and [Batch 19](ECC-SKILL-DEEP-REVIEW-BATCH-19.md).
+Latest detailed reviews: [Batch 19](ECC-SKILL-DEEP-REVIEW-BATCH-19.md) and [Batch 20](ECC-SKILL-DEEP-REVIEW-BATCH-20.md).
 
 ## How ECC's skill mechanism works (verified from the reference audit)
 
@@ -163,3 +163,7 @@ Reviewed eight additional definitions: `configure-ecc`, `connections-optimizer`,
 
 ## Deep-review batch 19 — 2026-12-06
 Reviewed eight additional definitions: `dashboard-builder`, `data-scraper-agent`, `data-throughput-accelerator`, `defi-amm-security`, `deepseek-harness-setup`, `django-celery`, `django-patterns`, and `django-security`. Cumulative individual definition review: **146/328**; **182 remain**. Key adaptations: operator-first dashboards, adversarial treatment of scraped data, correctness-accounted data throughput, and explicit queue delivery guarantees. Scraper and financial-contract workflows were not enabled; Django and DeepSeek-specific tooling remains off-stack. Full findings: [ECC-SKILL-DEEP-REVIEW-BATCH-19.md](./ECC-SKILL-DEEP-REVIEW-BATCH-19.md).
+
+
+## Deep-review batch 20 — 2026-12-06
+Reviewed eight additional definitions: `django-tdd`, `django-verification`, `dotnet-patterns`, `dynamic-workflow-mode`, `energy-procurement`, `error-handling`, `esign-field-placement`, and `eval-harness`. Cumulative individual definition review: **154/328**; **174 remain**. Key adaptations: task-local harnesses with explicit action-to-tool/entity scope, read-only verification, robust typed error contracts, and eval-first agent quality gates. E-signature automation remains blocked without a verified browser runtime and exact approval; off-stack frameworks and US energy procurement were deferred. Full findings: [ECC-SKILL-DEEP-REVIEW-BATCH-20.md](./ECC-SKILL-DEEP-REVIEW-BATCH-20.md).

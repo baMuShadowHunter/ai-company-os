@@ -22,6 +22,7 @@ CREATE TABLE public.company_work_plan_task_links (
   source_plan_version integer NOT NULL CHECK(source_plan_version>=1),
   accountable_manager_profile_id uuid NOT NULL,
   suggested_specialist_profile_id uuid NOT NULL,
+  department_id text NOT NULL,
   required_capability text NOT NULL,
   deliverable text NOT NULL,
   evidence_requirement text NOT NULL,
@@ -38,7 +39,8 @@ CREATE TABLE public.company_work_plan_task_links (
   FOREIGN KEY(organization_id,plan_id) REFERENCES public.company_work_plans(organization_id,id) ON DELETE RESTRICT,
   FOREIGN KEY(organization_id,task_id) REFERENCES public.tasks(organization_id,id) ON DELETE RESTRICT,
   FOREIGN KEY(organization_id,accountable_manager_profile_id) REFERENCES public.workforce_profiles(organization_id,id) ON DELETE RESTRICT,
-  FOREIGN KEY(organization_id,suggested_specialist_profile_id) REFERENCES public.workforce_profiles(organization_id,id) ON DELETE RESTRICT
+  FOREIGN KEY(organization_id,suggested_specialist_profile_id) REFERENCES public.workforce_profiles(organization_id,id) ON DELETE RESTRICT,
+  FOREIGN KEY(organization_id,department_id) REFERENCES public.departments(organization_id,id) ON DELETE RESTRICT
 );
 
 CREATE TABLE public.company_work_plan_task_dependencies (

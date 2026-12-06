@@ -271,3 +271,8 @@ Eight additional skill definitions and selected evaluator/supporting references 
 ## Deep-review batch 4 — 2026-12-06
 
 Eight additional skill bodies were reviewed: `team-agent-orchestration`, `browser-qa`, `database-migrations`, `api-design`, `architecture-decision-records`, `e2e-testing`, `project-flow-ops`, and `team-builder`. The two PostgreSQL SQL examples referenced by database-migrations were also inspected but not executed. Cumulative individual skill-body review: 33/328; 295 remain. Findings, host-compatibility caveats and adoption dispositions are recorded in [ECC-SKILL-DEEP-REVIEW-BATCH-4.md](./ECC-SKILL-DEEP-REVIEW-BATCH-4.md). No ECC code or dependencies imported.
+
+
+## Deep-review batch 5 — 2026-12-06
+
+Reviewed eight additional skill bodies: agent-introspection-debugging, agent-runtime-gateway-smoke-test, postgres-patterns, react-testing, delivery-gate, product-capability, plan-orchestrate, and knowledge-ops. Inspected the delivery-gate Python hook and plan-orchestrate registry test; neither was executed. Cumulative individual skill-body review: 41/328; 287 remain. Findings and host/runtime/security dispositions: [ECC-SKILL-DEEP-REVIEW-BATCH-5.md](./ECC-SKILL-DEEP-REVIEW-BATCH-5.md). No upstream code or dependency imported.

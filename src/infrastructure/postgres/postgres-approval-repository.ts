@@ -12,7 +12,7 @@ import { canonicalizeSourcePayload } from "../../domain/source-import-identity.t
 import type { ApprovalEventRecord, ApprovalInboxItem, ApprovalListOptions, ApprovalPayloadSnapshot, ApprovalTransitionInput, CreateApprovalRequestInput } from "../../application/approvals/approval-service.ts";
 import { withTenantTransaction } from "./tenant-transaction.ts";
 import { TASK_READINESS_APPROVAL_ACTION } from "../../domain/task-readiness-approval.ts";
-import { TaskReadinessApprovalConflictError, type PostgresTaskRepository } from "./task-repository.ts";
+import { TaskReadinessApprovalConflictError } from "./task-repository.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -337,14 +337,15 @@ export class PostgresApprovalRepository {
         }
         let payload: unknown;
         try { payload = JSON.parse(snapshotRow.payload_snapshot); } catch { throw new TaskReadinessApprovalConflictError("The immutable task approval snapshot is not valid JSON."); }
-        if (!payload || typeof payload !== "object" || Array.isArray(payload) ||
-            !("task" in payload) || !payload.task || typeof payload.task !== "object" || Array.isArray(payload.task) ||
-            !("version" in payload.task) || !Number.isSafeInteger(payload.task.version)) {
+        const payloadRecord = payload && typeof payload === "object" && !Array.isArray(payload) ? payload as Record<string, unknown> : null;
+        const taskSnapshot = payloadRecord?.task && typeof payloadRecord.task === "object" && !Array.isArray(payloadRecord.task)
+          ? payloadRecord.task as Record<string, unknown> : null;
+        if (!taskSnapshot || !Number.isSafeInteger(taskSnapshot.version)) {
           throw new TaskReadinessApprovalConflictError("The immutable task approval snapshot is missing its expected task version.");
         }
         appliedTaskReadiness = await this.taskReadinessApplier.applyApprovedReadinessInTransaction(client,{
           organizationId:input.organizationId,taskId:current.target.resourceId,actorPrincipalId:input.context.actorPrincipalId,
-          expectedTaskVersion:payload.task.version as number,payloadHash:current.payloadHash,
+          expectedTaskVersion:taskSnapshot.version as number,payloadHash:current.payloadHash,
           payloadSnapshot:snapshotRow.payload_snapshot,occurredAt:result.event.occurredAt,
         });
       }

@@ -9,7 +9,9 @@ ALTER TABLE public.company_work_plans
   ADD CONSTRAINT company_work_plans_draft_task_conversion_shape_check CHECK (
     (draft_tasks_created_at IS NULL AND draft_tasks_created_by_principal_id IS NULL AND draft_tasks_created_count IS NULL)
     OR
-    (draft_tasks_created_at IS NOT NULL AND draft_tasks_created_by_principal_id IS NOT NULL AND draft_tasks_created_count > 0)
+    (draft_tasks_created_at IS NOT NULL AND draft_tasks_created_by_principal_id IS NOT NULL
+     AND draft_tasks_created_count IS NOT NULL AND draft_tasks_created_count > 0
+     AND state='approved' AND version>=2)
   );
 
 CREATE TABLE public.company_work_plan_task_links (
@@ -28,6 +30,7 @@ CREATE TABLE public.company_work_plan_task_links (
   created_at timestamptz NOT NULL,
   PRIMARY KEY(organization_id,plan_id,work_item_id),
   UNIQUE(organization_id,task_id),
+  UNIQUE(organization_id,plan_id,task_id),
   CHECK(char_length(btrim(work_item_id)) BETWEEN 1 AND 120),
   CHECK(char_length(btrim(required_capability)) BETWEEN 1 AND 200),
   CHECK(char_length(btrim(deliverable)) BETWEEN 1 AND 4000),
@@ -47,9 +50,8 @@ CREATE TABLE public.company_work_plan_task_dependencies (
   PRIMARY KEY(organization_id,task_id,depends_on_task_id),
   UNIQUE(organization_id,task_id,position),
   CHECK(task_id<>depends_on_task_id),
-  FOREIGN KEY(organization_id,plan_id) REFERENCES public.company_work_plans(organization_id,id) ON DELETE RESTRICT,
-  FOREIGN KEY(organization_id,task_id) REFERENCES public.tasks(organization_id,id) ON DELETE RESTRICT,
-  FOREIGN KEY(organization_id,depends_on_task_id) REFERENCES public.tasks(organization_id,id) ON DELETE RESTRICT
+  FOREIGN KEY(organization_id,plan_id,task_id) REFERENCES public.company_work_plan_task_links(organization_id,plan_id,task_id) ON DELETE RESTRICT,
+  FOREIGN KEY(organization_id,plan_id,depends_on_task_id) REFERENCES public.company_work_plan_task_links(organization_id,plan_id,task_id) ON DELETE RESTRICT
 );
 
 DO $$

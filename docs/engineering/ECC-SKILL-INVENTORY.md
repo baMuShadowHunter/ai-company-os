@@ -11,9 +11,9 @@ This is a complete entry-point inventory for the inspected upstream snapshot, no
 
 ## Individual review progress
 
-**202 / 328 skill definitions individually reviewed; 126 remain.** The count includes the targeted definition reviews documented in Batches 1–26. It does not mean supporting references, scripts, tests, dependencies, licenses, installer paths, hooks or platform adapters have all been audited. Category counts below remain name-based triage only.
+**210 / 328 skill definitions individually reviewed; 118 remain.** The count includes the targeted definition reviews documented in Batches 1–27. It does not mean supporting references, scripts, tests, dependencies, licenses, installer paths, hooks or platform adapters have all been audited. Category counts below remain name-based triage only.
 
-Latest detailed reviews: [Batch 25](ECC-SKILL-DEEP-REVIEW-BATCH-25.md) and [Batch 26](ECC-SKILL-DEEP-REVIEW-BATCH-26.md).
+Latest detailed reviews: [Batch 26](ECC-SKILL-DEEP-REVIEW-BATCH-26.md) and [Batch 27](ECC-SKILL-DEEP-REVIEW-BATCH-27.md).
 
 ## How ECC's skill mechanism works (verified from the reference audit)
 
@@ -191,3 +191,7 @@ Reviewed eight additional definitions: `ito-baskets`, `ito-compute`, `ito-infere
 
 ## Deep-review batch 26 — 2026-12-06
 Reviewed eight additional definitions: `kotlin-exposed-patterns`, `kotlin-ktor-patterns`, `kotlin-patterns`, `kotlin-testing`, `kubernetes-patterns`, `laravel-patterns`, `laravel-security`, and `laravel-tdd`. Cumulative individual definition review: **202/328**; **126 remain**. Key findings: ORM/framework conventions must not be imported into the current stack, authorization cannot rely on route/ORM convenience scopes, and infrastructure manifests require exact deployment context. Full findings: [ECC-SKILL-DEEP-REVIEW-BATCH-26.md](./ECC-SKILL-DEEP-REVIEW-BATCH-26.md).
+
+
+## Deep-review batch 27 — 2026-12-06
+Reviewed eight additional definitions: `laravel-verification`, `latency-critical-systems`, `lead-intelligence`, `leanrea`, `liquid-glass-design`, `logistics-exception-management`, `mailtrap-email-integration`, and `make-interfaces-feel-better`. Cumulative individual definition review: **210/328**; **118 remain**. Key adaptations: end-to-end latency/freshness measurement, authorized evidence-bounded investigations, sandbox/production email separation, and practical UI polish under accessibility constraints. Social/lead data and outreach remain unconnected; iOS-specific, Laravel and freight/legal workflows were deferred. Full findings: [ECC-SKILL-DEEP-REVIEW-BATCH-27.md](./ECC-SKILL-DEEP-REVIEW-BATCH-27.md).

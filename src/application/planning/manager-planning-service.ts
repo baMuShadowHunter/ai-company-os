@@ -94,7 +94,7 @@ export interface CompanyWorkPlanRepository {
 export interface ManagerPlanningIdGenerator { next(): string; }
 export interface ManagerPlanningClock { now(): string; }
 
-export interface ManagerPlanDecisionCommand extends CompanyWorkPlanDecisionCommand {}
+export type ManagerPlanDecisionCommand = CompanyWorkPlanDecisionCommand;
 export type ManagerPlanDecisionResult =
   | { readonly ok: true; readonly plan: CompanyWorkPlanDraft }
   | { readonly ok: false; readonly code: "forbidden" | "invalid_input" | "not_found" | "planning_context_unavailable" | "version_conflict" | "invalid_transition" | "proposer_cannot_decide"; readonly message: string };

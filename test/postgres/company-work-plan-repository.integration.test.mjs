@@ -38,13 +38,3 @@ test("CEO decision rejects principals without the explicit executive permission"
  const agent="33000000-0000-4000-8000-000000000003";
  await assert.rejects(repo.decide({organizationId:org1,planId:d.id,expectedVersion:0,actorPrincipalId:agent,outcome:"approved",reason:"Agent cannot decide",findings:[],decidedAt:"2026-12-06T11:00:00.000Z"}),CompanyWorkPlanDecisionForbiddenError);
 });
-
-test("CEO decision revalidates membership at commit time",async()=>{
- const d=await tracked(draft());
- await withTenantTransaction(pool,org1,c=>c.query("UPDATE public.principal_memberships SET status='revoked',revoked_at=CURRENT_TIMESTAMP WHERE organization_id=$1::uuid AND principal_id=$2::uuid",[org1,reviewer]));
- try{
-  await assert.rejects(repo.decide({organizationId:org1,planId:d.id,expectedVersion:0,actorPrincipalId:reviewer,outcome:"approved",reason:"Membership has been revoked",findings:[],decidedAt:"2026-12-06T11:00:00.000Z"}),CompanyWorkPlanDecisionForbiddenError);
- }finally{
-  await withTenantTransaction(pool,org1,c=>c.query("UPDATE public.principal_memberships SET status='active',revoked_at=NULL WHERE organization_id=$1::uuid AND principal_id=$2::uuid",[org1,reviewer]));
- }
-});

@@ -100,7 +100,7 @@ export function buildWorkspaceImportExecutionPlan(input: {
     const plan: ProjectImportPlan = Object.freeze({
       sourceRecordId, sourceFingerprint: decision.sourceFingerprint, action: decision.action,
       targetProjectId, expectedTargetVersion: decision.expectedTargetVersion,
-      key, name, ownerPrincipalId, status,
+      key, name, ownerPrincipalId, createdByPrincipalId: decision.action === "create" ? actorPrincipalId : null, status,
       ledgerEvidence: Object.freeze({ sourceRecord: source, reviewedDecision: decision, mappingContractVersion: snapshot.mappingContractVersion, previewHash: binding.previewHash, actorPrincipalId }),
     });
     projectsBySource.set(sourceRecordId, plan);

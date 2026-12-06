@@ -26,10 +26,11 @@ run_sql db/proof/006-department-directory-proof.sql
 run_sql db/proof/013-seed-supabase-roles.sql
 run_sql supabase/migrations/20261204000700_organization_rbac_foundation.sql
 run_sql supabase/migrations/20261204000800_align_application_permissions.sql
+run_sql supabase/migrations/20261205000200_company_approval_foundation.sql
+run_sql supabase/migrations/20261205000400_manager_approval_request_permission.sql
 run_sql supabase/migrations/20261206000700_company_work_plans.sql
 run_sql supabase/migrations/20261206000800_company_work_plan_decisions.sql
 run_sql supabase/migrations/20261206000900_company_work_plan_task_conversion.sql
-run_sql supabase/migrations/20261206001000_task_readiness_approval_permission.sql
 run_sql db/proof/011-seed-plan-decision-authority.sql
 run_sql db/proof/014-seed-task-conversion-specialist.sql
 run_sql db/proof/012-company-work-plan-decision-authorization.sql

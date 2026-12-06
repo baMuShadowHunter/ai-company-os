@@ -4,7 +4,7 @@
 **Pinned ref:** 4adeee6732a12d1540f49a4d50a38ce8c97f9a53
 **Inventory date:** 2026-12-06
 **Source:** Exact top-level agents directory at the pinned ref.
-**Definition review progress:** 8/72 individually reviewed; 64 remain.
+**Definition review progress:** 16/72 individually reviewed; 56 remain.
 **Scope:** Agent prompt definitions only. This is separate from the completed 328/328 skill-definition review.
 
 ## Agent definitions
@@ -26,12 +26,12 @@
 - [ ] cpp-reviewer
 - [ ] csharp-reviewer
 - [ ] dart-build-resolver
-- [ ] database-reviewer
+- [x] database-reviewer
 - [ ] django-build-resolver
 - [ ] django-reviewer
-- [ ] doc-updater
-- [ ] docs-lookup
-- [ ] e2e-runner
+- [x] doc-updater
+- [x] docs-lookup
+- [x] e2e-runner
 - [ ] fastapi-reviewer
 - [ ] flutter-reviewer
 - [ ] fsharp-reviewer
@@ -42,7 +42,7 @@
 - [ ] go-build-resolver
 - [ ] go-reviewer
 - [ ] harmonyos-app-resolver
-- [ ] harness-optimizer
+- [x] harness-optimizer
 - [ ] healthcare-reviewer
 - [ ] homelab-architect
 - [ ] java-build-resolver
@@ -58,7 +58,7 @@
 - [ ] opensource-forker
 - [ ] opensource-packager
 - [ ] opensource-sanitizer
-- [ ] performance-optimizer
+- [x] performance-optimizer
 - [ ] php-reviewer
 - [x] planner
 - [x] pr-test-analyzer
@@ -73,8 +73,8 @@
 - [ ] rust-reviewer
 - [x] security-reviewer
 - [ ] seo-specialist
-- [ ] silent-failure-hunter
-- [ ] spec-miner
+- [x] silent-failure-hunter
+- [x] spec-miner
 - [ ] swift-build-resolver
 - [ ] swift-reviewer
 - [x] tdd-guide
@@ -93,4 +93,4 @@
 
 ## Current checkpoint
 
-Batch 1 covers a11y-architect, agent-evaluator, architect, chief-of-staff, code-reviewer, planner, security-reviewer and tdd-guide. See ECC-AGENT-DEEP-REVIEW-BATCH-1.md.
+Batch 1 covers a11y-architect, agent-evaluator, architect, chief-of-staff, code-reviewer, planner, security-reviewer and tdd-guide. Batch 2 covers database-reviewer, e2e-runner, doc-updater, docs-lookup, performance-optimizer, silent-failure-hunter, spec-miner and harness-optimizer. See the two agent deep-review reports.

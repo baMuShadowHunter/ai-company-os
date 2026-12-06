@@ -11,9 +11,9 @@ This is a complete entry-point inventory for the inspected upstream snapshot, no
 
 ## Individual review progress
 
-**250 / 328 skill definitions individually reviewed; 78 remain.** The count includes the targeted definition reviews documented in Batches 1–32. It does not mean supporting references, scripts, tests, dependencies, licenses, installer paths, hooks or platform adapters have all been audited. Category counts below remain name-based triage only.
+**258 / 328 skill definitions individually reviewed; 70 remain.** The count includes the targeted definition reviews documented in Batches 1–33. It does not mean supporting references, scripts, tests, dependencies, licenses, installer paths, hooks or platform adapters have all been audited. Category counts below remain name-based triage only.
 
-Latest detailed reviews: [Batch 31](ECC-SKILL-DEEP-REVIEW-BATCH-31.md) and [Batch 32](ECC-SKILL-DEEP-REVIEW-BATCH-32.md).
+Latest detailed reviews: [Batch 32](ECC-SKILL-DEEP-REVIEW-BATCH-32.md) and [Batch 33](ECC-SKILL-DEEP-REVIEW-BATCH-33.md).
 
 ## How ECC's skill mechanism works (verified from the reference audit)
 
@@ -215,3 +215,7 @@ Reviewed eight additional definitions: `perl-patterns`, `perl-security`, `perl-t
 
 ## Deep-review batch 32 — 2026-12-06
 Reviewed eight additional definitions: `quarkus-patterns`, `quarkus-security`, `quarkus-tdd`, `quarkus-verification`, `rails-patterns`, `rails-security`, `react-native-patterns`, and `react-patterns`. Cumulative individual definition review: **250/328**; **78 remain**. Key findings: async event publishing within transactions needs an outbox; sample JWT validation stubs and in-memory rate limiters are not production security; durable/idempotent jobs and tenant-scoped authorization are transferable; React patterns are a strong adoption candidate subject to installed-version checks. Framework-specific Java, Rails and React Native code remains off-stack. Full findings: [ECC-SKILL-DEEP-REVIEW-BATCH-32.md](./ECC-SKILL-DEEP-REVIEW-BATCH-32.md).
+
+
+## Deep-review batch 33 — 2026-12-06
+Reviewed eight additional definitions: `redis-patterns`, `repo-scan`, `returns-reverse-logistics`, `rules-distill`, `safety-guard`, `santa-method`, `skill-comply`, and `skill-host-compat`. Cumulative individual definition review: **258/328**; **70 remain**. Key findings: Redis leases need fencing/idempotency for critical work; advisory safety instructions do not enforce permissions; dual-agent review and behavioral compliance scores are evidence inputs, not guarantees; rules distillation must remain approval-gated; and external installers/runners require independent source and sandbox review. Full findings: [ECC-SKILL-DEEP-REVIEW-BATCH-33.md](./ECC-SKILL-DEEP-REVIEW-BATCH-33.md).

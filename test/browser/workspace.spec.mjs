@@ -321,3 +321,52 @@ test("authenticated CEO inbox reviews immutable evidence and records a human dec
   expect(decisionBody).toMatchObject({ expectedVersion: 2, command: { type: "decide", outcome: "approved" } });
   await expect(page.getByText("No approval requests are waiting for review.")).toBeVisible();
 });
+
+test("local Founder planner supports manual task, event and note capture with reload persistence", async ({ page }) => {
+  await page.goto("http://127.0.0.1:4317/");
+  await page.evaluate(() => window.localStorage.clear());
+  await page.reload();
+  const nav = page.getByRole("navigation", { name: "Primary navigation" });
+  await nav.getByRole("button", { name: /Planner & notes/ }).click();
+  await expect(page.locator("main h2", { hasText: "Personal planner" })).toBeVisible();
+
+  await page.getByLabel("Title *").fill("Review the manager workflow");
+  await page.getByLabel("Type").selectOption("task");
+  await page.getByLabel("Date").fill("2026-12-07");
+  await page.getByLabel("Start time").fill("09:30");
+  await page.getByLabel("End time").fill("10:15");
+  await page.getByLabel("Details / notes").fill("Check the approval lifecycle and record blockers.");
+  await page.getByRole("button", { name: "Add to planner" }).click();
+  await expect(page.getByText("Review the manager workflow", { exact: true })).toBeVisible();
+
+  await page.getByLabel("Title *").fill("Founder planning meeting");
+  await page.getByLabel("Type").selectOption("event");
+  await page.getByLabel("Start time").fill("11:00");
+  await page.getByLabel("End time").fill("11:30");
+  await page.getByRole("button", { name: "Add to planner" }).click();
+  await expect(page.getByText("Founder planning meeting", { exact: true })).toBeVisible();
+
+  await page.getByLabel("Title *").fill("Idea: connect calendar later");
+  await page.getByLabel("Type").selectOption("note");
+  await page.getByLabel("Date").fill("");
+  await page.getByLabel("Details / notes").fill("Evaluate Google Calendar sync after local planner QA.");
+  await page.getByRole("button", { name: "Add to planner" }).click();
+  await expect(page.getByText("Idea: connect calendar later", { exact: true })).toBeVisible();
+
+  await page.reload();
+  await nav.getByRole("button", { name: /Planner & notes/ }).click();
+  await expect(page.getByText("Review the manager workflow", { exact: true })).toBeVisible();
+  await expect(page.getByText("Founder planning meeting", { exact: true })).toBeVisible();
+  await expect(page.getByText("Idea: connect calendar later", { exact: true })).toBeVisible();
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("company-os.personal-planner.v1") || "{}"));
+  expect(saved.items).toHaveLength(3);
+});
+
+test("local Founder planner view has no automated WCAG 2.1 AA violations", async ({ page }) => {
+  await page.goto("http://127.0.0.1:4317/");
+  await page.evaluate(() => window.localStorage.clear());
+  await page.reload();
+  await page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: /Planner & notes/ }).click();
+  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+  expect(results.violations, "Personal planner accessibility violations").toEqual([]);
+});

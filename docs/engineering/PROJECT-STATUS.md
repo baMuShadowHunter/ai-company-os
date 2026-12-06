@@ -263,3 +263,15 @@ Append a dated entry below for every substantial engineering batch.
 - Earlier run [#47638574782](https://github.com/baMuShadowHunter/ai-company-os/actions/runs/47638574782) also passed on the immediately preceding code head `0660edbb64a284b34c83f8332a32b9274624e2af`; the authoritative latest-head run is #47638576853.
 - This is configured CI evidence for the PR head, **not** independent code approval, merge, live Supabase acceptance, production deployment or proof of the full AI workforce product.
 - PR #13 remains a temporary CI-validation PR and must not be merged; verify its current state separately before closing it.
+
+### Current continuation checkpoint — 2026-12-06 (repository re-read)
+
+- Re-read this master status and `ECC-REFERENCE-AUDIT.md` before continuing. Preserve the existing PR stack; no starting over.
+- Latest canonical PR #9 head remains `532e59a9fb4d398536f2738e751575b767f1a189`. Full configured CI run [#47638576853](https://github.com/baMuShadowHunter/ai-company-os/actions/runs/47638576853) completed successfully on that exact SHA.
+- PR #9 is still open/draft/unmerged, based on PR #7's branch. CI success is not independent code review, merge approval, production acceptance or a full L3 product acceptance.
+- Temporary validation PR #13 was closed unmerged after the exact canonical head passed CI. This follows its own stated purpose and safety note; it contains no separately intended product milestone.
+- Current open stack verified: PR #1 (workspace import foundation, base dev); PR #5 (CEO plan decision lifecycle, based on PR #1); PR #7 (approved-plan task conversion, based on PR #5); PR #9 (high-risk task readiness approval, based on PR #7). Separate planner PRs #3 and #4 remain open/draft on dev.
+- PR #9 patch review has begun. Scope includes opt-in readiness policy, immutable task snapshot, owner request, CEO-only approval transaction, task state transition, UI inbox and PostgreSQL authorization helper. The patch also adds migration `20261206001000_task_readiness_decision_authorization.sql`. Review must inspect full repository context and migration behavior, not rely on PR description alone.
+- ECC audit status remains: 328 skill entry points inventoried; selected skill definitions and governance inspected; all 328 skill bodies and every supporting script are not yet deeply reviewed. No ECC source code was imported.
+- Next: inspect the security-critical PR #9 repository/service/migration code and test coverage; record concrete findings (or explicitly zero findings) before any readiness recommendation. Then classify additional ECC skills and continue the skill portfolio audit.
+- Operating rule: whenever a GitHub Actions run is inspected, append its exact run ID, head SHA, conclusion and scope here. Do not infer status from an older run or a PR description.

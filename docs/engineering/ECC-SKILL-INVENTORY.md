@@ -11,9 +11,9 @@ This is a complete entry-point inventory for the inspected upstream snapshot, no
 
 ## Individual review progress
 
-**258 / 328 skill definitions individually reviewed; 70 remain.** The count includes the targeted definition reviews documented in Batches 1–33. It does not mean supporting references, scripts, tests, dependencies, licenses, installer paths, hooks or platform adapters have all been audited. Category counts below remain name-based triage only.
+**266 / 328 skill definitions individually reviewed; 62 remain.** The count includes the targeted definition reviews documented in Batches 1–34. It does not mean supporting references, scripts, tests, dependencies, licenses, installer paths, hooks or platform adapters have all been audited. Category counts below remain name-based triage only.
 
-Latest detailed reviews: [Batch 32](ECC-SKILL-DEEP-REVIEW-BATCH-32.md) and [Batch 33](ECC-SKILL-DEEP-REVIEW-BATCH-33.md).
+Latest detailed reviews: [Batch 33](ECC-SKILL-DEEP-REVIEW-BATCH-33.md) and [Batch 34](ECC-SKILL-DEEP-REVIEW-BATCH-34.md).
 
 ## How ECC's skill mechanism works (verified from the reference audit)
 
@@ -219,3 +219,7 @@ Reviewed eight additional definitions: `quarkus-patterns`, `quarkus-security`, `
 
 ## Deep-review batch 33 — 2026-12-06
 Reviewed eight additional definitions: `redis-patterns`, `repo-scan`, `returns-reverse-logistics`, `rules-distill`, `safety-guard`, `santa-method`, `skill-comply`, and `skill-host-compat`. Cumulative individual definition review: **258/328**; **70 remain**. Key findings: Redis leases need fencing/idempotency for critical work; advisory safety instructions do not enforce permissions; dual-agent review and behavioral compliance scores are evidence inputs, not guarantees; rules distillation must remain approval-gated; and external installers/runners require independent source and sandbox review. Full findings: [ECC-SKILL-DEEP-REVIEW-BATCH-33.md](./ECC-SKILL-DEEP-REVIEW-BATCH-33.md).
+
+
+## Deep-review batch 34 — 2026-12-06
+Reviewed eight additional definitions: `skill-scout`, `social-publisher`, `springboot-patterns`, `springboot-security`, `springboot-tdd`, `springboot-verification`, `swift-actor-persistence`, and `swift-concurrency-6-2`. Cumulative individual definition review: **266/328**; **62 remain**. Key findings: external skill discovery needs provenance and behavior gates; publishing approval must bind to exact content/account/schedule; in-memory rate limits are not distributed; silent persistence decode failures can cause data loss; and nonisolated mutable Swift state remains unsafe despite newer concurrency settings. Full findings: [ECC-SKILL-DEEP-REVIEW-BATCH-34.md](./ECC-SKILL-DEEP-REVIEW-BATCH-34.md).

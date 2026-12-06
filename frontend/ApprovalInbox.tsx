@@ -91,12 +91,13 @@ function TaskReadinessEvidence({ payloadSnapshot }: { payloadSnapshot: string })
     <p><strong>{String(task.title ?? "Untitled task")}</strong></p>
     <p>{String(task.description ?? "No description supplied.")}</p>
     <p className="approval-meta">Task {String(task.id ?? "—")} · Project {String(task.projectId ?? "—")} · Accountable owner {String(task.accountableOwnerPrincipalId ?? "Missing")}</p>
+    <p><strong>Accountable manager:</strong> {String(source.accountableManagerTitle ?? "Unknown")} · Profile {String(source.accountableManagerProfileId ?? "—")}</p>
     <h4>Source plan provenance</h4>
     <p>Plan {String(source.planId ?? "—")} · Work item {String(source.workItemId ?? "—")} · Source plan version {String(source.sourcePlanVersion ?? "—")}</p>
     <p>Department {String(source.departmentId ?? "—")} · Required capability {String(source.requiredCapability ?? "—")}</p>
     <p><strong>Deliverable:</strong> {String(source.deliverable ?? "Not supplied")}</p>
     <p><strong>Evidence required:</strong> {String(source.evidenceRequirement ?? "Not supplied")}</p>
-    <p><strong>Suggested specialist (not assigned):</strong> {String(source.suggestedSpecialistProfileId ?? "None")}</p>
+    <p><strong>Suggested specialist (not assigned):</strong> {String(source.suggestedSpecialistTitle ?? "Unknown")} · Profile {String(source.suggestedSpecialistProfileId ?? "None")}</p>
     <h4>Acceptance criteria</h4>
     {criteria.length ? <ol>{criteria.map((criterion,index)=><li key={String(criterion.id ?? index)}>{String(criterion.description ?? "Unspecified criterion")}</li>)}</ol> : <p className="approval-warning">No acceptance criteria were captured.</p>}
     <p className="approval-meta">Approving this request moves the task from Draft to Ready in the same database transaction. It does not assign a specialist, admit execution or start work.</p>

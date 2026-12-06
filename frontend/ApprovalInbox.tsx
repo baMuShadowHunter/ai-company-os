@@ -222,7 +222,7 @@ export function ApprovalInbox({ accessToken, context, executionConfigured }: { a
   };
   return <section className="approval-inbox" aria-labelledby="approval-inbox-title">
     <div className="approval-inbox-heading"><div><span className="eyebrow">FOUNDER REVIEW · AUTHENTICATED CLOUD DATA</span><h3 id="approval-inbox-title">CEO approval inbox</h3><p>Review the exact immutable action snapshot before making a human decision. Task readiness approvals atomically move a task to Ready; they never assign a specialist or start work.</p></div>
-      <button className="button secondary compact" type="button" onClick={() => { setOffset(0); setItems([]); setRefresh(value => value + 1); }} disabled={loading || !!busyId || !!executingId}>Refresh</button></div>
+      <button className="button secondary compact" type="button" onClick={() => { setDecisionDraft(null); setOffset(0); setItems([]); setRefresh(value => value + 1); }} disabled={loading || !!busyId || !!executingId}>Refresh</button></div>
     <div className="approval-inbox-count"><strong>{total}</strong><span>requests awaiting a decision</span></div>
     {loading && <p role="status">Loading approval requests…</p>}
     {error && <p className="auth-message error" role="alert">{error}</p>}
@@ -256,8 +256,8 @@ export function ApprovalInbox({ accessToken, context, executionConfigured }: { a
               <button className="button secondary compact" type="button" onClick={() => setDecisionDraft(null)} disabled={!!busyId}>Cancel</button>
             </div>
           </div>}
-          <div className="approval-actions"><button className="button primary compact" type="button" onClick={() => beginDecision(item, "approved")} disabled={!canDecide || !item.snapshot || !!busyId}>{busyId === approval.id ? "Saving…" : approval.actionType === "task.ready" ? "Approve & mark Ready" : "Approve"}</button>
-            <button className="button secondary compact" type="button" onClick={() => beginDecision(item, "changes_requested")} disabled={!canDecide || !item.snapshot || !!busyId}>Request changes</button><button className="button secondary compact" type="button" onClick={() => beginDecision(item, "rejected")} disabled={!canDecide || !item.snapshot || !!busyId}>Reject</button></div>
+          <div className="approval-actions"><button className="button primary compact" type="button" onClick={() => beginDecision(item, "approved")} disabled={!canDecide || !item.snapshot || !!busyId || decisionDraft?.approvalId === approval.id}>{busyId === approval.id ? "Saving…" : approval.actionType === "task.ready" ? "Approve & mark Ready" : "Approve"}</button>
+            <button className="button secondary compact" type="button" onClick={() => beginDecision(item, "changes_requested")} disabled={!canDecide || !item.snapshot || !!busyId || decisionDraft?.approvalId === approval.id}>Request changes</button><button className="button secondary compact" type="button" onClick={() => beginDecision(item, "rejected")} disabled={!canDecide || !item.snapshot || !!busyId || decisionDraft?.approvalId === approval.id}>Reject</button></div>
         </article>;
       })}
     </div>

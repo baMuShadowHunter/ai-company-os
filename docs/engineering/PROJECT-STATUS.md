@@ -296,3 +296,9 @@ Append a dated entry below for every substantial engineering batch.
 - Inspected upstream Skill Development Guide and Skill Adaptation Policy. ECC describes skills as context-loaded knowledge/workflows, distinct from agents, commands, hooks and rules. It recommends focused activation descriptions, examples, anti-patterns, related skills and target-harness testing.
 - No ECC source code, script or dependency imported. No runtime installation or upstream test execution performed.
 - Remaining: 319 skill bodies, supporting scripts/references for all candidates, agents/rules/hooks/adapters/installer/dependencies/tests audit, then implement first-party registry and contracts in the product.
+
+
+### Record correction — superseded PR #13 note
+
+- An earlier historical checkpoint says PR #13 "remains a temporary CI-validation PR and must not be merged." That statement is superseded: PR #13 was subsequently closed unmerged. Current state is closed; do not reopen or merge it unless a new, separately authorized reason is recorded.
+- The ECC snapshot correction and deep-review batch in the immediately preceding checkpoint supersede earlier 4,951-entry total. Current verified upstream tree is 6,756 entries at `4adeee6732a12d1540f49a4d50a38ce8c97f9a53`; 328 skill entry points remain unchanged.

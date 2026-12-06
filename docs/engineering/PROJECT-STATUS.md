@@ -471,3 +471,15 @@ Append a dated entry below for every substantial engineering batch.
 - Detailed report: `docs/engineering/ECC-SKILL-DEEP-REVIEW-BATCH-13.md`.
 - Important adaptations: database recommendations must fit the existing UUID/tenant schema and measured workload; dev Docker Compose is not an untrusted-code sandbox; MCP schemas do not grant authorization; community-origin UI guidance must retain provenance and undergo license review.
 - No containers, MCP servers, scripts or packages were executed or installed. No product runtime code changed in this batch.
+
+
+## 2026-12-06 final ECC skill-definition checkpoint — Batch 42
+
+- Completed individual definition-level review of the pinned ECC inventory: **328/328 skill definitions reviewed; 0 remain**.
+- Final six definitions are documented in `docs/engineering/ECC-SKILL-DEEP-REVIEW-BATCH-42.md`.
+- Canonical inventory: `docs/engineering/ECC-SKILL-INVENTORY.md`; it records the final count and links all batch reports.
+- The 328 count is the exact number of `skills/*/SKILL.md` entries in the pinned upstream tree `4adeee6732a12d1540f49a4d50a38ce8c97f9a53`.
+- This completes reading/classifying the skill definitions only. It does **not** complete the full ECC audit: referenced assets/scripts, dependencies and licenses, hooks, agent definitions, command shims, rules, adapters, installer/package scripts, activation precision, runtime behavior, security and tests remain to be audited.
+- No ECC packages, scripts, hooks, MCP servers, external APIs, credentials, or provider services were installed or executed. No ECC source code was copied into the product.
+- The product architecture remains first-party: any adopted skill version/hash must attach to the existing future execution manifest/attempt and authorization model, not create a parallel scheduler or worker identity system.
+- Latest inventory update commit: `0ed79c04ed58c0f81f17b2f8d571fdb743b3bcec`; branch: `docs/engineering-master-record`.

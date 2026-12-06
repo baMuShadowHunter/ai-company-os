@@ -44,6 +44,7 @@ export function ManagerPlanPanel({ accessToken, context, projects, planningAvail
   const [canDecide, setCanDecide] = useState(false);
   const [canCreateDraftTasks, setCanCreateDraftTasks] = useState(false);
   const [draftTaskBusyId, setDraftTaskBusyId] = useState("");
+  const [confirmDraftTaskPlanId, setConfirmDraftTaskPlanId] = useState("");
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [decisionBusyId, setDecisionBusyId] = useState("");
@@ -125,8 +126,8 @@ export function ManagerPlanPanel({ accessToken, context, projects, planningAvail
   };
 
   const createDraftTasks = async (draft: PlanDraft) => {
-    if (!canCreateDraftTasks || draft.state !== "approved" || draft.draftTasksCreatedAt || draftTaskBusyId) return;
-    setDraftTaskBusyId(draft.id); setError(""); setNotice("");
+    if (!canCreateDraftTasks || draft.state !== "approved" || draft.draftTasksCreatedAt || draftTaskBusyId || confirmDraftTaskPlanId !== draft.id) return;
+    setDraftTaskBusyId(draft.id); setConfirmDraftTaskPlanId(""); setError(""); setNotice("");
     try {
       const response = await fetch(`/api/v1/manager-plans/${encodeURIComponent(draft.id)}/draft-tasks`, {
         method: "POST",
@@ -240,10 +241,16 @@ export function ManagerPlanPanel({ accessToken, context, projects, planningAvail
               </form>}
           </div>}
           {draft.state === "approved" && !draft.draftTasksCreatedAt && canCreateDraftTasks && <div className="manager-plan-decision-actions">
-            <button className="button primary compact" type="button" disabled={Boolean(draftTaskBusyId)} onClick={() => void createDraftTasks(draft)}>
-              {draftTaskBusyId === draft.id ? "Creating draft tasks…" : "Create unassigned draft tasks"}
-            </button>
-            <p className="manager-plan-boundary">This creates draft tasks only. Proposed specialists remain suggestions; no assignments, readiness changes or execution are started.</p>
+            {confirmDraftTaskPlanId !== draft.id ? <button className="button primary compact" type="button" disabled={Boolean(draftTaskBusyId)} onClick={() => setConfirmDraftTaskPlanId(draft.id)}>Create unassigned draft tasks</button> :
+              <div className="manager-plan-decision-form" role="group" aria-label="Confirm draft task creation">
+                <h5>Confirm draft task creation</h5>
+                <p>This will create {draft.plan.workItems.length} unassigned draft tasks with accountable managers, acceptance criteria and dependency links. No specialist will be assigned and no work will be executed.</p>
+                <div className="manager-plan-decision-buttons">
+                  <button className="button primary compact" type="button" disabled={Boolean(draftTaskBusyId)} onClick={() => void createDraftTasks(draft)}>Confirm and create draft tasks</button>
+                  <button className="button secondary compact" type="button" disabled={Boolean(draftTaskBusyId)} onClick={() => setConfirmDraftTaskPlanId("")}>Cancel</button>
+                </div>
+              </div>}
+            <p className="manager-plan-boundary">The suggested specialist remains a suggestion. Tasks stay in Draft until separately progressed through the task workflow.</p>
           </div>}
           {draft.state === "approved" && !draft.draftTasksCreatedAt && !canCreateDraftTasks && <p className="manager-plan-boundary">Approved plan is read-only. Draft-task creation requires the separate Founder & CEO task-creation permission.</p>}
           {draft.state === "awaiting_ceo_review" && !canDecide && <p className="manager-plan-boundary">Read-only proposal. CEO decision controls appear only for a human principal with the explicit Founder & CEO decision permission.</p>}

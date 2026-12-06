@@ -9,6 +9,12 @@
 
 This is a complete entry-point inventory for the inspected upstream snapshot, not a line-by-line audit of every skill. The categories below are **name-based triage buckets only** to prioritize the next content review. They are not verified semantic classifications. A skill may fit multiple roles; supporting references, scripts, tests, dependencies, license and host compatibility still need inspection before adoption.
 
+## Individual review progress
+
+**56 / 328 skill definitions individually reviewed; 272 remain.** The count includes the targeted definition reviews documented in Batches 1–7. It does not mean supporting references, scripts, tests, dependencies, licenses, installer paths, hooks or platform adapters have all been audited. Category counts below remain name-based triage only.
+
+Latest detailed review: [ECC Skill Deep Review — Batch 7](ECC-SKILL-DEEP-REVIEW-BATCH-7.md).
+
 ## How ECC's skill mechanism works (verified from the reference audit)
 
 ECC separates skills from agents, commands, rules and hooks:

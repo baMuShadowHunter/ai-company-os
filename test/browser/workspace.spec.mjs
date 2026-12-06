@@ -30,12 +30,16 @@ test("project and task creation persist after a browser reload", async ({ page }
   await page.getByRole("navigation", { name: "Workspace navigation" }).getByRole("button", { name: "Tasks" }).click();
   await page.getByRole("button", { name: /New task/ }).click();
   await page.getByLabel("Task title").fill("Verify browser persistence");
+  await page.getByLabel("Priority").selectOption("urgent");
   await page.locator('.form-panel select[name="projectId"]').selectOption({ label: "Browser QA Project" });
   await page.getByLabel("Expected deliverable").fill("A browser test proves this task survives reload.");
   await page.getByLabel("Acceptance criteria").fill("Task is visible after reload.");
   await page.getByLabel("Evidence required").fill("Playwright assertion and CI run.");
   await page.getByRole("button", { name: "Save task" }).click();
   await expect(page.getByText("Verify browser persistence", { exact: true })).toBeVisible();
+  await expect(page.getByText("Urgent", { exact: true })).toBeVisible();
+  const savedTask = await page.evaluate(() => JSON.parse(localStorage.getItem("company-os.local.v1") || "{}").tasks.find(task => task.title === "Verify browser persistence"));
+  expect(savedTask.priority).toBe("urgent");
 
   await page.reload();
   await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();

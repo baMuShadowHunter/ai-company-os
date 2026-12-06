@@ -219,7 +219,7 @@ Append a dated entry below for every substantial engineering batch.
 - Latest head at checkpoint: `c825aa5cc9059278e6fed6cbcd9e780dd206785e`. Latest full-head CI run [#47636112488](https://github.com/baMuShadowHunter/ai-company-os/actions/runs/47636112488) is in progress. Intermediate run #47636072977 was triggered by the migration-only commit; latest full-head run is the authoritative result.
 - PR #13 is temporary CI validation only; never merge. PR #11 is confirmed closed and unmerged.
 - ECC audit remains a repository-wide inventory plus targeted code-level review, not a line-by-line manual audit of all 4,951 files. No ECC code copied. Candidate adaptations are session checkpoints, project-scoped learning, secret-redacted observations, typed agent tool contracts, least-privilege installation and independent review.
-- Exact next step: inspect every job/stage of CI #47636112488; diagnose any failure from its actual logs, then update this master record. Continue deeper ECC adoption review only after current CI blocker is resolved.
+- Exact next step: complete independent review of PR #9 and reconcile the stacked PR chain (#1 → #5 → #7 → #9). PR #13 is closed. ECC reference audit is documented in `ECC-REFERENCE-AUDIT.md`.
 - CEO approval needed: none for isolated test fixes; production migrations, live Supabase writes, merge and deployment remain explicitly gated.
 
 ---

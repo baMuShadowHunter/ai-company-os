@@ -190,7 +190,7 @@ export class PostgresTaskRepository implements TaskRepositoryPort {
        JOIN public.workforce_profiles sp ON sp.organization_id=l.organization_id AND sp.id=l.suggested_specialist_profile_id
        WHERE l.organization_id=$1::uuid AND l.task_id=$2::uuid
          AND l.requires_ceo_approval=true AND p.state='approved'
-       FOR SHARE OF l,p,m,sp`,
+       FOR SHARE OF p,m,sp`,
       [input.organizationId, input.taskId],
     );
     const provenance = provenanceResult.rows[0];

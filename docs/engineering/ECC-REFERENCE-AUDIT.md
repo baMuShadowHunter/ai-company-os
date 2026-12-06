@@ -238,3 +238,13 @@ The inspected upstream LICENSE is MIT. It permits reuse, modification and distri
 - **Targeted deep review:** the named skills, skill governance documents, selected agent definitions and hook configuration above.
 - **Not complete:** line-by-line review of every one of 328 skill bodies, every supporting script/reference, every platform adapter and every test; no local install or runtime execution of ECC was performed.
 - **Next audit batch:** classify all 328 skills by category and relevance; inspect the highest-value company-operating skills and their supporting scripts/tests; record each as adopt/adapt/reject/defer with file-level provenance and dependency/security notes.
+
+
+### Inventory refresh — 2026-12-06
+
+- Re-queried the upstream `main` recursive Git tree: 4,951 blobs, `truncated=false`, and exactly 328 paths matching `skills/*/SKILL.md`. The earlier 4,951 figure is blob count; directory/tree entries are additional and must not be mixed into blob totals.
+- Added [ECC-SKILL-INVENTORY.md](./ECC-SKILL-INVENTORY.md), containing all 328 skill entry-point names and an explicitly heuristic name-based triage. The buckets are prioritization aids, not semantic audit findings.
+- Re-fetched 12 high-value skill entry points: verification-loop, tdd-workflow, security-review, agent-security-hardening, team-agent-orchestration, autonomous-loops, operator-approval-loop, iterative-retrieval, agent-eval, browser-qa, agent-harness-construction and skill-host-compat. Their frontmatter and opening contracts reinforce that ECC skills are workflow instructions with host/tool assumptions, not standalone executable agents.
+- Concrete patterns to adapt for our product: narrow tool schemas and deterministic observations; treat model/retrieved/tool/memory/cross-agent content as untrusted; authorize at the real action boundary; default external integrations to read-only; keep approvals bound to exact immutable content/version; isolate parallel work by explicit owner/scope/branch; iterative context retrieval instead of dumping all context; verification reports with explicit pass/fail and environment scope; evaluate agent/model changes on reproducible tasks.
+- Important compatibility finding: `autonomous-loops` identifies itself as retained for compatibility and directs new work to `continuous-agent-loop`. Do not base a new implementation on a deprecated entry without reading the canonical replacement.
+- No ECC code, dependencies, or skill text imported. Full body/supporting-file audit of all 328 remains pending.

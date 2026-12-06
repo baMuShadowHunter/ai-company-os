@@ -28,7 +28,7 @@ interface TaskRow {
   submittedByPrincipalId: string | null; review: TaskReview | null;
   failureReason: string | null; cancellationReason: string | null;
   scopeResourceType: string | null; scopeResourceId: string | null;
-  createdAt: Date | string; updatedAt: Date | string; requiresCeoApproval?: boolean;
+  createdAt: Date | string; updatedAt: Date | string; requiresCeoApproval?: boolean; readinessApprovalId?: string | null; readinessApprovalState?: string | null; readinessApprovalPayloadHash?: string | null;
 }
 interface CriterionRow { id: string; description: string; taskId?: string; }
 function timestamp(value: Date | string): string {
@@ -51,7 +51,7 @@ function jsonObject<T>(value: unknown, field: string): T | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error(`PostgreSQL returned invalid task ${field}.`);
   return value as T;
 }
-function toTask(row: TaskRow, acceptanceCriteria: readonly AcceptanceCriterion[], requiresCeoApprovalOverride?: boolean): Task {
+function toTask(row: TaskRow, acceptanceCriteria: readonly AcceptanceCriterion[], overrides?: { readonly requiresCeoApproval?: boolean; readonly readinessApprovalId?: string | null; readonly readinessApprovalState?: string | null; readonly readinessApprovalPayloadHash?: string | null }): Task {
   const states: readonly TaskState[] = ["draft","ready","assigned","in_progress","blocked","review","completed","failed","cancelled"];
   if (!states.includes(row.state as TaskState)) throw new Error("PostgreSQL returned an unknown task state.");
   const scope = row.scopeResourceType === null && row.scopeResourceId === null
@@ -65,7 +65,10 @@ function toTask(row: TaskRow, acceptanceCriteria: readonly AcceptanceCriterion[]
     accountableOwnerPrincipalId: row.accountableOwnerPrincipalId,
     state: row.state as TaskState, version: Number(row.version), workCycle: Number(row.workCycle),
     scope, acceptanceCriteria, assigneePrincipalId: row.assigneePrincipalId,
-    requiresCeoApproval: row.requiresCeoApproval ?? requiresCeoApprovalOverride ?? false,
+    requiresCeoApproval: row.requiresCeoApproval ?? overrides?.requiresCeoApproval ?? false,
+    readinessApprovalId: row.readinessApprovalId ?? overrides?.readinessApprovalId ?? null,
+    readinessApprovalState: row.readinessApprovalState ?? overrides?.readinessApprovalState ?? null,
+    readinessApprovalPayloadHash: row.readinessApprovalPayloadHash ?? overrides?.readinessApprovalPayloadHash ?? null,
     activeExecutionRunId: row.activeExecutionRunId,
     blockers: jsonArray<TaskBlocker>(row.blockers, "blockers"),
     evidence: jsonArray<EvidenceReference>(row.evidence, "evidence"),
@@ -143,7 +146,7 @@ export class PostgresTaskRepository implements TaskRepositoryPort {
         const row = inserted.rows[0];
         if (!row) throw new Error("Task insert returned no row.");
         await this.replaceCriteria(client, task.organizationId, task.id, task.acceptanceCriteria);
-        return toTask(row, task.acceptanceCriteria, task.requiresCeoApproval ?? false);
+        return toTask(row, task.acceptanceCriteria, { requiresCeoApproval: task.requiresCeoApproval ?? false, readinessApprovalId: task.readinessApprovalId, readinessApprovalState: task.readinessApprovalState, readinessApprovalPayloadHash: task.readinessApprovalPayloadHash });
       });
     } catch (error) {
       if (uniqueViolation(error)) throw new TaskConflictError();

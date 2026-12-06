@@ -495,3 +495,13 @@ Append a dated entry below for every substantial engineering batch.
 - Additional findings: timed-out skill-comply runs can still generate hook-promotion recommendations; raw LLM classification can differ from the final deterministic verdict shown in the report; rules-distill inventories mtime rather than content hashes and its parser is intentionally limited.
 - These are static code-review findings, not reproduced exploits. No upstream code, dependency, credential, provider, MCP server or product code was changed.
 - Next: inspect AI Company OS's actual test/CI inventory and canonical requirement records before adopting a test registry; continue support-code review for the most relevant orchestration/evaluation skills; then build first-party equivalents only after source review and security gates.
+
+
+## 2026-12-06 first-party QA and Skill Intelligence checkpoint
+
+- Created `docs/engineering/TESTS.md` as a navigation/evidence index, based on the actual package scripts and test tree. It lists 54 root Node test files, 7 PostgreSQL integration files and 1 Playwright browser spec.
+- Verified the command boundary from package.json: `npm test` runs root test/*.test.mjs only; `npm run check` is typecheck + build + npm test; PostgreSQL and browser E2E are separate commands. No test command was run in this checkpoint.
+- Confirmed current stack from package.json: Node >=26.14 <27, Fastify 5.12.8, pg 8.23.1, Supabase JS 2.105.0, React 19.2.0, Vite 7.3.8 and TypeScript 5.9.3. Framework-specific ECC skills must be gated by these actual versions.
+- Updated `docs/architecture/skill-intelligence-system.md` with all-328 definition review completion, support-code audit findings, actual QA entrypoints, and safer first-party evaluator requirements.
+- No upstream code or dependencies were imported. No test suite, provider, package, migration, external service or deployment was executed.
+- Next priority: complete the support-code audit of high-value orchestration/evaluation assets; inspect the current product's test/CI evidence and resolve the PR #9 readiness-approval concurrency concern before any registry/runtime implementation.

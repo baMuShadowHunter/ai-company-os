@@ -176,3 +176,20 @@ No implementation gate is complete merely because the design document exists.
 - UI surface and permissions for skill owners, reviewers and CEO approval.
 
 These questions require inspection of the live application architecture and product requirements before schema or runtime implementation.
+
+## 12. First-party repository discovery (2026-12-06)
+
+A recursive Git tree inspection of AI Company OS PR #9 head `532e59a9fb4d398536f2738e751575b767f1a189` returned 393 entries with `truncated=false`. This inspection found no existing skill-registry path or durable skill runtime in that snapshot. It did find related execution foundations:
+
+- `src/domain/task-execution-run.ts`: TaskExecutionRun domain state machine.
+- `src/domain/execution-attempt.ts`: attempt lifecycle, generation, worker, lease, workspace, artifact and verification evidence fields.
+- `src/domain/worker-instance.ts`: attempt-scoped worker and credential domain model.
+- `src/domain/worker-authorization.ts`: worker/action authorization decision model.
+- `docs/architecture/execution-runtime-contract-v1.md`: proposed isolated runtime boundary; explicitly not implemented/security-certified.
+- `docs/architecture/control-plane-execution-api-contract-v1.md`: proposed control-plane/worker protocol; transport/schema remain open.
+- `docs/architecture/atomic-execution-claim-and-generation-fencing-contract-v1.md`: proposed claim persistence contract; explicitly says no claim repository or SQL claim transaction is implemented.
+- `docs/architecture/decisions/0010-runtime-worker-as-worker-instance.md`: proposed ADR requiring CEO review before schema changes.
+
+**Integration consequence:** the Skill Intelligence System should attach immutable skill version/hash references to the future execution manifest/attempt record. It must not invent a parallel job scheduler, worker identity model, credential broker or execution lifecycle. Before implementation, reconcile the skill pinning fields with the existing TaskExecutionRun/ExecutionAttempt/WorkerInstance contracts and the pending durable claim/fencing design.
+
+**Status correction:** domain-level execution models and worker-instance proof artifacts exist; durable production claim/dispatch persistence and isolated runtime remain pending. Do not summarize the entire execution model as nonexistent, and do not overstate the domain models as a working worker runtime.

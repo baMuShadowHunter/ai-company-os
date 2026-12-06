@@ -254,3 +254,12 @@ Append a dated entry below for every substantial engineering batch.
 - Expanded findings and adoption decisions recorded in [ECC-REFERENCE-AUDIT.md](./ECC-REFERENCE-AUDIT.md). Audit remains targeted deep review, not line-by-line inspection of all 328 skills or all 4,951 repository files. No ECC code or skill text copied.
 - Next ECC work: categorize all 328 skills, identify highest-value candidates for our company roles, inspect their supporting scripts/tests and cross-harness manifests, then create original AI Company OS skill definitions with provenance and regression tests.
 - Next product work remains independent: complete current PR #9 validation/review and stacked PR reconciliation; then specialist capability assignment, durable execution, independent QA, Knowledge Factory and live integration verification.
+
+### Latest PR #9 validation refresh — 2026-12-06
+
+- PR #9 remains open, draft, unmerged; head is `532e59a9fb4d398536f2738e751575b767f1a189`, base is `feat/approved-plan-draft-task-conversion`.
+- Full-head CI [#47638576853](https://github.com/baMuShadowHunter/ai-company-os/actions/runs/47638576853) completed **success** on that exact head SHA.
+- Verified successful stages: dependency advisory audit, TypeScript type-check, React build, domain/HTTP API tests, Chromium browser interaction/accessibility tests, PostgreSQL principal/tenant proof, production work-management migration in isolated PostgreSQL, durable approval/import-ledger schema verification, real PostgreSQL workspace import execution, WorkerInstance alternative-model proof, PostgreSQL authorization transaction proof and transaction-helper tests.
+- Earlier run [#47638574782](https://github.com/baMuShadowHunter/ai-company-os/actions/runs/47638574782) also passed on the immediately preceding code head `0660edbb64a284b34c83f8332a32b9274624e2af`; the authoritative latest-head run is #47638576853.
+- This is configured CI evidence for the PR head, **not** independent code approval, merge, live Supabase acceptance, production deployment or proof of the full AI workforce product.
+- PR #13 remains a temporary CI-validation PR and must not be merged; verify its current state separately before closing it.

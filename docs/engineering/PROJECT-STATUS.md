@@ -434,3 +434,12 @@ Append a dated entry below for every substantial engineering batch.
 - Important provenance finding: `gateguard` is explicitly marked `origin: community`; its location in ECC does not make it ECC-authored. Do not adopt its self-reported experiment claims without independent reproduction.
 - Adoption priorities: bounded iterative context retrieval; governed compaction; untrusted issue/PR content; source provenance for skill inventory; durable jobs before parallel worker execution; exact artifact hash/version for human feedback; privileged hook review before adoption.
 - No hooks/scripts/packages/external CLIs/local servers were executed or installed. No product runtime code changed in this batch.
+
+
+## 2026-12-06 architecture artifact — first-party Skill Intelligence System
+
+- Added `docs/architecture/skill-intelligence-system.md` as a proposed, not implemented, architecture.
+- Defines boundaries between agent, skill, rule/policy, tool, work item, evidence, QA and memory.
+- Proposes immutable skill versions/content hashes, candidate→review→approved→deprecated→retired lifecycle, provenance/license records, capability/risk/policy-aware selection, server-authorized tools, pinned execution evidence, bounded retries/cancellation and evaluation gates.
+- Connects the Skill Registry to the Hybrid Knowledge Factory without allowing retrieved memory or skill content to grant permissions or override policy.
+- Implementation is intentionally gated on inspecting the actual current application/domain/database execution architecture. No schema or runtime code was added.

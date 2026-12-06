@@ -2,9 +2,9 @@ import test,{after} from "node:test";
 import assert from "node:assert/strict";
 import {randomUUID} from "node:crypto";
 import pg from "pg";
-import {PostgresCompanyWorkPlanRepository,CompanyWorkPlanManagerUnavailableError,CompanyWorkPlanProjectUnavailableError,CompanyWorkPlanInvalidDraftError} from "../../src/infrastructure/postgres/company-work-plan-repository.ts";
+import {PostgresCompanyWorkPlanRepository,CompanyWorkPlanManagerUnavailableError,CompanyWorkPlanProjectUnavailableError,CompanyWorkPlanInvalidDraftError,CompanyWorkPlanAccountableManagerUnavailableError} from "../../src/infrastructure/postgres/company-work-plan-repository.ts";
 import {PostgresTaskRepository} from "../../src/infrastructure/postgres/task-repository.ts";
-import {CompanyWorkPlanDecisionForbiddenError,CompanyWorkPlanInvalidTransitionError,CompanyWorkPlanVersionConflictError} from "../../src/domain/company-work-plan-decision.ts";
+import {CompanyWorkPlanDecisionForbiddenError,CompanyWorkPlanInvalidTransitionError,CompanyWorkPlanVersionConflictError,CompanyWorkPlanTaskCreationForbiddenError} from "../../src/domain/company-work-plan-decision.ts";
 import {CompanyWorkPlanConflictError} from "../../src/infrastructure/postgres/company-work-plan-repository.ts";
 import {withTenantTransaction} from "../../src/infrastructure/postgres/tenant-transaction.ts";
 const{Pool}=pg;const reviewer="88000000-0000-4000-8000-000000000008";const databaseUrl=process.env.DATABASE_URL;if(!databaseUrl)throw new Error("DATABASE_URL is required for company work plan integration tests.");
@@ -119,4 +119,29 @@ test("task batch failure rolls back every inserted task and conversion marker",a
  assert.equal(state.version,1);assert.equal(state.draftTasksCreatedAt,null);assert.equal(state.draftTasksCreatedCount,null);
  const partial=await withTenantTransaction(pool,org1,c=>c.query('SELECT count(*)::integer AS count FROM public.tasks WHERE organization_id=$1::uuid AND id=$2::uuid',[org1,firstTask]));
  assert.equal(partial.rows[0].count,0);
+});
+
+test("only a separately authorized human executive can convert an approved plan",async()=>{
+ const d=await tracked(draft());
+ await repo.decide({organizationId:org1,planId:d.id,expectedVersion:0,actorPrincipalId:reviewer,outcome:"approved",reason:"Approved.",findings:[],decidedAt:"2026-12-06T12:00:00.000Z"});
+ await assert.rejects(repo.createDraftTasks({organizationId:org1,planId:d.id,expectedVersion:1,actorPrincipalId:actor,taskIds:[randomUUID()],createdAt:"2026-12-06T12:01:00.000Z"}),CompanyWorkPlanTaskCreationForbiddenError);
+ await assert.rejects(repo.createDraftTasks({organizationId:org1,planId:d.id,expectedVersion:1,actorPrincipalId:"33000000-0000-4000-8000-000000000003",taskIds:[randomUUID()],createdAt:"2026-12-06T12:01:00.000Z"}),CompanyWorkPlanTaskCreationForbiddenError);
+ const stored=await repo.findById(org1,d.id);assert.equal(stored.version,1);assert.equal(stored.draftTasksCreatedAt,null);
+});
+
+test("task conversion revalidates accountable manager profile status",async()=>{
+ const d=await tracked(draft());
+ await repo.decide({organizationId:org1,planId:d.id,expectedVersion:0,actorPrincipalId:reviewer,outcome:"approved",reason:"Approved.",findings:[],decidedAt:"2026-12-06T12:00:00.000Z"});
+ await withTenantTransaction(pool,org1,c=>c.query("UPDATE public.workforce_profiles SET status='suspended' WHERE organization_id=$1::uuid AND id=$2::uuid",[org1,ceo]));
+ try{
+  await assert.rejects(repo.createDraftTasks({organizationId:org1,planId:d.id,expectedVersion:1,actorPrincipalId:reviewer,taskIds:[randomUUID()],createdAt:"2026-12-06T12:01:00.000Z"}),CompanyWorkPlanAccountableManagerUnavailableError);
+ }finally{
+  await withTenantTransaction(pool,org1,c=>c.query("UPDATE public.workforce_profiles SET status='active' WHERE organization_id=$1::uuid AND id=$2::uuid",[org1,ceo]));
+ }
+ const stored=await repo.findById(org1,d.id);assert.equal(stored.draftTasksCreatedAt,null);
+});
+
+test("pending plans cannot be converted even by an authorized CEO",async()=>{
+ const d=await tracked(draft());
+ await assert.rejects(repo.createDraftTasks({organizationId:org1,planId:d.id,expectedVersion:0,actorPrincipalId:reviewer,taskIds:[randomUUID()],createdAt:"2026-12-06T12:01:00.000Z"}),CompanyWorkPlanInvalidTransitionError);
 });

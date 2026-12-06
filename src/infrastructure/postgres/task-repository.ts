@@ -89,7 +89,7 @@ const taskColumns = `
   scope_resource_type AS "scopeResourceType", scope_resource_id AS "scopeResourceId",
   created_at AS "createdAt", updated_at AS "updatedAt"`;
 
-const taskSelectColumns = `${taskColumns}, COALESCE((SELECT l.requires_ceo_approval FROM public.company_work_plan_task_links l WHERE l.organization_id=tasks.organization_id AND l.task_id=tasks.id),false) AS "requiresCeoApproval"`;
+const taskSelectColumns = `${taskColumns}, COALESCE((SELECT l.requires_ceo_approval FROM public.company_work_plan_task_links l WHERE l.organization_id=tasks.organization_id AND l.task_id=tasks.id),false) AS "requiresCeoApproval", (SELECT a.id FROM public.approval_requests a WHERE a.organization_id=tasks.organization_id AND a.action_type='task.ready' AND a.target_resource_type='task' AND a.target_resource_id=tasks.id::text ORDER BY a.created_at DESC,a.id DESC LIMIT 1) AS "readinessApprovalId", (SELECT a.state FROM public.approval_requests a WHERE a.organization_id=tasks.organization_id AND a.action_type='task.ready' AND a.target_resource_type='task' AND a.target_resource_id=tasks.id::text ORDER BY a.created_at DESC,a.id DESC LIMIT 1) AS "readinessApprovalState", (SELECT a.payload_hash FROM public.approval_requests a WHERE a.organization_id=tasks.organization_id AND a.action_type='task.ready' AND a.target_resource_type='task' AND a.target_resource_id=tasks.id::text ORDER BY a.created_at DESC,a.id DESC LIMIT 1) AS "readinessApprovalPayloadHash"`;;
 
 export class TaskReadinessApprovalConflictError extends Error { constructor(message = "The task changed or no longer matches the exact CEO-approved readiness snapshot.") { super(message); this.name = "TaskReadinessApprovalConflictError"; } }
 

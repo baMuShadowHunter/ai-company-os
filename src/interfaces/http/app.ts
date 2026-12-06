@@ -136,8 +136,20 @@ export function buildApiApp(dependencies: ApiDependencies): FastifyInstance {
   app.get("/workspace-storage.js", async (_request, reply) => { const source = await readFile(new URL("../../../public/workspace-storage.js", import.meta.url), "utf8"); return reply.type("text/javascript; charset=utf-8").send(source); });
   app.get("/api/v1/client-config", async (_request, reply) => {
     reply.header("cache-control", "no-store");
-    if (!dependencies.supabaseClientConfig) return { authConfigured: false as const, workspaceImportExecutionConfigured: false as const };
-    return { authConfigured: true as const, supabaseUrl: dependencies.supabaseClientConfig.url, supabasePublishableKey: dependencies.supabaseClientConfig.publishableKey, workspaceImportExecutionConfigured: !!dependencies.workspaceImportExecution };
+    const availability = {
+      workspaceImportExecutionConfigured: !!dependencies.workspaceImportExecution,
+      geminiConfigured: dependencies.geminiConfigured === true,
+      managerPlanningAvailable: !!dependencies.managerPlanning,
+    };
+    if (!dependencies.supabaseClientConfig) {
+      return { authConfigured: false as const, ...availability };
+    }
+    return {
+      authConfigured: true as const,
+      supabaseUrl: dependencies.supabaseClientConfig.url,
+      supabasePublishableKey: dependencies.supabaseClientConfig.publishableKey,
+      ...availability,
+    };
   });
   app.get("/health/live", { schema: { response: { 200: healthResponseSchema } } }, async () => ({ status: "ok" as const }));
   app.get("/health/ready", { schema: { response: { 200: healthResponseSchema, 503: healthResponseSchema } } }, async (_request, reply) => {

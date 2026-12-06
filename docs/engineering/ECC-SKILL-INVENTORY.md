@@ -11,9 +11,9 @@ This is a complete entry-point inventory for the inspected upstream snapshot, no
 
 ## Individual review progress
 
-**122 / 328 skill definitions individually reviewed; 206 remain.** The count includes the targeted definition reviews documented in Batches 1–16. It does not mean supporting references, scripts, tests, dependencies, licenses, installer paths, hooks or platform adapters have all been audited. Category counts below remain name-based triage only.
+**130 / 328 skill definitions individually reviewed; 198 remain.** The count includes the targeted definition reviews documented in Batches 1–17. It does not mean supporting references, scripts, tests, dependencies, licenses, installer paths, hooks or platform adapters have all been audited. Category counts below remain name-based triage only.
 
-Latest detailed reviews: [Batch 15](ECC-SKILL-DEEP-REVIEW-BATCH-15.md) and [Batch 16](ECC-SKILL-DEEP-REVIEW-BATCH-16.md).
+Latest detailed reviews: [Batch 16](ECC-SKILL-DEEP-REVIEW-BATCH-16.md) and [Batch 17](ECC-SKILL-DEEP-REVIEW-BATCH-17.md).
 
 ## How ECC's skill mechanism works (verified from the reference audit)
 
@@ -151,3 +151,7 @@ Reviewed eight additional definitions: `benchmark-optimization-loop`, `brand-dis
 
 ## Deep-review batch 16 — 2026-12-06
 Reviewed eight additional definitions: `code-tour`, `codebase-onboarding`, `codehealth-mcp`, `clickhouse-io`, `click-path-audit`, `coding-standards`, `config-gc`, and `config-health`. Cumulative individual definition review: **122/328**; **206 remain**. Adaptable ideas include evidence-led onboarding, state-transition UI audits, visible unknown/coverage reporting, and approval-backed reversible cleanup. Third-party CodeScene MCP, ClickHouse and Claude-only config hooks were not enabled. Full findings: [ECC-SKILL-DEEP-REVIEW-BATCH-16.md](./ECC-SKILL-DEEP-REVIEW-BATCH-16.md).
+
+
+## Deep-review batch 17 — 2026-12-06
+Reviewed eight additional definitions: `autonomous-agent-harness`, `bengali-nlp`, `blender-motion-state-inspection`, `cisco-ios-patterns`, `ck`, `competitive-platform-analysis`, `competitive-report-structure`, and `compose-multiplatform-patterns`. Cumulative individual definition review: **130/328**; **198 remain**. Key adaptations: autonomy requires real durable runtime/authorization, resumable checkpoints need canonical structured state, and competitive research must be evidence-led and scoped to a real decision. Off-stack and community-origin skills were not imported. Full findings: [ECC-SKILL-DEEP-REVIEW-BATCH-17.md](./ECC-SKILL-DEEP-REVIEW-BATCH-17.md).

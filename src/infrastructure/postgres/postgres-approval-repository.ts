@@ -11,7 +11,7 @@ import {
 import { canonicalizeSourcePayload } from "../../domain/source-import-identity.ts";
 import type { ApprovalEventRecord, ApprovalInboxItem, ApprovalListOptions, ApprovalPayloadSnapshot, ApprovalTransitionInput, CreateApprovalRequestInput } from "../../application/approvals/approval-service.ts";
 import { withTenantTransaction } from "./tenant-transaction.ts";
-import { TASK_READINESS_APPROVAL_ACTION } from "../../domain/task-readiness-approval.ts";
+import { TASK_READINESS_APPROVAL_ACTION, TaskReadinessApprovalAlreadyRequestedError } from "../../domain/task-readiness-approval.ts";
 import { TaskReadinessApprovalConflictError } from "./task-repository.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -162,6 +162,21 @@ export class PostgresApprovalRepository {
     if (!result.ok) return result;
     const snapshot = validateSnapshot(input.command, input.snapshot);
     return withTenantTransaction(this.pool, input.draft.organizationId, async (client: Pick<PoolClient, "query">) => {
+      if (snapshot.actionType === TASK_READINESS_APPROVAL_ACTION) {
+        const lockKey = input.draft.organizationId + ":task.ready:" + snapshot.target.resourceId;
+        await client.query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))", [lockKey]);
+        const existing = await client.query<{ id: string; payloadHash: string }>(
+          `SELECT id,payload_hash AS "payloadHash" FROM public.approval_requests
+           WHERE organization_id=$1::uuid AND action_type=$2 AND target_resource_type='task'
+             AND target_resource_id=$3 AND state='requested'
+           ORDER BY created_at DESC,id DESC LIMIT 1 FOR UPDATE`,
+          [input.draft.organizationId,TASK_READINESS_APPROVAL_ACTION,snapshot.target.resourceId],
+        );
+        if (existing.rows[0]) {
+          if (existing.rows[0].payloadHash === snapshot.payloadHash) throw new TaskReadinessApprovalAlreadyRequestedError(existing.rows[0].id);
+          throw new TaskReadinessApprovalConflictError("A different task readiness snapshot is already awaiting a CEO decision.");
+        }
+      }
       await client.query(
         `INSERT INTO public.approval_requests (id, organization_id, requester_principal_id, created_at, updated_at)
          VALUES ($1::uuid,$2::uuid,$3::uuid,$4::timestamptz,$4::timestamptz)`,

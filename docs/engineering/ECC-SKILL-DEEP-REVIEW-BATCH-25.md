@@ -33,9 +33,9 @@
 - **Company OS decision:** Do not run training, connect GPU nodes, authenticate, create workloads or claim a training runtime exists. The manifest/confirmation/lifecycle requirements are a future architecture reference only.
 
 ### 5. java-coding-standards — Defer as off-stack
-- **Scope:** Java-specific conventions and code-quality guidance.
-- **Useful principles:** Explicit contracts, maintainable naming, predictable error handling and consistency with an existing codebase.
-- **Company OS decision:** Keep Java-specific syntax and ecosystem rules searchable only. Apply general maintainability principles only when reviewing a Java project, not the current TypeScript/Node application.
+- **Scope:** 385-line Java 17+ standards for Spring Boot and Quarkus, including framework detection from build files, records/immutability, Optional, streams, dependency injection, reactive Uni/Multi, exceptions, project layout, logging, configuration and tests.
+- **Useful principles:** Detect the actual framework before applying conventions; keep reactive paths non-blocking; preserve explicit error handling and type safety; use framework-appropriate test slices.
+- **Company OS decision:** Keep Java/Spring/Quarkus conventions searchable only. The framework-detection discipline is transferable, but no Java-specific syntax, CDI, Panache, Spring or Quarkus patterns belong in the current TypeScript/Node application.
 
 ### 6. jpa-patterns — Defer as off-stack; adapt persistence correctness principles
 - **Scope:** Spring Data JPA/Hibernate patterns for entities, repositories, transactions, pagination, indexes, caching and data-access tests.

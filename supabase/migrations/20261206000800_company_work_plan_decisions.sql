@@ -20,13 +20,14 @@ ALTER TABLE public.company_work_plans
   ADD CONSTRAINT company_work_plans_decision_shape_check CHECK (
     jsonb_typeof(decision_findings)='array'
     AND (
-      (state='awaiting_ceo_review' AND decision_outcome IS NULL
+      (state='awaiting_ceo_review' AND version=0 AND decision_outcome IS NULL
        AND decided_by_principal_id IS NULL AND decided_at IS NULL
        AND decision_reason IS NULL AND jsonb_array_length(decision_findings)=0)
       OR
       (state IN ('approved','rejected','changes_requested')
-       AND decision_outcome=state AND decided_by_principal_id IS NOT NULL
-       AND decided_at IS NOT NULL AND char_length(btrim(decision_reason)) BETWEEN 1 AND 4000
+       AND version>=1 AND decision_outcome=state AND decided_by_principal_id IS NOT NULL
+       AND decided_at IS NOT NULL AND decision_reason IS NOT NULL
+       AND char_length(btrim(decision_reason)) BETWEEN 1 AND 4000
        AND (state<>'changes_requested' OR jsonb_array_length(decision_findings)>0))
     )
   );

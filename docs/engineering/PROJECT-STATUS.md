@@ -235,3 +235,11 @@ Append a dated entry below for every substantial engineering batch.
 - [PR #7 — approved-plan task conversion](https://github.com/baMuShadowHunter/ai-company-os/pull/7)
 - [PR #9 — high-risk task readiness approval](https://github.com/baMuShadowHunter/ai-company-os/pull/9)
 - [ECC repository](https://github.com/affaan-m/ECC)
+
+
+## ECC external reference audit
+
+- Audited public repository [affaan-m/ECC](https://github.com/affaan-m/ECC) on 2026-12-06. Recursive Git tree returned 4,951 blob entries without truncation. This was a repository inventory plus targeted review of memory, session handoff, documentation governance, verification, security, orchestration, hooks, source and tests; it was **not** a manual line-by-line audit of all files.
+- Added [ECC-REFERENCE-AUDIT.md](./ECC-REFERENCE-AUDIT.md) with scope, inspected paths, limitations, adoption decisions, risks and next actions.
+- High-value patterns: evidence-based cross-session handoff; scoped/provenance-rich memory with explicit uncertainty and supersession; documentation role separation; local-vs-target verification distinction; security-first untrusted-input boundaries; specialist engineering review roles; strategic context checkpoints.
+- Do not import ECC wholesale. It is an agent engineering/harness toolkit, not a tenant-aware autonomous company product. No ECC code was copied. Any future code reuse requires license/provenance, supply-chain, security and compatibility review.

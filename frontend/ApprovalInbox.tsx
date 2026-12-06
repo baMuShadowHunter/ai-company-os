@@ -162,7 +162,7 @@ export function ApprovalInbox({ accessToken, context, executionConfigured }: { a
         else if (record.outcome === "skipped") total.skipped += 1;
         return total;
       }, { created: 0, reused: 0, skipped: 0 });
-      setExecutionNotice((result.execution?.status === "replayed" ? "Previously committed import reconciled" : "Import transaction committed") +
+      setExecutionNotice((["replayed", "reconciled"].includes(result.execution?.status ?? "") ? "Previously committed import reconciled" : "Import transaction committed") +
         `: ${counts.created} created, ${counts.reused} reused, ${counts.skipped} skipped. The approval is consumed.`);
       setOffset(0); setItems([]); setRefresh(value => value + 1);
     } catch (reason) {
@@ -207,7 +207,7 @@ export function ApprovalInbox({ accessToken, context, executionConfigured }: { a
       {executionConfigured && approvedImports.length === 0 && <p className="approval-empty">No approved workspace imports are waiting for execution.</p>}
       {approvedImports.map(item => {
         const approval = item.approval;
-        const canExecute = executionConfigured && context.principalKind === "human" && !!item.snapshot && !executingId;
+        const canExecute = executionConfigured && context.principalKind === "human" && !!item.snapshot && !executingId && !busyId;
         return <article className="approval-card" key={approval.id}>
           <div className="approval-card-top"><div><strong>{approval.actionType ?? "Workspace import"}</strong><span>{approval.target ? approval.target.resourceType + " · " + approval.target.resourceId : "Target not recorded"}</span></div><span className="approval-version">v{approval.version}</span></div>
           <p className="approval-meta">Approved request · Expires {approval.expiresAt ? new Date(approval.expiresAt).toLocaleString() : "not set"}</p>

@@ -18,7 +18,7 @@ Reviewed source material included:
 - Relevant test families for memory vault/read completeness, session lifecycle, orchestration, loop status, release approval, and hook/security boundaries.
 - Cursor hook adapter and ECC guardrails/team config.
 
-**Important limitation:** this was not a manual line-by-line review of all 4,951 files, nor a local installation/runtime execution of ECC. The inventory is complete for the returned Git tree, but detailed code review was targeted to the areas relevant to AI Company OS. No claim is made that every skill, adapter, test, document, or dependency has been individually audited.
+**Important limitation:** this was not a manual line-by-line review of all 4,951 files, nor a local installation/runtime execution of ECC. The inventory is complete for the returned Git tree. Subsequent Batch 1–42 work individually reviewed all 328 skill definitions, but that definition-level pass does not constitute a full audit of their supporting assets, adapters, scripts, tests, or dependencies.
 
 ## 2. What ECC is (and is not)
 
@@ -281,3 +281,10 @@ Reviewed eight additional skill bodies: agent-introspection-debugging, agent-run
 ## Deep-review batch 6 — 2026-12-06
 
 Seven relevant skill bodies were reviewed: agentic-os, dev-team, automation-audit-ops, production-audit, module-governance, recursive-decision-ledger, and council. The manufacturing-specific quality-nonconformance skill was inspected at a high level but excluded from the relevant Company OS review count due to domain mismatch. Cumulative relevant skill-body review: 48/328; 280 remain. Findings and host/runtime boundaries: [ECC-SKILL-DEEP-REVIEW-BATCH-6.md](./ECC-SKILL-DEEP-REVIEW-BATCH-6.md). No upstream code/dependency imported.
+
+
+## Final skill-definition review checkpoint — 2026-12-06
+
+The pinned upstream tree contains exactly 328 `skills/*/SKILL.md` entries. Individual definition-level review is now complete: **328/328 reviewed; 0 remain**. The 42 batch reports and the canonical count are recorded in [ECC-SKILL-INVENTORY.md](./ECC-SKILL-INVENTORY.md); the final six definitions are in [Batch 42](./ECC-SKILL-DEEP-REVIEW-BATCH-42.md).
+
+This is not a claim that the ECC repository has been fully audited. Referenced skill assets, scripts, tests, dependencies/licenses, hooks, agent definitions, command shims, rules, adapters, installer/package scripts, host activation, runtime behavior and security enforcement remain pending. No upstream package/script/hook/MCP server was installed or executed, and no ECC code was imported into AI Company OS.

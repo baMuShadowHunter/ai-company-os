@@ -494,8 +494,8 @@ test("CEO can request and review an AI manager proposal without executing it", a
   await page.getByLabel("Constraints and decision boundaries").fill("No production deployment without CEO approval.");
   await page.getByRole("button", { name: "Ask AI manager to propose a plan" }).click();
   await expect(page.getByText("Manager proposal saved for CEO review. No tasks were created or executed.")).toBeVisible();
-  await expect(page.getByText("Engineering Manager · manager")).toBeVisible();
-  await expect(page.getByText("Software Engineer · specialist")).toBeVisible();
+  await expect(page.locator(".manager-plan-meta")).toContainText("Engineering Manager · manager");
+  await expect(page.locator(".manager-plan-work-items")).toContainText("Software Engineer · specialist");
   await expect(page.getByText("This proposal contains high-risk work and requires a separate CEO approval before execution.")).toBeVisible();
   await expect(page.getByText("CEO approve/reject controls and task execution are not enabled yet")).toBeVisible();
   expect(proposalBody).toEqual({

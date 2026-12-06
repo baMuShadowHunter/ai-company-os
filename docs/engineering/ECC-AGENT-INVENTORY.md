@@ -4,7 +4,7 @@
 **Pinned ref:** 4adeee6732a12d1540f49a4d50a38ce8c97f9a53
 **Inventory date:** 2026-12-06
 **Source:** Exact top-level agents directory at the pinned ref.
-**Definition review progress:** 32/72 individually reviewed; 40 remain.
+**Definition review progress:** 40/72 individually reviewed; 32 remain.
 **Scope:** Agent prompt definitions only. This is separate from the completed 328/328 skill-definition review.
 
 ## Agent definitions
@@ -49,14 +49,14 @@
 - [ ] java-reviewer
 - [ ] kotlin-build-resolver
 - [ ] kotlin-reviewer
-- [ ] loop-operator
-- [ ] marketing-agent
-- [ ] mle-reviewer
-- [ ] network-architect
-- [ ] network-config-reviewer
-- [ ] network-troubleshooter
-- [ ] opensource-forker
-- [ ] opensource-packager
+- [x] loop-operator
+- [x] marketing-agent
+- [x] mle-reviewer
+- [x] network-architect
+- [x] network-config-reviewer
+- [x] network-troubleshooter
+- [x] opensource-forker
+- [x] opensource-packager
 - [ ] opensource-sanitizer
 - [x] performance-optimizer
 - [ ] php-reviewer
@@ -94,3 +94,6 @@
 ## Current checkpoint
 
 Batch 1 covers a11y-architect, agent-evaluator, architect, chief-of-staff, code-reviewer, planner, security-reviewer and tdd-guide. Batch 2 covers database-reviewer, e2e-runner, doc-updater, docs-lookup, performance-optimizer, silent-failure-hunter, spec-miner and harness-optimizer. Batch 3 covers build-error-resolver, code-architect, code-explorer, code-simplifier, comment-analyzer, commit-reviewer, conversation-analyzer and cpp-build-resolver. Batch 4 covers cpp-reviewer, csharp-reviewer, dart-build-resolver, django-build-resolver, django-reviewer, fastapi-reviewer, flutter-reviewer and fsharp-reviewer. See the agent deep-review reports.
+
+
+Batch 5 covers loop-operator, marketing-agent, mle-reviewer, network-architect, network-config-reviewer, network-troubleshooter, opensource-forker and opensource-packager. See [ECC Agent Deep Review Batch 5](./ECC-AGENT-DEEP-REVIEW-BATCH-5.md).

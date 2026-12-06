@@ -4,7 +4,7 @@
 **Pinned ref:** 4adeee6732a12d1540f49a4d50a38ce8c97f9a53
 **Inventory date:** 2026-12-06
 **Source:** Exact top-level agents directory at the pinned ref.
-**Definition review progress:** 24/72 individually reviewed; 48 remain.
+**Definition review progress:** 32/72 individually reviewed; 40 remain.
 **Scope:** Agent prompt definitions only. This is separate from the completed 328/328 skill-definition review.
 
 ## Agent definitions
@@ -23,18 +23,18 @@
 - [x] commit-reviewer
 - [x] conversation-analyzer
 - [x] cpp-build-resolver
-- [ ] cpp-reviewer
-- [ ] csharp-reviewer
-- [ ] dart-build-resolver
+- [x] cpp-reviewer
+- [x] csharp-reviewer
+- [x] dart-build-resolver
 - [x] database-reviewer
-- [ ] django-build-resolver
-- [ ] django-reviewer
+- [x] django-build-resolver
+- [x] django-reviewer
 - [x] doc-updater
 - [x] docs-lookup
 - [x] e2e-runner
-- [ ] fastapi-reviewer
-- [ ] flutter-reviewer
-- [ ] fsharp-reviewer
+- [x] fastapi-reviewer
+- [x] flutter-reviewer
+- [x] fsharp-reviewer
 - [ ] gan-evaluator
 - [ ] gan-generator
 - [ ] gan-planner
@@ -93,4 +93,4 @@
 
 ## Current checkpoint
 
-Batch 1 covers a11y-architect, agent-evaluator, architect, chief-of-staff, code-reviewer, planner, security-reviewer and tdd-guide. Batch 2 covers database-reviewer, e2e-runner, doc-updater, docs-lookup, performance-optimizer, silent-failure-hunter, spec-miner and harness-optimizer. Batch 3 covers build-error-resolver, code-architect, code-explorer, code-simplifier, comment-analyzer, commit-reviewer, conversation-analyzer and cpp-build-resolver. See the agent deep-review reports.
+Batch 1 covers a11y-architect, agent-evaluator, architect, chief-of-staff, code-reviewer, planner, security-reviewer and tdd-guide. Batch 2 covers database-reviewer, e2e-runner, doc-updater, docs-lookup, performance-optimizer, silent-failure-hunter, spec-miner and harness-optimizer. Batch 3 covers build-error-resolver, code-architect, code-explorer, code-simplifier, comment-analyzer, commit-reviewer, conversation-analyzer and cpp-build-resolver. Batch 4 covers cpp-reviewer, csharp-reviewer, dart-build-resolver, django-build-resolver, django-reviewer, fastapi-reviewer, flutter-reviewer and fsharp-reviewer. See the agent deep-review reports.

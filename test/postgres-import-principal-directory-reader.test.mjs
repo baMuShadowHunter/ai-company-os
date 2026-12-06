@@ -9,7 +9,7 @@ function setup(rows = []) {
   const client = {
     async query(sql, values = []) {
       statements.push({ sql, values });
-      return sql.includes("FROM public.principals") ? { rows } : { rows: [] };
+      return sql.includes("FROM public.principal_memberships") ? { rows } : { rows: [] };
     },
     release(error) { assert.equal(error, undefined); },
   };
@@ -23,10 +23,11 @@ test("reads only active tenant members in a read-only repeatable-read transactio
   assert.ok(statements.some(x => x.sql.includes("SET LOCAL ROLE company_os_runtime")));
   const scope = statements.find(x => x.sql.includes("app.organization_id"));
   assert.deepEqual(scope.values, [organizationId]);
-  const query = statements.find(x => x.sql.includes("FROM public.principals"));
+  const query = statements.find(x => x.sql.includes("FROM public.principal_memberships"));
   assert.deepEqual(query.values, [organizationId]);
   assert.match(query.sql, /membership\.status = 'active'/);
-  assert.match(query.sql, /principal\.status = 'active'/);
+  assert.match(query.sql, /company_os_is_active_tenant_principal/);
+  assert.doesNotMatch(query.sql, /FROM public\.principals/);
   assert.match(query.sql, /valid_until IS NULL/);
   assert.equal(statements.at(-1).sql, "COMMIT");
 });

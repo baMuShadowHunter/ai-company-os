@@ -21,16 +21,14 @@ export class PostgresImportPrincipalDirectoryReader implements ImportPrincipalDi
     }
     return withTenantTransaction(this.pool, organizationId, async client => {
       const result = await client.query<PrincipalDirectoryRow>(
-        `SELECT principal.id AS "principalId", principal.status
-         FROM public.principals AS principal
-         INNER JOIN public.principal_memberships AS membership
-           ON membership.principal_id = principal.id
+        `SELECT membership.principal_id AS "principalId", 'active'::text AS status
+         FROM public.principal_memberships AS membership
          WHERE membership.organization_id = $1::uuid
            AND membership.status = 'active'
            AND membership.valid_from <= CURRENT_TIMESTAMP
            AND (membership.valid_until IS NULL OR membership.valid_until > CURRENT_TIMESTAMP)
-           AND principal.status = 'active'
-         ORDER BY principal.id ASC`,
+           AND public.company_os_is_active_tenant_principal(membership.organization_id, membership.principal_id)
+         ORDER BY membership.principal_id ASC`,
         [organizationId],
       );
       const seen = new Set<string>();

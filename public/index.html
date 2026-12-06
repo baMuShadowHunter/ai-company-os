@@ -25,6 +25,7 @@ button:disabled{cursor:not-allowed;opacity:.55}
   <div><div class="nav-label">WORKSPACE</div><nav class="nav" aria-label="Primary navigation">
     <button class="active" data-view="overview" aria-current="page"><span class="ico">◫</span>Overview</button>
     <button data-view="today"><span class="ico">◷</span>Today</button>
+    <button data-view="planner"><span class="ico">▣</span>Planner & notes</button>
     <button data-view="projects"><span class="ico">▦</span>Projects</button>
     <button data-view="tasks"><span class="ico">☷</span>Tasks & work</button>
     <button data-view="people"><span class="ico">♙</span>AI workforce</button>
@@ -78,6 +79,10 @@ button:disabled{cursor:not-allowed;opacity:.55}
   </div>
   <div class="panel" style="margin-top:15px"><div class="panel-head"><h3>Unscheduled open work</h3><span class="muted">Add due dates when you commit to timing</span></div><div id="todayUnscheduledList" class="list"></div></div>
 </section>
+<section class="view" id="view-planner">
+  <div class="section-title"><div><h2>Personal planner</h2><p>Manually organize your day, events, reminders and notes. Works independently of AI.</p></div><div class="toolbar"><button class="btn ghost" id="plannerExportBtn" type="button">Export planner</button><button class="btn ghost" id="plannerImportBtn" type="button">Import planner</button><input id="plannerImportFile" type="file" accept="application/json,.json" hidden></div></div>
+  <div id="plannerRoot" aria-live="polite"></div>
+</section>
 <section class="view" id="view-projects">
   <div class="section-title"><div><h2>Project portfolio</h2><p>Manage existing products, new ideas and every other kind of work.</p></div><button class="btn primary" data-action="new-project">＋ New project</button></div>
   <div class="toolbar" style="margin-bottom:14px"><input class="field" id="projectSearch" placeholder="Search projects…"><select class="field" id="projectFilter"><option value="all">All statuses</option><option value="active">Active</option><option value="planning">Planning</option><option value="paused">Paused</option><option value="completed">Completed</option></select></div>
@@ -112,6 +117,7 @@ button:disabled{cursor:not-allowed;opacity:.55}
 <div class="modal-backdrop" id="modalBackdrop"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" tabindex="-1"><div class="modal-head"><h3 id="modalTitle">Create</h3><button class="close" id="modalClose" aria-label="Close">×</button></div><form id="modalForm"><div class="form-grid" id="modalFields"></div><div class="form-actions"><button type="button" class="btn ghost" id="modalCancel">Cancel</button><button type="submit" class="btn primary">Save</button></div></form></div></div>
 <script type="module">
 import { readWorkspaceState } from "./workspace-storage.js";
+import { initPersonalPlanner } from "./personal-planner.js";
 (function(){
 "use strict";
 var KEY="company-os.local.v1";
@@ -173,7 +179,7 @@ function profileRoleLevel(p){if(p.roleLevel==="executive"||p.roleLevel==="manage
 function profileCapabilities(p){return Array.isArray(p.capabilities)?p.capabilities.filter(function(x){return typeof x==="string"&&x.trim();}):[];}
 function statusLabel(s){return ({active:"Active",planning:"Planning",paused:"Paused",completed:"Completed",todo:"To do",in_progress:"In progress",review:"In review",done:"Done",blocked:"Blocked"})[s]||s;}
 function badgeClass(s){return s==="active"||s==="done"||s==="completed"?"green":s==="review"||s==="planning"||s==="in_progress"?"amber":s==="blocked"||s==="paused"?"red":"";}
-function showView(name){document.querySelectorAll(".view").forEach(function(v){v.classList.toggle("active",v.id==="view-"+name);});var navView=name==="project-detail"?"projects":name;document.querySelectorAll("[data-view]").forEach(function(b){var active=b.dataset.view===navView;b.classList.toggle("active",active);if(active)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});var titles={overview:"Founder overview",today:"Today",projects:"Projects", "project-detail":"Project details",tasks:"Tasks & work",people:"AI workforce",decisions:"CEO decisions",plans:"Plans & reviews"};var title=titles[name]||"Founder workspace";document.getElementById("pageTitle").textContent=title;document.title="Company OS — "+title;}
+function showView(name){document.querySelectorAll(".view").forEach(function(v){v.classList.toggle("active",v.id==="view-"+name);});var navView=name==="project-detail"?"projects":name;document.querySelectorAll("[data-view]").forEach(function(b){var active=b.dataset.view===navView;b.classList.toggle("active",active);if(active)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});var titles={overview:"Founder overview",today:"Today",planner:"Personal planner",projects:"Projects", "project-detail":"Project details",tasks:"Tasks & work",people:"AI workforce",decisions:"CEO decisions",plans:"Plans & reviews"};var title=titles[name]||"Founder workspace";document.getElementById("pageTitle").textContent=title;document.title="Company OS — "+title;}
 function empty(message,detail){return '<div class="empty"><b>'+esc(message)+'</b>'+esc(detail||"")+'</div>';}
 function renderPortfolioSnapshot(){
  var today=localDateKey(new Date());
@@ -372,6 +378,7 @@ document.getElementById("importFile").addEventListener("change",async function(e
 });
 updateStorageRecoveryNotice();
 render();
+initPersonalPlanner();
 })();
 </script>
 </body>

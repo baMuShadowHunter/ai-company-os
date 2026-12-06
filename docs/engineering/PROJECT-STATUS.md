@@ -327,3 +327,12 @@ Append a dated entry below for every substantial engineering batch.
 - Documentation branch `docs/engineering-master-record` advanced through the second ECC deep-review batch. Latest commit at this checkpoint: `6ea091311473dd380cdb26c0101190164f7e626d`.
 - PR #12 remains open, draft, unmerged, based on `dev`; it automatically includes the latest documentation commits. The earlier recorded PR #12 head `52510c06...` is historical and superseded by the branch head above.
 - PR #9's exact-head CI evidence remains run #47638576853 on `532e59a9fb4d398536f2738e751575b767f1a189`, conclusion success. No independent reviews/inline review threads were returned by GitHub at the latest check. Do not claim PR #9 independently reviewed or merge-ready.
+
+
+### ECC deep-review batch 3 — 2026-12-06
+- Individually reviewed eight more skill bodies: `agent-architecture-audit`, `agent-self-evaluation`, `ai-regression-testing`, `accessibility`, `deep-research`, `backend-patterns`, `frontend-patterns`, `mcp-dependency-review`.
+- Inspected the self-evaluation Python heuristic evaluator, scoring criteria and opt-in hook integration references. Key caveat: heuristic score is not proof of correctness; self-review is not independent QA.
+- Cumulative individual skill-body reviews: 25/328; 303 remain. This is not a repository-wide audit percentage.
+- Detailed findings and adoption boundaries: `docs/engineering/ECC-SKILL-DEEP-REVIEW-BATCH-3.md`.
+- Re-verified PR #9: still open/draft/unmerged at head `532e59a9fb4d398536f2738e751575b767f1a189`; exact-head workflow run #47638576853 completed successfully; review submissions 0 and review threads 0 at this check. CI success is not independent review or release acceptance.
+- No product code, upstream skill code or dependency imported; no merge, deployment or live database write.

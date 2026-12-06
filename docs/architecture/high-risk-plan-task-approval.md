@@ -28,14 +28,14 @@ Before enabling high-risk readiness:
 1. Add a transaction-aware repository operation (or audited database function) that locks the task and exact approved approval request.
 2. Revalidate the active service/runtime-worker principal and its consume permission inside that transaction.
 3. Recheck task version, plan provenance, action type, target, payload hash and approval expiry.
-4. Consume the approval, append its immutable event, transition the task to Ready and append the task event in one transaction.
-5. Roll back all changes if any validation or write fails.
+4. Record the human CEO decision and transition the task to Ready in the same transaction; include the applied task ID and before/after versions in the immutable approval event.
+5. Roll back both the approval decision and task update if any validation or write fails.
 
-The consuming actor must be a configured server-side service/runtime-worker principal. Never accept executor identity from the browser.
+Because the CEO is applying this exact readiness state transition as part of the approval action, this path does not use the generic service-only `approval.consume` operation. Any later external effect or worker execution must use a separate server-side service/runtime-worker principal and its own exact approval/admission gate. Never accept executor identity from the browser.
 
 ## Execution boundary
 
-A successful `task.ready` approval and transition still does not start work. Existing `execution.admit` authorization and the separate execution-run admission flow remain required. Specialist assignment, worker dispatch, external effects and independent review stay separate.
+A successful `task.ready` approval and atomic transition still does not start work. Existing `execution.admit` authorization and the separate execution-run admission flow remain required. Specialist assignment, worker dispatch, external effects and independent review stay separate.
 
 ## Acceptance tests
 

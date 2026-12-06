@@ -11,9 +11,9 @@ This is a complete entry-point inventory for the inspected upstream snapshot, no
 
 ## Individual review progress
 
-**218 / 328 skill definitions individually reviewed; 110 remain.** The count includes the targeted definition reviews documented in Batches 1–28. It does not mean supporting references, scripts, tests, dependencies, licenses, installer paths, hooks or platform adapters have all been audited. Category counts below remain name-based triage only.
+**226 / 328 skill definitions individually reviewed; 102 remain.** The count includes the targeted definition reviews documented in Batches 1–29. It does not mean supporting references, scripts, tests, dependencies, licenses, installer paths, hooks or platform adapters have all been audited. Category counts below remain name-based triage only.
 
-Latest detailed reviews: [Batch 27](ECC-SKILL-DEEP-REVIEW-BATCH-27.md) and [Batch 28](ECC-SKILL-DEEP-REVIEW-BATCH-28.md).
+Latest detailed reviews: [Batch 28](ECC-SKILL-DEEP-REVIEW-BATCH-28.md) and [Batch 29](ECC-SKILL-DEEP-REVIEW-BATCH-29.md).
 
 ## How ECC's skill mechanism works (verified from the reference audit)
 
@@ -199,3 +199,7 @@ Reviewed eight additional definitions: `laravel-verification`, `latency-critical
 
 ## Deep-review batch 28 — 2026-12-06
 Reviewed eight additional definitions: `manim-video`, `master-agreement-generator`, `marketing-campaign`, `messages-ops`, `mle-workflow`, `motion-advanced`, `motion-foundations`, and `motion-patterns`. Cumulative individual definition review: **218/328**; **110 remain**. Key adaptations: model/agent capability evaluation with data and rollback contracts, motion foundations with reduced-motion/SSR/accessibility validation, and draft-only controls for legal/marketing/messaging actions. Supporting Manim/agreement assets remain pending separate review. Full findings: [ECC-SKILL-DEEP-REVIEW-BATCH-28.md](./ECC-SKILL-DEEP-REVIEW-BATCH-28.md).
+
+
+## Deep-review batch 29 — 2026-12-06
+Reviewed eight additional definitions: `mybatis-patterns`, `mysql-patterns`, `nanoclaw-repl`, `nasiko-control-plane`, `nestjs-patterns`, `netmiko-ssh-automation`, `network-bgp-diagnostics`, and `network-config-validation`. Cumulative individual definition review: **226/328**; **102 remain**. Key findings: server-derived tenant/actor identity and explicit empty-filter semantics are critical; avoid parallel session runtimes; pinned CLI installation still requires separate consent and provenance validation; network SSH/BGP/config validation is out of current product scope and cannot rely on regex as a semantic parser. Full findings: [ECC-SKILL-DEEP-REVIEW-BATCH-29.md](./ECC-SKILL-DEEP-REVIEW-BATCH-29.md).

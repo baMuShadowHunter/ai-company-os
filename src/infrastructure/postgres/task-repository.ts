@@ -28,7 +28,7 @@ interface TaskRow {
   submittedByPrincipalId: string | null; review: TaskReview | null;
   failureReason: string | null; cancellationReason: string | null;
   scopeResourceType: string | null; scopeResourceId: string | null;
-  createdAt: Date | string; updatedAt: Date | string; requiresCeoApproval?: boolean; readinessApprovalId?: string | null; readinessApprovalState?: string | null; readinessApprovalPayloadHash?: string | null;
+  createdAt: Date | string; updatedAt: Date | string; requiresCeoApproval?: boolean; readinessApproval?: { id: string; state: string; payloadHash: string } | null;
 }
 interface CriterionRow { id: string; description: string; taskId?: string; }
 function timestamp(value: Date | string): string {
@@ -66,9 +66,9 @@ function toTask(row: TaskRow, acceptanceCriteria: readonly AcceptanceCriterion[]
     state: row.state as TaskState, version: Number(row.version), workCycle: Number(row.workCycle),
     scope, acceptanceCriteria, assigneePrincipalId: row.assigneePrincipalId,
     requiresCeoApproval: row.requiresCeoApproval ?? overrides?.requiresCeoApproval ?? false,
-    readinessApprovalId: row.readinessApprovalId ?? overrides?.readinessApprovalId ?? null,
-    readinessApprovalState: row.readinessApprovalState ?? overrides?.readinessApprovalState ?? null,
-    readinessApprovalPayloadHash: row.readinessApprovalPayloadHash ?? overrides?.readinessApprovalPayloadHash ?? null,
+    readinessApprovalId: row.readinessApproval?.id ?? overrides?.readinessApprovalId ?? null,
+    readinessApprovalState: row.readinessApproval?.state ?? overrides?.readinessApprovalState ?? null,
+    readinessApprovalPayloadHash: row.readinessApproval?.payloadHash ?? overrides?.readinessApprovalPayloadHash ?? null,
     activeExecutionRunId: row.activeExecutionRunId,
     blockers: jsonArray<TaskBlocker>(row.blockers, "blockers"),
     evidence: jsonArray<EvidenceReference>(row.evidence, "evidence"),
@@ -89,7 +89,7 @@ const taskColumns = `
   scope_resource_type AS "scopeResourceType", scope_resource_id AS "scopeResourceId",
   created_at AS "createdAt", updated_at AS "updatedAt"`;
 
-const taskSelectColumns = `${taskColumns}, COALESCE((SELECT l.requires_ceo_approval FROM public.company_work_plan_task_links l WHERE l.organization_id=tasks.organization_id AND l.task_id=tasks.id),false) AS "requiresCeoApproval", (SELECT a.id FROM public.approval_requests a WHERE a.organization_id=tasks.organization_id AND a.action_type='task.ready' AND a.target_resource_type='task' AND a.target_resource_id=tasks.id::text ORDER BY a.created_at DESC,a.id DESC LIMIT 1) AS "readinessApprovalId", (SELECT a.state FROM public.approval_requests a WHERE a.organization_id=tasks.organization_id AND a.action_type='task.ready' AND a.target_resource_type='task' AND a.target_resource_id=tasks.id::text ORDER BY a.created_at DESC,a.id DESC LIMIT 1) AS "readinessApprovalState", (SELECT a.payload_hash FROM public.approval_requests a WHERE a.organization_id=tasks.organization_id AND a.action_type='task.ready' AND a.target_resource_type='task' AND a.target_resource_id=tasks.id::text ORDER BY a.created_at DESC,a.id DESC LIMIT 1) AS "readinessApprovalPayloadHash"`;;
+const taskSelectColumns = `${taskColumns}, COALESCE((SELECT l.requires_ceo_approval FROM public.company_work_plan_task_links l WHERE l.organization_id=tasks.organization_id AND l.task_id=tasks.id),false) AS "requiresCeoApproval", (SELECT jsonb_build_object('id',a.id,'state',a.state,'payloadHash',a.payload_hash) FROM public.approval_requests a WHERE a.organization_id=tasks.organization_id AND a.action_type='task.ready' AND a.target_resource_type='task' AND a.target_resource_id=tasks.id::text ORDER BY a.created_at DESC,a.id DESC LIMIT 1) AS "readinessApproval"`;
 
 export class TaskReadinessApprovalConflictError extends Error { constructor(message = "The task changed or no longer matches the exact CEO-approved readiness snapshot.") { super(message); this.name = "TaskReadinessApprovalConflictError"; } }
 

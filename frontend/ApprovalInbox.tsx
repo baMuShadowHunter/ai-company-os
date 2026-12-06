@@ -102,7 +102,7 @@ function TaskReadinessEvidence({ payloadSnapshot }: { payloadSnapshot: string })
     <p className="approval-meta">Approving this request moves the task from Draft to Ready in the same database transaction. It does not assign a specialist, admit execution or start work.</p>
   </div>;
 }
-function isExpiredApproval(approval: Approval) { return approval.state === "requested" && Boolean(approval.expiresAt) && Date.parse(approval.expiresAt!) <= Date.now(); }
+function isExpiredApproval(approval: ApprovalItem["approval"]) { return approval.state === "requested" && Boolean(approval.expiresAt) && Date.parse(approval.expiresAt!) <= Date.now(); }
 
 export function ApprovalInbox({ accessToken, context, executionConfigured }: { accessToken: string; context: ApprovalContext; executionConfigured: boolean }) {
   const [items, setItems] = useState<ApprovalItem[]>([]);

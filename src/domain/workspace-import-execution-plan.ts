@@ -1,5 +1,6 @@
 import type { VerifiedWorkspaceImportApproval } from "./approved-workspace-import.ts";
 import type { ReviewedImportDecision } from "./import-approval-binding.ts";
+import { fingerprintSourceRecord } from "./source-import-identity.ts";
 
 export interface WorkspaceImportExecutionPlan {
   readonly organizationId: string;
@@ -15,6 +16,7 @@ export interface WorkspaceImportExecutionPlan {
 export interface ProjectImportPlan {
   readonly sourceRecordId: string;
   readonly sourceFingerprint: string;
+  readonly idempotencyKey: string;
   readonly action: "create" | "reuse" | "skip";
   readonly targetProjectId: string | null;
   readonly expectedTargetVersion: number | null;
@@ -107,7 +109,7 @@ export function buildWorkspaceImportExecutionPlan(input: {
       status = decision.statusDecision === "archived" ? "archived" : "active";
     }
     const plan: ProjectImportPlan = Object.freeze({
-      sourceRecordId, sourceFingerprint: decision.sourceFingerprint, action: decision.action,
+      sourceRecordId, sourceFingerprint: decision.sourceFingerprint, idempotencyKey: fingerprintSourceRecord("workspace-import-idempotency-v1", { approvalRequestId: approval.id, sourceWorkspaceId: snapshot.preview.workspaceId, sourceRecordKind: "project", sourceRecordId }), action: decision.action,
       targetProjectId, expectedTargetVersion: decision.expectedTargetVersion,
       key, name, ownerPrincipalId, createdByPrincipalId: decision.action === "create" ? actorPrincipalId : null, status,
       ledgerEvidence: Object.freeze({ sourceRecord: source, reviewedDecision: decision, mappingContractVersion: snapshot.mappingContractVersion, previewHash: binding.previewHash, actorPrincipalId }),
@@ -153,7 +155,7 @@ export function buildWorkspaceImportExecutionPlan(input: {
       }
     }
     return Object.freeze({
-      sourceRecordId, sourceFingerprint: decision.sourceFingerprint, action: decision.action,
+      sourceRecordId, sourceFingerprint: decision.sourceFingerprint, idempotencyKey: fingerprintSourceRecord("workspace-import-idempotency-v1", { approvalRequestId: approval.id, sourceWorkspaceId: snapshot.preview.workspaceId, sourceRecordKind: "task", sourceRecordId }), action: decision.action,
       targetTaskId, expectedTargetVersion: decision.expectedTargetVersion,
       projectReference, title, description, accountableOwnerPrincipalId, state, createdByPrincipalId, acceptanceCriteria,
       ledgerEvidence: Object.freeze({ sourceRecord: source, reviewedDecision: decision, mappingContractVersion: snapshot.mappingContractVersion, previewHash: binding.previewHash, actorPrincipalId }),

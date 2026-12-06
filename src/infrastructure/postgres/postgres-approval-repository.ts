@@ -281,7 +281,7 @@ export class PostgresApprovalRepository {
            WHERE s.organization_id=r.organization_id AND s.approval_request_id=r.id) AS "snapshotRow"
          FROM public.approval_requests r
          WHERE r.organization_id=$1::uuid${stateClause}
-         ORDER BY r.created_at DESC, r.id LIMIT ${limitIndex} OFFSET ${offsetIndex}`,
+         ORDER BY r.created_at DESC, r.id LIMIT $${limitIndex} OFFSET $${offsetIndex}`,
         values,
       );
       const items = rows.rows.map((row) => {

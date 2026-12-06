@@ -8,6 +8,7 @@ import { PostgresApprovalRepository } from "../src/infrastructure/postgres/postg
 import { createImportApprovalBinding } from "../src/domain/import-approval-binding.ts";
 import { resolveImportPrincipalMappings } from "../src/domain/import-principal-mapping.ts";
 import { fingerprintSourceRecord } from "../src/domain/source-import-identity.ts";
+import { withTenantTransaction } from "../src/infrastructure/postgres/tenant-transaction.ts";
 
 const enabled = Boolean(process.env.DATABASE_URL);
 const organizationId = "10000000-0000-4000-8000-000000000001";
@@ -120,6 +121,21 @@ test("real PostgreSQL: atomic create, dependent task/criteria, concurrent replay
       [executorId],
     );
     for (const fixture of fixtures) await insertApprovedFixture(pool, fixture);
+
+    const visibleMemberships = await withTenantTransaction(pool, organizationId, (client) =>
+      client.query("SELECT organization_id,principal_id FROM public.principal_memberships ORDER BY principal_id"),
+    );
+    assert.ok(visibleMemberships.rows.length >= 2);
+    assert.ok(visibleMemberships.rows.every((row) => row.organization_id === organizationId));
+    await assert.rejects(
+      withTenantTransaction(pool, organizationId, (client) =>
+        client.query(
+          "UPDATE public.principal_memberships SET status='revoked' WHERE organization_id=$1 AND principal_id=$2",
+          [organizationId, actorId],
+        ),
+      ),
+      /permission denied for table principal_memberships/,
+    );
 
     const command = (fixture) => ({
       organizationId, approvalRequestId: fixture.approvalRequestId,

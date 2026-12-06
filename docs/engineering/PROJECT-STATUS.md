@@ -53,7 +53,7 @@ Last checked on 2026-12-06. All listed open PRs were draft and unmerged.
 | [#9](https://github.com/baMuShadowHunter/ai-company-os/pull/9) | Atomic CEO approval for high-risk task readiness | `feat/atomic-high-risk-task-readiness-approval` / `2f4284b16ace8ecb947e5139dec53746c81d0390` | PR #7 branch | CI #47637561678 passed 53/54 PostgreSQL integration tests; latest #47638025801 running after verified pagination placeholder fix | Draft; stacked on #7 |
 | [#11](https://github.com/baMuShadowHunter/ai-company-os/pull/11) | Temporary CI validation for PR #9 | same head as #9 | `dev` | Closed; not merged | Closed; not merged |
 | [#13](https://github.com/baMuShadowHunter/ai-company-os/pull/13) | Temporary CI validation: approval inbox pagination and task readiness | same head as #9 / `2f4284b16ace8ecb947e5139dec53746c81d0390` | `dev` | Latest full-head CI #47638025801 in progress | Temporary; close after recording; never merge |
-| [#12](https://github.com/baMuShadowHunter/ai-company-os/pull/12) | Evidence-based engineering master record | `docs/engineering-master-record` / `a75bfe6abe72532f6244a8581aed7c29ee8562a0` | `dev` | Updated with latest PR #9 root causes, current head and CI status; review pending | Draft; not merged |
+| [#12](https://github.com/baMuShadowHunter/ai-company-os/pull/12) | Evidence-based engineering master record | `docs/engineering-master-record` / `67e67297a821d22314a61184074149d23e575db1` | `dev` | Current PR #9 head, latest CI and handoff checkpoint reconciled; review pending | Draft; not merged |
 
 Previously reported closed validation/duplicate PRs: #6, #8 and #10. PR #10 was closed as duplicate of #7. Re-check live state before any cleanup action.
 

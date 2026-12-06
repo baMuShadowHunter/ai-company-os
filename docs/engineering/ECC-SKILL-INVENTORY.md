@@ -11,9 +11,9 @@ This is a complete entry-point inventory for the inspected upstream snapshot, no
 
 ## Individual review progress
 
-**170 / 328 skill definitions individually reviewed; 158 remain.** The count includes the targeted definition reviews documented in Batches 1–22. It does not mean supporting references, scripts, tests, dependencies, licenses, installer paths, hooks or platform adapters have all been audited. Category counts below remain name-based triage only.
+**178 / 328 skill definitions individually reviewed; 150 remain.** The count includes the targeted definition reviews documented in Batches 1–23. It does not mean supporting references, scripts, tests, dependencies, licenses, installer paths, hooks or platform adapters have all been audited. Category counts below remain name-based triage only.
 
-Latest detailed reviews: [Batch 21](ECC-SKILL-DEEP-REVIEW-BATCH-21.md) and [Batch 22](ECC-SKILL-DEEP-REVIEW-BATCH-22.md).
+Latest detailed reviews: [Batch 22](ECC-SKILL-DEEP-REVIEW-BATCH-22.md) and [Batch 23](ECC-SKILL-DEEP-REVIEW-BATCH-23.md).
 
 ## How ECC's skill mechanism works (verified from the reference audit)
 
@@ -175,3 +175,7 @@ Reviewed eight additional definitions: `fal-ai-media`, `fastapi-patterns`, `fina
 
 ## Deep-review batch 22 — 2026-12-06
 Reviewed eight additional definitions: `generating-python-installer`, `git-workflow`, `godot-patterns`, `godot-testing`, `golang-patterns`, `golang-testing`, `growth-log`, and `healthcare-cdss-patterns`. Cumulative individual definition review: **170/328**; **158 remain**. Key adaptations: repository-aware Git operations, layered QA, and evidence-based reusable learning candidates. Windows packaging, game-engine and Go tooling remain off-stack; clinical decision support was excluded as high-stakes and outside scope. Full findings: [ECC-SKILL-DEEP-REVIEW-BATCH-22.md](./ECC-SKILL-DEEP-REVIEW-BATCH-22.md).
+
+
+## Deep-review batch 23 — 2026-12-06
+Reviewed eight additional definitions: `healthcare-emr-patterns`, `healthcare-eval-harness`, `healthcare-phi-compliance`, `hexagonal-architecture`, `hipaa-compliance`, `homelab-network-readiness`, `homelab-network-setup`, and `homelab-pihole-dns`. Cumulative individual definition review: **178/328**; **150 remain**. Key adaptations: validate generic tenant isolation/auditability in our own architecture, use ports/adapters selectively, and require topology/rollback evidence for network changes. Healthcare/clinical material was excluded from product adoption; homelab workflows remain off-scope. Full findings: [ECC-SKILL-DEEP-REVIEW-BATCH-23.md](./ECC-SKILL-DEEP-REVIEW-BATCH-23.md).

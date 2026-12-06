@@ -11,7 +11,7 @@
 - The application service permits consumption only from a service or runtime-worker principal.
 - Generic approval transitions use a tenant transaction. The `task.ready` approval path now invokes a task transition applier inside that same transaction.
 - The task service now blocks `mark_ready` when immutable manager-plan provenance says `requires_ceo_approval=true`.
-- Migration `20261206001000_task_readiness_approval_permission.sql` registers the explicit `approval.decide` permission and grants it only to active Founder & CEO roles. The PostgreSQL proof applies this migration before seeding the CEO approval authority.
+- Existing migration `20261205000200_company_approval_foundation.sql` already registers `approval.decide` and grants it to the Founder & CEO. The main PostgreSQL proof must apply this existing durable approval migration before task/approval repository integration tests; it must not invent a duplicate permission migration.
 
 ## Implemented direction
 

@@ -328,7 +328,7 @@ export class PostgresApprovalRepository {
         const snapshotResult = await client.query<ApprovalSnapshotRow>(
           `SELECT action_type,target_resource_type,target_resource_id,payload_hash,preview_hash,payload_snapshot
            FROM public.approval_payload_snapshots
-           WHERE organization_id=$1::uuid AND approval_request_id=$2::uuid FOR SHARE`,
+           WHERE organization_id=$1::uuid AND approval_request_id=$2::uuid`,
           [input.organizationId,input.approvalRequestId],
         );
         const snapshotRow = snapshotResult.rows[0];

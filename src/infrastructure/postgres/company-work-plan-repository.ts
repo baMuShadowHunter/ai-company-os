@@ -228,7 +228,7 @@ export class PostgresCompanyWorkPlanRepository implements CompanyWorkPlanReposit
   const criteria=taskIds.length?await client.query<CriterionRow>(`SELECT task_id AS "taskId",criterion_id AS id,description FROM public.task_acceptance_criteria WHERE organization_id=$1::uuid AND task_id=ANY($2::uuid[]) ORDER BY task_id,position`,[org,taskIds]):{rows:[] as CriterionRow[]};
   const byTask=new Map<string,{id:string;description:string}[]>();
   for(const item of criteria.rows){const values=byTask.get(item.taskId)??[];values.push({id:item.id,description:item.description});byTask.set(item.taskId,values);}
-  const byWorkItem=new Map(rows.rows.map(row=>[row.workItemId,{id:row.id,title:row.title,state:row.state,accountableOwnerPrincipalId:row.accountableOwnerPrincipalId,assigneePrincipalId:row.assigneePrincipalId,acceptanceCriteria:byTask.get(row.id)??[]}]));
+  const byWorkItem=new Map<string,CompanyWorkPlanDraftTaskSummary>(rows.rows.map(row=>[row.workItemId,{id:row.id,title:row.title,state:row.state,accountableOwnerPrincipalId:row.accountableOwnerPrincipalId,assigneePrincipalId:row.assigneePrincipalId,acceptanceCriteria:byTask.get(row.id)??[]}] as const));
   const ordered=workItems.map(item=>byWorkItem.get(item.id)).filter((item):item is CompanyWorkPlanDraftTaskSummary=>!!item);
   return ordered;
  }

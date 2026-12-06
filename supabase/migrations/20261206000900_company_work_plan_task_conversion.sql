@@ -70,6 +70,8 @@ BEGIN
 END;
 $$;
 
+ALTER TABLE public.company_work_plan_task_links OWNER TO company_os_schema_owner;
+ALTER TABLE public.company_work_plan_task_dependencies OWNER TO company_os_schema_owner;
 GRANT SELECT,INSERT ON public.company_work_plan_task_links,public.company_work_plan_task_dependencies TO company_os_runtime;
 REVOKE UPDATE,DELETE ON public.company_work_plan_task_links,public.company_work_plan_task_dependencies FROM company_os_runtime;
 

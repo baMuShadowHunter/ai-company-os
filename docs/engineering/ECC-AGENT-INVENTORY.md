@@ -4,7 +4,7 @@
 **Pinned ref:** 4adeee6732a12d1540f49a4d50a38ce8c97f9a53
 **Inventory date:** 2026-12-06
 **Source:** Exact top-level agents directory at the pinned ref.
-**Definition review progress:** 16/72 individually reviewed; 56 remain.
+**Definition review progress:** 24/72 individually reviewed; 48 remain.
 **Scope:** Agent prompt definitions only. This is separate from the completed 328/328 skill-definition review.
 
 ## Agent definitions
@@ -13,16 +13,16 @@
 - [x] agent-evaluator
 - [x] architect
 - [ ] bengali-reviewer
-- [ ] build-error-resolver
+- [x] build-error-resolver
 - [x] chief-of-staff
-- [ ] code-architect
-- [ ] code-explorer
+- [x] code-architect
+- [x] code-explorer
 - [x] code-reviewer
-- [ ] code-simplifier
-- [ ] comment-analyzer
-- [ ] commit-reviewer
-- [ ] conversation-analyzer
-- [ ] cpp-build-resolver
+- [x] code-simplifier
+- [x] comment-analyzer
+- [x] commit-reviewer
+- [x] conversation-analyzer
+- [x] cpp-build-resolver
 - [ ] cpp-reviewer
 - [ ] csharp-reviewer
 - [ ] dart-build-resolver
@@ -93,4 +93,4 @@
 
 ## Current checkpoint
 
-Batch 1 covers a11y-architect, agent-evaluator, architect, chief-of-staff, code-reviewer, planner, security-reviewer and tdd-guide. Batch 2 covers database-reviewer, e2e-runner, doc-updater, docs-lookup, performance-optimizer, silent-failure-hunter, spec-miner and harness-optimizer. See the two agent deep-review reports.
+Batch 1 covers a11y-architect, agent-evaluator, architect, chief-of-staff, code-reviewer, planner, security-reviewer and tdd-guide. Batch 2 covers database-reviewer, e2e-runner, doc-updater, docs-lookup, performance-optimizer, silent-failure-hunter, spec-miner and harness-optimizer. Batch 3 covers build-error-resolver, code-architect, code-explorer, code-simplifier, comment-analyzer, commit-reviewer, conversation-analyzer and cpp-build-resolver. See the agent deep-review reports.

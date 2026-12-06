@@ -11,9 +11,9 @@ This is a complete entry-point inventory for the inspected upstream snapshot, no
 
 ## Individual review progress
 
-**106 / 328 skill definitions individually reviewed; 222 remain.** The count includes the targeted definition reviews documented in Batches 1–14. It does not mean supporting references, scripts, tests, dependencies, licenses, installer paths, hooks or platform adapters have all been audited. Category counts below remain name-based triage only.
+**114 / 328 skill definitions individually reviewed; 214 remain.** The count includes the targeted definition reviews documented in Batches 1–15. It does not mean supporting references, scripts, tests, dependencies, licenses, installer paths, hooks or platform adapters have all been audited. Category counts below remain name-based triage only.
 
-Latest detailed reviews: [Batch 13](ECC-SKILL-DEEP-REVIEW-BATCH-13.md) and [Batch 14](ECC-SKILL-DEEP-REVIEW-BATCH-14.md).
+Latest detailed reviews: [Batch 14](ECC-SKILL-DEEP-REVIEW-BATCH-14.md) and [Batch 15](ECC-SKILL-DEEP-REVIEW-BATCH-15.md).
 
 ## How ECC's skill mechanism works (verified from the reference audit)
 
@@ -143,3 +143,7 @@ Reviewed: agentic-os, dev-team, automation-audit-ops, production-audit, module-g
 
 ## Deep-review batch 14 — 2026-12-06
 Reviewed eight additional definitions: `agent-payment-x402`, `agent-sort`, `ai-first-engineering`, `android-clean-architecture`, `angular-developer`, `api-connector-builder`, `article-writing`, and `benchmark-methodology`. Cumulative individual definition review: **106/328**; **222 remain**. The payment skill is marked community-origin and was rejected for direct adoption; Android/Angular remain off-stack library references. Full findings and boundaries: [ECC-SKILL-DEEP-REVIEW-BATCH-14.md](./ECC-SKILL-DEEP-REVIEW-BATCH-14.md). No packages, scripts, wallets, payment infrastructure or upstream code were executed/imported.
+
+
+## Deep-review batch 15 — 2026-12-06
+Reviewed eight additional definitions: `benchmark-optimization-loop`, `brand-discovery`, `brand-voice`, `blueprint`, `brownfield-retrospective`, `bun-runtime`, `canary-watch`, and `carrier-relationship-management`. Cumulative individual definition review: **114/328**; **214 remain**. Strongly reusable concepts include bounded benchmark optimization and evidence-led brownfield audits; community-origin blueprint guidance was adapted selectively, while freight/logistics content remains out of scope. Full findings: [ECC-SKILL-DEEP-REVIEW-BATCH-15.md](./ECC-SKILL-DEEP-REVIEW-BATCH-15.md). No upstream code or dependencies were executed/imported.

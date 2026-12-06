@@ -49,3 +49,17 @@ test("invalid server executor identity is rejected at composition time", () => {
     executorPrincipalId: "not-a-uuid",
   }), TypeError);
 });
+
+
+test("non-human principals cannot initiate import execution even if the authorization adapter would allow it", async () => {
+  let authorizationCalled = false;
+  let repositoryCalled = false;
+  const service = new WorkspaceImportExecutionService({
+    authorization: { async isAllowed() { authorizationCalled = true; return true; } },
+    repository: { async execute() { repositoryCalled = true; throw new Error("must not execute"); } },
+    executorPrincipalId: "44000000-0000-4000-8000-000000000004",
+  });
+  await assert.rejects(service.execute({ ...context, principalKind: "agent" }, command), WorkspaceImportExecutionForbiddenError);
+  assert.equal(authorizationCalled, false);
+  assert.equal(repositoryCalled, false);
+});

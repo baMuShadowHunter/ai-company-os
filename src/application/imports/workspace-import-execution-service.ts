@@ -59,6 +59,7 @@ export class WorkspaceImportExecutionService {
         !Number.isSafeInteger(command.expectedApprovalVersion) || command.expectedApprovalVersion < 0) {
       throw new TypeError("Workspace import execution requires a verified organization context and valid approval version.");
     }
+    if (context.principalKind !== "human") throw new WorkspaceImportExecutionForbiddenError();
     const allowed = await this.authorization.isAllowed({
       actorPrincipalId: context.principalId,
       organizationId: context.organizationId,

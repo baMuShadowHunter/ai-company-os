@@ -16,6 +16,7 @@ run_sql supabase/migrations/20261206000400_workspace_import_service_principal_su
 run_sql supabase/migrations/20261206000500_company_runtime_membership_read.sql
 run_sql supabase/migrations/20261206000600_lock_active_tenant_principals.sql
 run_sql db/proof/002-seed.sql
+run_sql supabase/migrations/20261206000100_workspace_import_execution_authorization.sql
 run_sql db/proof/008-runtime-principal-authorization.sql
 run_sql db/proof/009-service-principal-lock.sql
 run_sql db/proof/010-approval-consumer-grant-lock.sql

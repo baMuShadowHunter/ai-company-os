@@ -367,3 +367,11 @@ Append a dated entry below for every substantial engineering batch.
 - Adaptations: evidence-based contained recovery; future isolated gateway smoke-test contract; workload-specific PostgreSQL review; behavior-first React tests; capability contracts; fail-closed task scope binding; canonical live truth vs curated knowledge.
 - Deferred/rejected direct use of Claude Stop-hook paths, Claude slash commands, MCP memory tool assumptions, Linear workflow and generic PostgreSQL/Supabase snippets. No upstream code or dependency imported.
 - Detailed findings: docs/engineering/ECC-SKILL-DEEP-REVIEW-BATCH-5.md.
+
+
+### ECC deep-review batch 6 — 2026-12-06
+- Reviewed seven relevant skills: agentic-os, dev-team, automation-audit-ops, production-audit, module-governance, recursive-decision-ledger, and council. The manufacturing-specific quality-nonconformance skill was excluded from the relevant count due to domain mismatch.
+- Key adaptations: application-owned orchestration kernel and durable tenant-scoped state; analysis-only specialist lenses with bounded untrusted context; evidence-first automation inventory; production readiness beyond CI; minimal canonical module documentation; append-only evaluation ledgers; structured dissent for ambiguous decisions.
+- Cumulative relevant individually reviewed skill bodies: 48/328; 280 remain. This is not a whole-repository audit percentage.
+- No upstream code/dependency imported or runtime automation executed.
+- Detailed findings: docs/engineering/ECC-SKILL-DEEP-REVIEW-BATCH-6.md.

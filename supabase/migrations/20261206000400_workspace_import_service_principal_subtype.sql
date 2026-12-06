@@ -11,6 +11,17 @@ CREATE TABLE IF NOT EXISTS public.service_principals (
 ALTER TABLE public.service_principals ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.service_principals FORCE ROW LEVEL SECURITY;
 REVOKE ALL PRIVILEGES ON TABLE public.service_principals FROM PUBLIC, company_os_runtime;
+DO $revoke_roles$
+DECLARE
+  role_name text;
+BEGIN
+  FOREACH role_name IN ARRAY ARRAY['anon', 'authenticated', 'service_role'] LOOP
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = role_name) THEN
+      EXECUTE format('REVOKE ALL PRIVILEGES ON TABLE public.service_principals FROM %I', role_name);
+    END IF;
+  END LOOP;
+END
+$revoke_roles$;
 
 DROP FUNCTION IF EXISTS public.company_os_lock_active_service_principal(uuid, uuid);
 

@@ -10,5 +10,6 @@ test("workspace import executor identity is a dedicated, inaccessible service su
   assert.match(sql, /v_service_key = 'workspace-import-executor'/);
   assert.match(sql, /FOR SHARE/);
   assert.match(sql, /REVOKE ALL PRIVILEGES ON TABLE public\.service_principals FROM PUBLIC, company_os_runtime/);
+  assert.match(sql, /REVOKE ALL PRIVILEGES ON TABLE public\.service_principals FROM %I/);
   assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.company_os_lock_workspace_import_executor/);
 });

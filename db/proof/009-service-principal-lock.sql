@@ -45,3 +45,21 @@ BEGIN
 END
 $assert$;
 ROLLBACK;
+
+BEGIN;
+UPDATE public.service_principals
+   SET service_key = 'not-the-workspace-import-executor'
+ WHERE principal_id = '44000000-0000-4000-8000-000000000004';
+SET LOCAL ROLE company_os_runtime;
+SET LOCAL app.organization_id = '10000000-0000-4000-8000-000000000001';
+DO $assert$
+BEGIN
+  IF public.company_os_lock_workspace_import_executor(
+    '10000000-0000-4000-8000-000000000001',
+    '44000000-0000-4000-8000-000000000004'
+  ) THEN
+    RAISE EXCEPTION 'a different service key must not be accepted as the workspace import executor';
+  END IF;
+END
+$assert$;
+ROLLBACK;

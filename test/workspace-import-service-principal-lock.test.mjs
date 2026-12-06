@@ -25,5 +25,6 @@ test("isolated PostgreSQL proof rejects wrong principal type, tenant and revoked
   assert.match(script, /20261206000400_workspace_import_service_principal_subtype\.sql/);
   assert.match(script, /009-service-principal-lock\.sql/);
   assert.match(proof, /agent principal must not be accepted/);
+  assert.match(proof, /a different service key must not be accepted/);
   assert.match(proof, /revoked service membership must fail closed/);
 });

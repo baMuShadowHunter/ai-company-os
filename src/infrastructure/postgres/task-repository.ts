@@ -193,7 +193,9 @@ export class PostgresTaskRepository implements TaskRepositoryPort {
     );
     const provenance = provenanceResult.rows[0];
     if (!provenance) throw new TaskReadinessApprovalConflictError("The approved plan provenance no longer authorizes a CEO readiness decision.");
-    const binding = createTaskReadinessApprovalBinding(task, provenance);
+    let binding;
+    try { binding = createTaskReadinessApprovalBinding(task, provenance); }
+    catch (error) { throw new TaskReadinessApprovalConflictError(error instanceof Error ? error.message : undefined); }
     if (binding.payloadHash !== input.payloadHash || binding.payloadSnapshot !== input.payloadSnapshot) {
       throw new TaskReadinessApprovalConflictError("The current task contract or plan provenance does not match the immutable CEO-reviewed snapshot.");
     }

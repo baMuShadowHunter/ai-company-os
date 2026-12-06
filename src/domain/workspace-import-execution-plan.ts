@@ -1,4 +1,4 @@
-import type { ApprovedWorkspaceImport } from "./approved-workspace-import.ts";
+import type { VerifiedWorkspaceImportApproval } from "./approved-workspace-import.ts";
 import type { ReviewedImportDecision } from "./import-approval-binding.ts";
 
 export interface WorkspaceImportExecutionPlan {
@@ -39,7 +39,7 @@ export interface TaskImportPlan {
 export class WorkspaceImportPlanError extends Error {
   constructor(message: string) { super(message); this.name = "WorkspaceImportPlanError"; }
 }
-const PROJECT_KEY = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const PROJECT_KEY = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;\nconst UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 function object(value: unknown, label: string): Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new WorkspaceImportPlanError(`Approved ${label} must be an object.`);
   return value as Record<string, unknown>;
@@ -64,12 +64,12 @@ function decisionMap(decisions: readonly ReviewedImportDecision[]): Map<string, 
  * current cloud schema remain auditable instead of being silently discarded.
  */
 export function buildWorkspaceImportExecutionPlan(input: {
-  readonly verified: ApprovedWorkspaceImport;
+  readonly verified: VerifiedWorkspaceImportApproval;
   readonly actorPrincipalId: string;
   readonly newId: () => string;
 }): WorkspaceImportExecutionPlan {
   const { verified } = input;
-  const actorPrincipalId = requiredText(input.actorPrincipalId, "execution actor principal ID", 128);
+  const actorPrincipalId = requiredText(input.actorPrincipalId, "execution actor principal ID", 128);\n  if (!UUID.test(actorPrincipalId)) throw new WorkspaceImportPlanError("Execution actor must be an authenticated principal UUID.");
   if (typeof input.newId !== "function") throw new WorkspaceImportPlanError("A server-side target ID generator is required.");
   const { approval, binding, snapshot } = verified;
   const decisions = decisionMap(snapshot.decisions);
@@ -150,9 +150,9 @@ export function buildWorkspaceImportExecutionPlan(input: {
     });
   });
   return Object.freeze({
-    organizationId: approval.organizationId, sourceWorkspaceId: binding.target.resourceId.split(":").slice(1).join(":"),
+    organizationId: approval.organizationId, sourceWorkspaceId: requiredText(snapshot.preview.workspaceId, "approved source workspace ID", 200),
     approvalRequestId: approval.id, approvalVersion: approval.version,
-    approvalPayloadHash: approval.payloadHash ?? "", mappingContractVersion: snapshot.mappingContractVersion,
+    approvalPayloadHash: requiredText(approval.payloadHash, "approved payload hash", 80), mappingContractVersion: snapshot.mappingContractVersion,
     projects: Object.freeze(projects), tasks: Object.freeze(tasks),
   });
 }

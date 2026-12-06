@@ -256,3 +256,9 @@ The inspected upstream LICENSE is MIT. It permits reuse, modification and distri
 A fresh recursive Git tree query of upstream `main` returned commit `4adeee6732a12d1540f49a4d50a38ce8c97f9a53`, 6,756 entries, `truncated=false`. Exact path counts: 328 `skills/*/SKILL.md` entry points, 72 agent Markdown entry points, 99 command Markdown files, 12 hook paths and 444 `scripts/` paths. Earlier tree total 4,951 is stale and must not be reused for this snapshot. The 328 skill count remains unchanged.
 
 A targeted deep review of nine skills plus selected supporting scripts/references is documented in [ECC-SKILL-DEEP-REVIEW.md](./ECC-SKILL-DEEP-REVIEW.md). This does not complete the all-328 body audit.
+
+
+
+## Deep-review batch 2 — 2026-12-06
+
+Eight additional skill definitions and selected supporting implementation/tests were reviewed. Findings, adoption decisions and limits are recorded in [ECC-SKILL-DEEP-REVIEW-BATCH-2.md](./ECC-SKILL-DEEP-REVIEW-BATCH-2.md). Total individually deep-reviewed skill bodies: 17 of 328. The remaining 311 skill bodies and broader repository support-code audit are still pending. No upstream code or dependency imported.

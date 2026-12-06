@@ -252,7 +252,7 @@ test("authorized CEO can list persisted manager proposals for an active project"
   const { service, calls } = setup({ plans: [{ id: "plan-1", state: "awaiting_ceo_review" }] });
   const result = await service.listForProject(context, "project-1");
   assert.equal(result.ok, true);
-  if (result.ok) { assert.equal(result.items.length, 1); assert.equal(result.canDecide, true); }
+  if (result.ok) { assert.equal(result.items.length, 1); assert.equal(result.canDecide, true); assert.equal(result.canCreateDraftTasks, true); }
   assert.deepEqual(calls.listed, [{ orgId: context.organizationId, projectId: "project-1" }]);
   assert.equal(result.profiles.length, 2);
   assert.equal("principalId" in result.profiles[0], false);

@@ -103,11 +103,11 @@ test("serves the built React Founder workspace under /app without replacing the 
 
 test("public client config exposes only the Supabase URL and publishable key",async()=>{
  const app=buildApiApp({async checkReadiness(){return true;},supabaseClientConfig:{url:"https://example.supabase.co",publishableKey:"sb_publishable_test"}});
- try{const r=await app.inject({method:"GET",url:"/api/v1/client-config"});assert.equal(r.statusCode,200);assert.equal(r.headers["cache-control"],"no-store");assert.deepEqual(r.json(),{authConfigured:true,supabaseUrl:"https://example.supabase.co",supabasePublishableKey:"sb_publishable_test"});}finally{await app.close();}
+ try{const r=await app.inject({method:"GET",url:"/api/v1/client-config"});assert.equal(r.statusCode,200);assert.equal(r.headers["cache-control"],"no-store");assert.deepEqual(r.json(),{authConfigured:true,supabaseUrl:"https://example.supabase.co",supabasePublishableKey:"sb_publishable_test",workspaceImportExecutionConfigured:false});}finally{await app.close();}
 });
 test("client config stays disabled in local-only mode",async()=>{
  const app=buildApiApp({async checkReadiness(){return true;}});
- try{const r=await app.inject({method:"GET",url:"/api/v1/client-config"});assert.deepEqual(r.json(),{authConfigured:false});}finally{await app.close();}
+ try{const r=await app.inject({method:"GET",url:"/api/v1/client-config"});assert.deepEqual(r.json(),{authConfigured:false,workspaceImportExecutionConfigured:false});}finally{await app.close();}
 });
 test("identity organizations lists memberships for the verified principal",async()=>{
  const app=buildApiApp({async checkReadiness(){return true;},organizationContext:{

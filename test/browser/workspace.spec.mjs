@@ -321,3 +321,99 @@ test("authenticated CEO inbox reviews immutable evidence and records a human dec
   expect(decisionBody).toMatchObject({ expectedVersion: 2, command: { type: "decide", outcome: "approved" } });
   await expect(page.getByText("No approval requests are waiting for review.")).toBeVisible();
 });
+
+
+test("CEO can explicitly execute an approved workspace import through the authenticated atomic endpoint", async ({ page }) => {
+  const organizationId = "10000000-0000-4000-8000-000000000001";
+  const principalId = "20000000-0000-4000-8000-000000000002";
+  const approvalId = "40000000-0000-4000-8000-000000000004";
+  const payload = JSON.stringify({
+    sourceRecords: {
+      projects: [{ id: "project-1", name: "Project One" }],
+      tasks: [{ id: "task-1", title: "Task One", projectId: "project-1" }],
+      people: [],
+    },
+    decisions: [],
+    principalMappings: { resolved: { preservedLocalOnlyReferences: [] } },
+  });
+  let executionBody;
+  let executed = false;
+
+  await page.route("**/api/v1/client-config", route => route.fulfill({
+    status: 200, contentType: "application/json",
+    body: JSON.stringify({
+      authConfigured: true,
+      supabaseUrl: "https://test-project.supabase.co",
+      supabasePublishableKey: "test-publishable-key",
+      workspaceImportExecutionConfigured: true,
+    }),
+  }));
+  await page.route("**/api/v1/identity/organizations", route => route.fulfill({
+    status: 200, contentType: "application/json",
+    body: JSON.stringify({ organizations: [{ organizationId, slug: "personal-company", displayName: "Personal Company", status: "active" }] }),
+  }));
+  await page.route("**/api/v1/identity/context", route => route.fulfill({
+    status: 200, contentType: "application/json",
+    body: JSON.stringify({ principalId, principalKind: "human", organizationId }),
+  }));
+  await page.route("**/api/v1/projects?**", route => route.fulfill({
+    status: 200, contentType: "application/json",
+    body: JSON.stringify({ ok: true, page: { items: [], total: 0, limit: 50, offset: 0 } }),
+  }));
+  await page.route("**/api/v1/tasks?**", route => route.fulfill({
+    status: 200, contentType: "application/json",
+    body: JSON.stringify({ ok: true, page: { items: [], total: 0, limit: 50, offset: 0 } }),
+  }));
+  await page.route("**/api/v1/approvals?**", route => {
+    const state = new URL(route.request().url()).searchParams.get("state");
+    const items = state === "approved" && !executed ? [{
+      approval: {
+        id: approvalId, requesterPrincipalId: "30000000-0000-4000-8000-000000000003",
+        state: "approved", version: 3, actionType: "company.workspace_import.commit",
+        target: { resourceType: "company_workspace_import", resourceId: organizationId + ":workspace-demo" },
+        payloadHash: "sha256:" + "a".repeat(64), expiresAt: "2026-12-07T00:00:00.000Z",
+        createdAt: "2026-12-06T10:00:00.000Z",
+      },
+      snapshot: {
+        actionType: "company.workspace_import.commit",
+        target: { resourceType: "company_workspace_import", resourceId: organizationId + ":workspace-demo" },
+        payloadHash: "sha256:" + "a".repeat(64), previewHash: "sha256:" + "b".repeat(64),
+        payloadSnapshot: payload,
+      },
+    }] : [];
+    return route.fulfill({
+      status: 200, contentType: "application/json",
+      body: JSON.stringify({ page: { items, total: items.length, limit: 100, offset: 0 } }),
+    });
+  });
+  await page.route("**/api/v1/workspace-imports/approval-requests/" + approvalId + "/execute", async route => {
+    executionBody = route.request().postDataJSON();
+    executed = true;
+    await route.fulfill({
+      status: 201, contentType: "application/json",
+      body: JSON.stringify({ execution: {
+        status: "executed", records: [
+          { outcome: "created" }, { outcome: "reused" }, { outcome: "skipped" },
+        ],
+      } }),
+    });
+  });
+  await page.evaluate(() => {
+    const now = Math.floor(Date.now() / 1000);
+    localStorage.setItem("sb-test-project-auth-token", JSON.stringify({
+      access_token: "browser-test-access-token", refresh_token: "browser-test-refresh-token",
+      token_type: "bearer", expires_in: 3600, expires_at: now + 3600,
+      user: { id: "20000000-0000-4000-8000-000000000002", aud: "authenticated", role: "authenticated",
+        email: "founder@example.test", app_metadata: { provider: "email", providers: ["email"] },
+        user_metadata: {}, identities: [], created_at: "2026-12-01T00:00:00.000Z" },
+    }));
+  });
+  await page.reload();
+  await page.getByRole("button", { name: "Connect account" }).click();
+  await expect(page.getByRole("heading", { name: "Approved imports ready to execute" })).toBeVisible();
+  await expect(page.getByText("Inspect approved import evidence")).toBeVisible();
+  page.on("dialog", dialog => dialog.accept());
+  await page.getByRole("button", { name: "Execute approved import" }).click();
+  await expect(page.getByText("Import transaction committed: 1 created, 1 reused, 1 skipped. The approval is consumed.")).toBeVisible();
+  expect(executionBody).toEqual({ expectedVersion: 3 });
+});

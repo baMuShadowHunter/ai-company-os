@@ -66,6 +66,8 @@
 .approval-inbox-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
 .approval-inbox-heading h3{margin:5px 0;font:700 16px Manrope;color:var(--text)}
 .approval-inbox-heading p,.approval-footnote{max-width:760px;margin:4px 0 0;color:var(--muted);font-size:11px;line-height:1.55}
+.approved-imports{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
+.approved-imports .approval-list{margin-top:10px}
 .approval-inbox-count{display:flex;align-items:baseline;gap:8px;margin:14px 0;color:var(--muted);font-size:11px}
 .approval-inbox-count strong{font:700 22px Manrope;color:var(--text)}
 .approval-list{display:grid;gap:10px}

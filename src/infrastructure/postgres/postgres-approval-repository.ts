@@ -326,7 +326,7 @@ export class PostgresApprovalRepository {
         const executive = await client.query<{ id: string }>(
           `SELECT a.id
            FROM public.principal_role_assignments a
-           JOIN public.principals p ON p.id=a.principal_id AND p.principal_kind='human'
+           JOIN public.principals p ON p.id=a.principal_id AND p.kind='human'
            JOIN public.organization_roles r ON r.organization_id=a.organization_id AND r.id=a.role_id
            JOIN public.organization_role_permissions rp ON rp.organization_id=r.organization_id AND rp.role_id=r.id
            WHERE a.organization_id=$1::uuid AND a.principal_id=$2::uuid

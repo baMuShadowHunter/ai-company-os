@@ -155,21 +155,23 @@ export function ApprovalInbox({ accessToken, context, executionConfigured }: { a
       setHistoryError(reason instanceof Error ? reason.message : "Approval history could not be loaded.");
     } finally { setHistoryLoadingId(null); }
   };
-  const decide = async (item: ApprovalItem, outcome: "approved" | "rejected") => {
+  const decide = async (item: ApprovalItem, outcome: "approved" | "rejected" | "changes_requested") => {
     const approval = item.approval;
     if (context.principalKind !== "human" || approval.requesterPrincipalId === context.principalId || busyId) return;
-    const reason = outcome === "rejected" ? window.prompt("Why are you rejecting this request?") : null;
-    if (outcome === "rejected" && (!reason || !reason.trim())) return;
+    const reason = outcome !== "approved" ? window.prompt(outcome === "changes_requested" ? "Why are changes required?" : "Why are you rejecting this request?") : null;
+    if (outcome !== "approved" && (!reason || !reason.trim())) return;
+    const findings = outcome === "changes_requested" ? (window.prompt("List the specific changes required, one per line.") ?? "").split("\\n").map(value => value.trim()).filter(Boolean) : [];
+    if (outcome === "changes_requested" && findings.length === 0) return;
     if (outcome === "approved" && !window.confirm(item.approval.actionType === "task.ready" ? "Approve this exact task snapshot and move the task from Draft to Ready? This does not assign a specialist or start work." : "Approve this exact, immutable action snapshot? This records your decision; it does not execute the action.")) return;
     setBusyId(approval.id); setError(""); setNotice("");
     try {
       const response = await fetch("/api/v1/approvals/" + approval.id, {
         method: "PATCH",
         headers: { authorization: "Bearer " + accessToken, "x-organization-id": context.organizationId, "content-type": "application/json", accept: "application/json" },
-        body: JSON.stringify({ expectedVersion: approval.version, command: { type: "decide", outcome, reason, findings: [] } }),
+        body: JSON.stringify({ expectedVersion: approval.version, command: { type: "decide", outcome, reason, findings } }),
       });
       if (!response.ok) throw new Error(await readError(response));
-      setNotice(outcome === "approved" ? (approval.actionType === "task.ready" ? "CEO approved readiness. The task moved to Ready; no specialist was assigned and no work was executed." : "Approval recorded. No provider action was executed.") : "Rejection recorded.");
+      setNotice(outcome === "approved" ? (approval.actionType === "task.ready" ? "CEO approved readiness. The task moved to Ready; no specialist was assigned and no work was executed." : "Approval recorded. No provider action was executed.") : outcome === "changes_requested" ? (approval.actionType === "task.ready" ? "Changes requested. The task remains Draft; revise its contract before resubmitting." : "Changes requested.") : "Rejection recorded.");
       setOffset(0); setItems([]); setRefresh(value => value + 1);
     } catch (reasonError) {
       setError(reasonError instanceof Error ? reasonError.message : "The decision could not be saved.");
@@ -226,7 +228,7 @@ export function ApprovalInbox({ accessToken, context, executionConfigured }: { a
           {isRequester && <p className="approval-warning">You submitted this request. A different authorized human must decide it.</p>}
           {context.principalKind !== "human" && <p className="approval-warning">Only a verified human principal can make this decision.</p>}
           <div className="approval-actions"><button className="button primary compact" type="button" onClick={() => void decide(item, "approved")} disabled={!canDecide || !item.snapshot || !!busyId}>{busyId === approval.id ? "Saving…" : approval.actionType === "task.ready" ? "Approve & mark Ready" : "Approve"}</button>
-            <button className="button secondary compact" type="button" onClick={() => void decide(item, "rejected")} disabled={!canDecide || !item.snapshot || !!busyId}>Reject</button></div>
+            <button className="button secondary compact" type="button" onClick={() => void decide(item, "changes_requested")} disabled={!canDecide || !item.snapshot || !!busyId}>Request changes</button><button className="button secondary compact" type="button" onClick={() => void decide(item, "rejected")} disabled={!canDecide || !item.snapshot || !!busyId}>Reject</button></div>
         </article>;
       })}
     </div>

@@ -24,7 +24,8 @@ export class PostgresOrganizationAuthorization {
         !PERMISSION.test(input.permission) ||
         (input.resourceId !== undefined && !UUID.test(input.resourceId))) return false;
 
-    const resourceType = input.permission.startsWith("project.") || input.permission === "workflow.plan" ? "project"
+    const resourceType = input.permission.startsWith("approval.") ? "approval_request"
+      : input.permission.startsWith("project.") || input.permission === "workflow.plan" ? "project"
       : input.permission.startsWith("task.") || input.permission.startsWith("execution.") ? "task"
       : input.permission.startsWith("workforce.hiring.") ? "workforce_requisition"
       : input.permission.startsWith("workforce.profiles.") ? "workforce_profile"

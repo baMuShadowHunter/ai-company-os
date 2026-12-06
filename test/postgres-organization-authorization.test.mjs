@@ -50,3 +50,13 @@ test("missing permission denies by default", async () => {
   const f = fixture(false);
   assert.equal(await f.subject.isAllowed({ organizationId, actorPrincipalId: principalId, permission: "task.delete" }), false);
 });
+
+
+test("approval permissions support exact approval-request resource grants", async () => {
+  const f = fixture(true);
+  assert.equal(await f.subject.isAllowed({
+    organizationId, actorPrincipalId: principalId, permission: "approval.consume", resourceId,
+  }), true);
+  assert.deepEqual(f.calls[3].values, [organizationId, principalId, "approval.consume", resourceId, "approval_request"]);
+  assert.match(f.calls[3].sql, /public.resource_grants/);
+});

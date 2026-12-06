@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { Pool, PoolClient } from "pg";
+import type { Pool } from "pg";
 import type { ApprovalPayloadSnapshot } from "../../application/approvals/approval-service.ts";
 import {
   transitionApproval,
@@ -154,8 +154,8 @@ function parseMappingDecision(value: unknown): unknown {
   try { return JSON.parse(value); } catch { throw new WorkspaceImportExecutionIntegrityError("The import ledger contains invalid mapping decision JSON."); }
 }
 function generatedIdsForReplay(verified: ReturnType<typeof verifyApprovedWorkspaceImport>, rows: readonly LedgerRow[]): string[] {
-  const bySource = new Map(rows.map((row) => [rowKey(row.sourceRecordKind, row.sourceRecordId), row]));
-  const decisions = new Map(verified.snapshot.decisions.map((decision) => [rowKey(decision.sourceRecordKind, decision.sourceRecordId), decision]));
+  const bySource = new Map(rows.map((row) => [rowKey(row.sourceRecordKind, row.sourceRecordId), row] as const));
+  const decisions = new Map(verified.snapshot.decisions.map((decision) => [rowKey(decision.sourceRecordKind, decision.sourceRecordId), decision] as const));
   const ids: string[] = [];
   for (const source of verified.snapshot.sourceRecords.projects) {
     const decision = decisions.get(rowKey("project", String(source.id)));
@@ -371,17 +371,6 @@ export class PostgresWorkspaceImportExecutionRepository {
     if (state.ledgerRows.length !== 0) throw new WorkspaceImportExecutionIntegrityError("Ledger rows exist while the approval is still approved; automatic execution is unsafe.");
     const { plan, verified } = this.verifyAndBuildPlan(approval, state.snapshot, input.organizationId, input.executorPrincipalId, occurredAt);
 
-    const executor = await client.query<{ authorized: boolean }>(
-      "SELECT public.company_os_lock_workspace_import_executor($1::uuid,$2::uuid) AS authorized",
-      [input.organizationId, input.executorPrincipalId],
-    );
-    if (executor.rows[0]?.authorized !== true) throw new WorkspaceImportExecutionNotAuthorizedError();
-    const grant = await client.query<{ authorized: boolean }>(
-      "SELECT public.company_os_lock_workspace_import_approval_grant($1::uuid,$2::uuid,$3::uuid) AS authorized",
-      [input.organizationId, input.executorPrincipalId, input.approvalRequestId],
-    );
-    if (grant.rows[0]?.authorized !== true) throw new WorkspaceImportExecutionNotAuthorizedError();
-
     await this.lockMappedOwnerMemberships(client, input.organizationId, plan, input.executorPrincipalId);
     const executor = await client.query<{ authorized: boolean }>(
       "SELECT public.company_os_lock_workspace_import_executor($1::uuid,$2::uuid) AS authorized",
@@ -469,7 +458,7 @@ export class PostgresWorkspaceImportExecutionRepository {
       [organizationId, ids],
     );
     if (result.rows.length !== ids.length) throw new WorkspaceImportExecutionIntegrityError("A reviewed project reuse target is missing from this tenant.");
-    const byId = new Map(result.rows.map((row) => [row.id, row]));
+    const byId = new Map(result.rows.map((row) => [row.id, row] as const));
     for (const item of projects.filter((value) => value.action === "reuse")) {
       const row = byId.get(item.targetProjectId ?? "");
       if (!row || numberValue(row.version, "project version") !== numberValue(item.expectedTargetVersion, "expected project version")) {

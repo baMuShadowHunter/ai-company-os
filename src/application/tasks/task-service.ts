@@ -198,9 +198,6 @@ export class TaskService {
 
     const current = await this.dependencies.repository.findById(context.organizationId, taskId);
     if (!current) return { ok: false, code: "not_found", message: "The requested task was not found." };
-    if (command?.type === "mark_ready" && await this.dependencies.repository.requiresPlanTaskApproval(context.organizationId, taskId)) {
-      return { ok: false, code: "approval_required", message: "This plan work item requires a separate CEO approval before it can be marked ready. Plan approval and draft-task creation do not grant high-risk execution approval." };
-    }
     const occurredAt = this.dependencies.clock.now();
     const result = transitionTask(current, command, {
       actorPrincipalId: context.principalId,
@@ -213,6 +210,9 @@ export class TaskService {
         code: result.code === "version_conflict" ? "version_conflict" : "invalid_transition",
         message: result.message,
       };
+    }
+    if (command?.type === "mark_ready" && await this.dependencies.repository.requiresPlanTaskApproval(context.organizationId, taskId)) {
+      return { ok: false, code: "approval_required", message: "This plan work item requires a separate CEO approval before it can be marked ready. Plan approval and draft-task creation do not grant high-risk execution approval." };
     }
     try {
       const saved = await this.dependencies.repository.update(result.task, expectedVersion);

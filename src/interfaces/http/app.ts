@@ -393,7 +393,7 @@ export function buildApiApp(dependencies: ApiDependencies): FastifyInstance {
           if (!context) return reply.code(401).send({ error: { code: "AUTHENTICATION_REQUIRED", message: "Authenticated organization context is required.", requestId: request.id } });
           const result = await dependencies.managerPlanning!.listForProject(context, request.params.projectId);
           if (!result.ok) return reply.code(managerPlanningFailureStatus(result.code)).send({ error: { code: result.code.toUpperCase(), message: result.message, requestId: request.id } });
-          return { ok: true, items: result.items };
+          return { ok: true, items: result.items, profiles: result.profiles ?? [] };
         },
       );
     }

@@ -139,7 +139,7 @@ export class ManagerPlanningService {
   async listForProject(
     context: OrganizationContext,
     projectId: string,
-  ): Promise<{ readonly ok: true; readonly items: readonly CompanyWorkPlanDraft[] } | { readonly ok: false; readonly code: "forbidden" | "invalid_input" | "project_not_found"; readonly message: string }> {
+  ): Promise<{ readonly ok: true; readonly items: readonly CompanyWorkPlanDraft[]; readonly profiles: readonly Pick<ManagerWorkforceProfile, "id" | "title" | "level" | "departmentId" | "status" | "capabilities">[] } | { readonly ok: false; readonly code: "forbidden" | "invalid_input" | "project_not_found" | "planning_context_unavailable"; readonly message: string }> {
     if (!nonBlank(projectId)) return { ok: false, code: "invalid_input", message: "A valid project ID is required." };
     if (context.principalKind !== "human" && context.principalKind !== "agent") {
       return { ok: false, code: "forbidden", message: "Only an authorized human or AI manager may view company plans." };
@@ -155,7 +155,20 @@ export class ManagerPlanningService {
     if (!project || project.organizationId !== context.organizationId || project.status !== "active") {
       return { ok: false, code: "project_not_found", message: "The requested active project was not found." };
     }
-    return { ok: true, items: await this.dependencies.plans.listForProject(context.organizationId, projectId) };
+    try {
+      const [items, profiles] = await Promise.all([
+        this.dependencies.plans.listForProject(context.organizationId, projectId),
+        this.dependencies.workforce.listProfiles(context.organizationId, projectId),
+      ]);
+      return {
+        ok: true,
+        items,
+        profiles: profiles.map(({ id, title, level, departmentId, status, capabilities }) =>
+          ({ id, title, level, departmentId, status, capabilities })),
+      };
+    } catch {
+      return { ok: false, code: "planning_context_unavailable", message: "Manager plan evidence could not be loaded safely." };
+    }
   }
 
   async propose(

@@ -231,6 +231,8 @@ test("authorized CEO can list persisted manager proposals for an active project"
   assert.equal(result.ok, true);
   if (result.ok) assert.equal(result.items.length, 1);
   assert.deepEqual(calls.listed, [{ orgId: context.organizationId, projectId: "project-1" }]);
+  assert.equal(result.profiles.length, 2);
+  assert.equal("principalId" in result.profiles[0], false);
 });
 
 test("unauthorized principal cannot list manager proposals", async () => {

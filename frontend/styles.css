@@ -100,3 +100,24 @@
 .approval-no-history{color:var(--muted);font-size:10px}
 
 .workspace-import-evidence{display:grid;gap:10px;margin:13px 0;padding:14px;border:1px solid var(--line);border-radius:12px;background:#0e1829}.workspace-import-evidence h4{margin:5px 0 0;color:#dce7f8;font-size:11px}.workspace-import-evidence p{margin:0;color:var(--muted);font-size:10px}.workspace-import-evidence ul{display:grid;gap:8px;margin:0;padding:0;list-style:none}.workspace-import-evidence li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:9px 10px;border:1px solid #26364f;border-radius:8px;background:#111d30}.workspace-import-evidence li strong{min-width:0;overflow-wrap:anywhere;color:#e7eef9;font-size:10px}.workspace-import-evidence li span{color:#b9c9e3;font-size:10px;text-transform:capitalize}.workspace-import-evidence li small{grid-column:1/-1;color:#91a3bd;font-size:9px;line-height:1.5;overflow-wrap:anywhere}.approval-import-summary{display:flex;flex-wrap:wrap;gap:8px}.approval-import-summary span{padding:6px 9px;border:1px solid #30425f;border-radius:8px;color:#9fb0ca;font-size:9px}.approval-import-summary strong{color:#eaf0fa}.approval-evidence-raw{margin-top:10px}
+
+.manager-plan-panel{margin-top:18px;padding:18px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
+.manager-plan-heading{display:flex;justify-content:space-between;gap:16px;margin-bottom:14px}
+.manager-plan-heading h3{margin:4px 0 6px}
+.manager-plan-heading p{max-width:760px;color:var(--muted);margin:0}
+.manager-plan-field{display:grid;gap:7px;margin:12px 0;color:var(--text);font-weight:600}
+.manager-plan-field input,.manager-plan-field textarea,.manager-plan-field select{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--surface-raised);color:var(--text);font:inherit}
+.manager-plan-form{padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--surface-raised)}
+.manager-plan-list{margin-top:18px}
+.manager-plan-list-heading{display:flex;align-items:center;justify-content:space-between}
+.manager-plan-list-heading h4{margin:0}
+.manager-plan-list-heading span{color:var(--muted);font-variant-numeric:tabular-nums}
+.manager-plan-card{margin-top:12px;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--surface-raised)}
+.manager-plan-card-top{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--muted);font-size:12px}
+.manager-plan-card h4{margin:12px 0 6px}
+.manager-plan-meta{color:var(--muted);font-size:13px}
+.manager-plan-work-items{display:grid;gap:10px;padding-left:22px}
+.manager-plan-work-items li{padding:10px 12px;border:1px solid var(--line);border-radius:10px}
+.manager-plan-work-items li>strong,.manager-plan-work-items li>span{display:block}
+.manager-plan-work-items li>span,.manager-plan-work-items li>p{color:var(--muted);font-size:13px;margin:5px 0}
+@media(max-width:640px){.manager-plan-panel{padding:13px}.manager-plan-card-top{align-items:flex-start;flex-direction:column}}

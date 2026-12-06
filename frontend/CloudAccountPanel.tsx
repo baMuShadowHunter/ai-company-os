@@ -3,8 +3,9 @@ import { createClient,type Session,type SupabaseClient } from "@supabase/supabas
 import { useMemo } from "react";
 import { buildMigrationPreview } from "./migration-preview";
 import { ApprovalInbox } from "./ApprovalInbox";
+import { ManagerPlanPanel } from "./ManagerPlanPanel";
 import type { WorkspaceState } from "./workspace";
-interface PublicClientConfig{authConfigured:boolean;supabaseUrl?:string;supabasePublishableKey?:string;workspaceImportExecutionConfigured?:boolean;}
+interface PublicClientConfig{authConfigured:boolean;supabaseUrl?:string;supabasePublishableKey?:string;workspaceImportExecutionConfigured?:boolean;geminiConfigured?:boolean;managerPlanningAvailable?:boolean;}
 interface Organization{organizationId:string;slug:string;displayName:string;status:"active";}
 interface OrganizationContext{principalId:string;principalKind:string;organizationId:string;}
 interface CloudProject{id:string;key:string;name:string;status:string;version:number;}
@@ -120,6 +121,7 @@ export function CloudAccountPanel({onClose,localWorkspace}:{onClose:()=>void;loc
    {cloudData&&<p className="cloud-data-footnote">Complete paginated inventory: {cloudData.projects.length} of {cloudData.projectTotal} projects and {cloudData.tasks.length} of {cloudData.taskTotal} tasks, read at {new Date(cloudData.snapshotAt).toLocaleString()}. This is a read-only snapshot, not a transactionally consistent database snapshot; changes made while pages are being read may require refreshing. Local records are not merged.</p>}
   </section>}
   {session&&verifiedContext&&<ApprovalInbox accessToken={session.access_token} context={verifiedContext} executionConfigured={!!config?.workspaceImportExecutionConfigured} />}
+  {session&&verifiedContext&&<ManagerPlanPanel accessToken={session.access_token} context={verifiedContext} projects={cloudData?.projects??[]} planningAvailable={!!config?.managerPlanningAvailable} geminiConfigured={!!config?.geminiConfigured} />}
   {message&&<p className={"auth-message "+messageKind} role={messageKind==="error"?"alert":"status"}>{message}</p>}
  </section>;
 }

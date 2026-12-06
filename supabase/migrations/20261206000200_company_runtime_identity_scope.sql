@@ -18,7 +18,7 @@ AS $function$
   ), false);
 $function$;
 
-REVOKE ALL ON FUNCTION public.company_os_is_active_tenant_principal(uuid, uuid) FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION public.company_os_is_active_tenant_principal(uuid, uuid) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.company_os_is_active_tenant_principal(uuid, uuid) TO company_os_runtime;
 REVOKE SELECT ON TABLE public.principals FROM company_os_runtime;
 COMMENT ON FUNCTION public.company_os_is_active_tenant_principal(uuid, uuid) IS

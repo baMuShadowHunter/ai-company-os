@@ -12,6 +12,7 @@ test("runtime identity migration restores tenant membership RLS without granting
   assert.match(sql, /SECURITY DEFINER/);
   assert.match(sql, /current_setting\('app\.organization_id', true\)/);
   assert.match(sql, /REVOKE SELECT ON TABLE public\.principals FROM company_os_runtime/);
+  assert.match(sql, /REVOKE ALL ON FUNCTION public\.company_os_is_active_tenant_principal[^\n]*FROM PUBLIC/);
   assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.company_os_is_active_tenant_principal/);
   assert.match(sql, /SET search_path = pg_catalog, public/);
 });

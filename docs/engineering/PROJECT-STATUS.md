@@ -505,3 +505,15 @@ Append a dated entry below for every substantial engineering batch.
 - Updated `docs/architecture/skill-intelligence-system.md` with all-328 definition review completion, support-code audit findings, actual QA entrypoints, and safer first-party evaluator requirements.
 - No upstream code or dependencies were imported. No test suite, provider, package, migration, external service or deployment was executed.
 - Next priority: complete the support-code audit of high-value orchestration/evaluation assets; inspect the current product's test/CI evidence and resolve the PR #9 readiness-approval concurrency concern before any registry/runtime implementation.
+
+
+## 2026-12-06 ECC agent-definition review checkpoint — Batch 2
+
+- Started the separate 72-agent definition inventory after completing the 328/328 skill-definition milestone.
+- **16/72 agent definitions individually reviewed; 56 remain.** Canonical inventory: `docs/engineering/ECC-AGENT-INVENTORY.md`.
+- Batch reports: `docs/engineering/ECC-AGENT-DEEP-REVIEW-BATCH-1.md` and `docs/engineering/ECC-AGENT-DEEP-REVIEW-BATCH-2.md`.
+- Key finding: the chief-of-staff agent claims a PostToolUse hook blocks completion after Gmail sends, but the pinned hook configuration/docs do not establish a send-specific gate; PostToolUse runs after the action. Treat the claim as unsupported and do not adopt automatic archive/calendar/relationship-file/commit/push follow-through.
+- Agent frontmatter grants broad Bash in several roles; prompt-level read-only constraints are not a command sandbox. External installs, database diagnostics, browser tests and harness edits need runtime-enforced scope.
+- The harness-optimizer example proposes moving a blocking PreToolUse check to PostToolUse to improve latency; that can weaken authorization and must not be accepted without a security-preserving redesign.
+- No agent, command, hook, external connector, model CLI, database query, package install or production action was executed.
+- Next: continue the remaining 56 agent definitions; then audit the 99 command files and hook runtime, with explicit attention to fail-open error handling and tool/action semantics.

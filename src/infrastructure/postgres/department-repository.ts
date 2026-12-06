@@ -60,8 +60,8 @@ export class PostgresDepartmentRepository implements DepartmentRepositoryPort{
  private assertIdentity(org:string,actor:string):void{if(!UUID.test(org)||!UUID.test(actor))throw new TypeError("Valid organization and acting principal UUIDs are required.");}
  private async lock(client:Pick<PoolClient,"query">,org:string):Promise<void>{await client.query("SELECT pg_advisory_xact_lock(hashtextextended($1,1))",[org]);}
  private async assertActor(client:Pick<PoolClient,"query">,org:string,actor:string):Promise<void>{
-  const r=await client.query<MembershipRow>(`SELECT principal_id AS "principalId" FROM public.principal_memberships WHERE organization_id=$1::uuid AND principal_id=$2::uuid AND status='active' AND valid_from<=CURRENT_TIMESTAMP AND (valid_until IS NULL OR valid_until>CURRENT_TIMESTAMP) FOR SHARE`,[org,actor]);
-  if(!r.rows[0])throw new Error("The acting principal must be an active member of the department organization.");
+  const r=await client.query<{principalIds:string[]}>(`SELECT public.company_os_lock_active_tenant_principals($1::uuid,$2::uuid[]) AS "principalIds"`,[org,[actor]]);
+  if(!r.rows[0]?.principalIds?.includes(actor))throw new Error("The acting principal must be an active member of the department organization.");
  }
  private async assertParent(client:Pick<PoolClient,"query">,org:string,id:string,parentId:string|null):Promise<void>{
   if(parentId===null)return;

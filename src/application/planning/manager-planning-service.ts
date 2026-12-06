@@ -11,6 +11,7 @@ import {
   CompanyWorkPlanDecisionForbiddenError,
   CompanyWorkPlanInvalidTransitionError,
   CompanyWorkPlanNotFoundError,
+  CompanyWorkPlanProposerCannotDecideError,
   CompanyWorkPlanVersionConflictError,
   type CompanyWorkPlanDecision,
   type CompanyWorkPlanDecisionCommand,
@@ -260,6 +261,7 @@ export class ManagerPlanningService {
       if (error instanceof CompanyWorkPlanInvalidTransitionError) return { ok: false, code: "invalid_transition", message: error.message };
       if (error instanceof CompanyWorkPlanDecisionForbiddenError) return { ok: false, code: "forbidden", message: error.message };
       if (error instanceof CompanyWorkPlanNotFoundError) return { ok: false, code: "not_found", message: error.message };
+      if (error instanceof CompanyWorkPlanProposerCannotDecideError) return { ok: false, code: "proposer_cannot_decide", message: error.message };
       return { ok: false, code: "planning_context_unavailable", message: "The manager plan decision could not be committed safely." };
     }
   }

@@ -30,6 +30,19 @@ export interface CompanyWorkPlanDecisionContext {
   readonly occurredAt: string;
 }
 
+export class CompanyWorkPlanVersionConflictError extends Error {
+  constructor() { super("The company work plan changed after it was loaded. Refresh before deciding."); this.name = "CompanyWorkPlanVersionConflictError"; }
+}
+export class CompanyWorkPlanInvalidTransitionError extends Error {
+  constructor() { super("Only a proposal awaiting CEO review can receive a decision."); this.name = "CompanyWorkPlanInvalidTransitionError"; }
+}
+export class CompanyWorkPlanDecisionForbiddenError extends Error {
+  constructor() { super("The actor is not an active human executive with the plan-decision permission."); this.name = "CompanyWorkPlanDecisionForbiddenError"; }
+}
+export class CompanyWorkPlanNotFoundError extends Error {
+  constructor() { super("The company work plan was not found in this organization."); this.name = "CompanyWorkPlanNotFoundError"; }
+}
+
 export type CompanyWorkPlanDecisionErrorCode =
   | "invalid_command"
   | "version_conflict"

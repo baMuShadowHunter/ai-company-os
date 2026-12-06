@@ -1,6 +1,6 @@
 # High-risk plan-task readiness approval
 
-**Implementation status:** Implemented on `feat/atomic-high-risk-task-readiness-approval`; full CI, PostgreSQL integration verification and independent review are pending. The feature remains opt-in behind explicit server-side policy/expiry configuration. No production configuration, live database write or deployment has been performed.
+**Implementation status:** Implemented on `feat/atomic-high-risk-task-readiness-approval`; full configured CI and PostgreSQL integration verification passed on commit `0660edbb64a284b34c83f8332a32b9274624e2af` (CI #47638025801). Independent code review, merge and target-environment acceptance remain pending. The feature remains opt-in behind explicit server-side policy/expiry configuration. No production configuration, live database write or deployment has been performed. The feature remains opt-in behind explicit server-side policy/expiry configuration. No production configuration, live database write or deployment has been performed.
 
 ## Verified existing approval capabilities
 

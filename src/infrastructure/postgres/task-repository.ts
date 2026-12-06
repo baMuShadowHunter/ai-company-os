@@ -15,7 +15,7 @@ import type {
   EvidenceReference,
 } from "../../domain/task.ts";
 import { transitionTask } from "../../domain/task.ts";
-import { createTaskReadinessApprovalBinding, type PlanTaskApprovalProvenance } from "../../domain/task-readiness-approval.ts";
+import { createTaskReadinessApprovalBinding, type PlanTaskApprovalProvenance, type TaskReadinessApprovalBinding } from "../../domain/task-readiness-approval.ts";
 import { withTenantTransaction } from "./tenant-transaction.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -193,7 +193,7 @@ export class PostgresTaskRepository implements TaskRepositoryPort {
     );
     const provenance = provenanceResult.rows[0];
     if (!provenance) throw new TaskReadinessApprovalConflictError("The approved plan provenance no longer authorizes a CEO readiness decision.");
-    let binding;
+    let binding: TaskReadinessApprovalBinding;
     try { binding = createTaskReadinessApprovalBinding(task, provenance); }
     catch (error) { throw new TaskReadinessApprovalConflictError(error instanceof Error ? error.message : undefined); }
     if (binding.payloadHash !== input.payloadHash || binding.payloadSnapshot !== input.payloadSnapshot) {

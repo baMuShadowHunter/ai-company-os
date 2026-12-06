@@ -2,7 +2,7 @@
 
 > **Purpose:** Durable, evidence-based handoff for every ChatGPT/engineering session. Read this file before repository work; update it after every meaningful implementation batch, CI result, architecture decision, or handoff.
 >
-> **Last verified against GitHub:** 2026-12-06 (UTC), after PR #9 scoped authorization-helper correction; latest full-head CI #47636747896 is running
+> **Last verified against GitHub:** 2026-12-06 (UTC), after immutable-snapshot lock correction; latest full-head CI #47637055573 is queued
 > **Tracking branch:** `docs/engineering-master-record` (proposed via PR; based on `dev`)
 > **Product owner:** Founder & CEO
 > **Repository:** https://github.com/baMuShadowHunter/ai-company-os
@@ -50,7 +50,7 @@ Last checked on 2026-12-06. All listed open PRs were draft and unmerged.
 | [#7](https://github.com/baMuShadowHunter/ai-company-os/pull/7) | Approved manager plan → unassigned Draft tasks | `feat/approved-plan-draft-task-conversion` / `a25654c92d5c0b3a982d45cf230556c2a94f9432` | PR #5 branch | CI #470 passed; full configured suite including browser and isolated PostgreSQL proofs per PR body | Draft; stacked on #5 |
 | [#9](https://github.com/baMuShadowHunter/ai-company-os/pull/9) | Atomic CEO approval for high-risk task readiness | `feat/atomic-high-risk-task-readiness-approval` / `3f528d24f981cb9b3766d403e29c191362ea3919` | PR #7 branch | CI #474 failed at browser interaction/accessibility; DB stages skipped | Draft; stacked on #7 |
 | [#11](https://github.com/baMuShadowHunter/ai-company-os/pull/11) | Temporary CI validation for PR #9 | same head as #9 | `dev` | Closed after previous validation; not merged | Closed; not merged |
-| [#13](https://github.com/baMuShadowHunter/ai-company-os/pull/13) | Temporary CI validation: CEO readiness authorization hardening | same head as #9 | `dev` | Latest full-head CI #47636747896 in progress; intermediate #47636732605 also triggered | Temporary; close after recording; never merge |
+| [#13](https://github.com/baMuShadowHunter/ai-company-os/pull/13) | Temporary CI validation: immutable approval evidence and authorization | same head as #9 | `dev` | Latest full-head CI #47637055573 queued; intermediate #47636984981, #47637000448, #47637011884 triggered | Temporary; close after recording; never merge |
 | [#12](https://github.com/baMuShadowHunter/ai-company-os/pull/12) | Evidence-based engineering master record | `docs/engineering-master-record` / latest documentation checkpoint | `dev` | Updated after PR #9 browser-test diagnosis; review pending | Draft; not merged |
 
 Previously reported closed validation/duplicate PRs: #6, #8 and #10. PR #10 was closed as duplicate of #7. Re-check live state before any cleanup action.
@@ -131,7 +131,7 @@ Status labels are evidence classifications, not invented percentage estimates.
 
 ## 6. Immediate next engineering sequence
 
-1. **Validate the PR #9 scoped authorization helper.** Previous full-head CI #47636449449 passed all browser, schema, tenant and authorization proof stages but failed PostgreSQL transaction-helper tests because direct `FOR SHARE` requires row-lock privileges. The runtime now calls a constrained SECURITY DEFINER helper with EXECUTE-only access. Inspect latest full-head CI #47636747896 through all PostgreSQL transaction tests; do not count skipped stages as passes.
+1. **Validate PR #9 immutable snapshot read and cleanup correction.** Run #47636747896 passed all browser, tenant, migration, import, worker and authorization proof stages but failed PostgreSQL integration tests on `FOR SHARE` of SELECT-only immutable approval snapshots and teardown deletion of immutable evidence. Snapshot reads now use SELECT only (approval request row remains locked); tests retain append-only evidence in the disposable CI DB. Inspect latest full-head CI #47637055573 through all PostgreSQL transaction tests; do not count skipped stages as passes.
 2. Correct the root cause on the existing PR #9 head branch; preserve its stacked relationship to PR #7.
 3. Run one complete CI validation after the fix. Confirm browser/accessibility and every PostgreSQL stage execute and pass; a skipped DB stage is not a pass.
 4. Obtain independent security/code review for PR #9: requester/CEO identity, permission revocation races, immutable task snapshot, task/provenance locks, expected versions, duplicate/replay behavior and transaction rollback.

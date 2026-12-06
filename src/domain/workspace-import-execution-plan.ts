@@ -29,6 +29,7 @@ export interface ProjectImportPlan {
 }
 export interface TaskImportPlan {
   readonly sourceRecordId: string;
+  readonly idempotencyKey: string;
   readonly sourceFingerprint: string;
   readonly action: "create" | "reuse" | "skip";
   readonly targetTaskId: string | null;

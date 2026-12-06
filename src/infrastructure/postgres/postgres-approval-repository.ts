@@ -16,7 +16,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 interface ApprovalEventRow { readonly id: string; readonly approvalRequestId: string; readonly fromState: string; readonly toState: string; readonly actorPrincipalId: string | null; readonly actorKind: string; readonly previousVersion: number; readonly newVersion: number; readonly reason: string; readonly eventPayload: unknown; readonly occurredAt: Date | string; }
 interface ApprovalSnapshotRow { readonly action_type: string; readonly target_resource_type: string; readonly target_resource_id: string; readonly payload_hash: string; readonly preview_hash: string | null; readonly payload_snapshot: string; }
-interface ApprovalRow {
+export interface ApprovalRow {
   readonly id: string; readonly organizationId: string; readonly requesterPrincipalId: string;
   readonly state: string; readonly version: number; readonly actionType: string | null;
   readonly targetResourceType: string | null; readonly targetResourceId: string | null;
@@ -39,7 +39,7 @@ function nullableTimestamp(value: Date | string | null, label: string): string |
 function validState(value: string): value is ApprovalState {
   return ["draft","requested","approved","rejected","changes_requested","expired","revoked","consumed"].includes(value);
 }
-function toApproval(row: ApprovalRow): ApprovalRequest {
+export function toApproval(row: ApprovalRow): ApprovalRequest {
   if (!validState(row.state)) throw new Error("PostgreSQL returned an unknown approval state.");
   const target = row.actionType === null ? null : {
     resourceType: row.targetResourceType ?? "",
@@ -74,7 +74,7 @@ function toApproval(row: ApprovalRow): ApprovalRequest {
     createdAt: timestamp(row.createdAt, "creation"), updatedAt: timestamp(row.updatedAt, "update"),
   };
 }
-const RETURNING = `id, organization_id AS "organizationId", requester_principal_id AS "requesterPrincipalId",
+export const APPROVAL_RETURNING_COLUMNS = `id, organization_id AS "organizationId", requester_principal_id AS "requesterPrincipalId",
  state, version, action_type AS "actionType", target_resource_type AS "targetResourceType",
  target_resource_id AS "targetResourceId", payload_hash AS "payloadHash", policy_version AS "policyVersion",
  expires_at AS "expiresAt", decision_outcome AS "decisionOutcome", decided_by_principal_id AS "decidedByPrincipalId",
@@ -82,6 +82,7 @@ const RETURNING = `id, organization_id AS "organizationId", requester_principal_
  revoked_by_principal_id AS "revokedByPrincipalId", revocation_reason AS "revocationReason",
  expired_at AS "expiredAt", consumed_by_principal_id AS "consumedByPrincipalId",
  consumed_at AS "consumedAt", created_at AS "createdAt", updated_at AS "updatedAt"`;
+const RETURNING = APPROVAL_RETURNING_COLUMNS;
 function validateSnapshot(command: Extract<ApprovalCommand, { type: "request" }>, snapshot: ApprovalPayloadSnapshot | undefined): ApprovalPayloadSnapshot {
   if (!snapshot) throw new TypeError("A canonical immutable payload snapshot is required when requesting approval.");
   if (!snapshot || !snapshot.target || typeof snapshot.target.resourceType !== "string" || typeof snapshot.target.resourceId !== "string" ||

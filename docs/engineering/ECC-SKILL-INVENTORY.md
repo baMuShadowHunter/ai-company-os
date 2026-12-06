@@ -121,3 +121,7 @@ Additional individually reviewed skill bodies: `agent-harness-construction`, `ag
 
 ## Deep-review batch 3 — 2026-12-06
 Reviewed: `agent-architecture-audit`, `agent-self-evaluation`, `ai-regression-testing`, `accessibility`, `deep-research`, `backend-patterns`, `frontend-patterns`, `mcp-dependency-review`. Cumulative: 25/328; remaining: 303. Findings: [ECC-SKILL-DEEP-REVIEW-BATCH-3.md](./ECC-SKILL-DEEP-REVIEW-BATCH-3.md). No code/dependency imported.
+
+
+## Deep-review batch 4 — 2026-12-06
+Reviewed: `team-agent-orchestration`, `browser-qa`, `database-migrations`, `api-design`, `architecture-decision-records`, `e2e-testing`, `project-flow-ops`, `team-builder`. Cumulative: 33/328; remaining: 295. The PostgreSQL migration skill's two linked SQL examples were inspected, not executed. Findings and adaptation boundaries: [ECC-SKILL-DEEP-REVIEW-BATCH-4.md](./ECC-SKILL-DEEP-REVIEW-BATCH-4.md).

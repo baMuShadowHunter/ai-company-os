@@ -3,9 +3,10 @@ import assert from "node:assert/strict";
 import {randomUUID} from "node:crypto";
 import pg from "pg";
 import {PostgresCompanyWorkPlanRepository,CompanyWorkPlanManagerUnavailableError,CompanyWorkPlanProjectUnavailableError,CompanyWorkPlanInvalidDraftError} from "../../src/infrastructure/postgres/company-work-plan-repository.ts";
+import {CompanyWorkPlanDecisionForbiddenError,CompanyWorkPlanInvalidTransitionError,CompanyWorkPlanVersionConflictError} from "../../src/domain/company-work-plan-decision.ts";
 import {CompanyWorkPlanConflictError} from "../../src/infrastructure/postgres/company-work-plan-repository.ts";
 import {withTenantTransaction} from "../../src/infrastructure/postgres/tenant-transaction.ts";
-const{Pool}=pg;const databaseUrl=process.env.DATABASE_URL;if(!databaseUrl)throw new Error("DATABASE_URL is required for company work plan integration tests.");
+const{Pool}=pg;const reviewer="88000000-0000-4000-8000-000000000008";const databaseUrl=process.env.DATABASE_URL;if(!databaseUrl)throw new Error("DATABASE_URL is required for company work plan integration tests.");
 const pool=new Pool({connectionString:databaseUrl,max:2,connectionTimeoutMillis:5000});const repo=new PostgresCompanyWorkPlanRepository(pool);
 const org1="10000000-0000-4000-8000-000000000001",org2="20000000-0000-4000-8000-000000000002",project="81000000-0000-4000-8000-000000000001",actor="11000000-0000-4000-8000-000000000001",ceo="91000000-0000-4000-8000-000000000011",ids=[];
 after(async()=>{if(ids.length)await withTenantTransaction(pool,org1,c=>c.query("DELETE FROM public.company_work_plans WHERE organization_id=$1::uuid AND id=ANY($2::uuid[])",[org1,ids]));await pool.end();});
@@ -18,3 +19,32 @@ test("requires an active project in the same organization",async()=>{await asser
 test("rejects a high-risk plan without the explicit CEO gate",async()=>{const d=draft();d.plan.workItems[0].riskLevel="high";await assert.rejects(repo.createDraft(d),CompanyWorkPlanInvalidDraftError);});
 test("rejects a mismatch between plan ID and trusted envelope",async()=>{const d=draft();d.plan.id=randomUUID();await assert.rejects(repo.createDraft(d),CompanyWorkPlanInvalidDraftError);});
 test("duplicate plan identity is rejected",async()=>{const d=await tracked(draft());await assert.rejects(repo.createDraft(d),CompanyWorkPlanConflictError);});
+
+
+test("CEO decision is atomic, versioned, actor-attributed and appended to immutable history",async()=>{
+ const d=await tracked(draft());
+ const decided=await repo.decide({organizationId:org1,planId:d.id,expectedVersion:0,actorPrincipalId:reviewer,outcome:"approved",reason:"The proposal is complete and evidence-backed.",findings:[],decidedAt:"2026-12-06T11:00:00.000Z"});
+ assert.equal(decided.state,"approved");assert.equal(decided.version,1);
+ assert.deepEqual(decided.decision,{outcome:"approved",decidedByPrincipalId:reviewer,decidedAt:"2026-12-06T11:00:00.000Z",reason:"The proposal is complete and evidence-backed.",findings:[]});
+ const h=await withTenantTransaction(pool,org1,c=>c.query('SELECT version,event_type AS "eventType",changed_by_principal_id AS "actor" FROM public.company_work_plan_history WHERE organization_id=$1::uuid AND plan_id=$2::uuid ORDER BY version',[org1,d.id]));
+ assert.deepEqual(h.rows,[{version:0,eventType:"plan.proposed",actor},{version:1,eventType:"plan.approved",actor:reviewer}]);
+ await assert.rejects(repo.decide({organizationId:org1,planId:d.id,expectedVersion:1,actorPrincipalId:reviewer,outcome:"rejected",reason:"Second decision",findings:[],decidedAt:"2026-12-06T11:01:00.000Z"}),CompanyWorkPlanInvalidTransitionError);
+ await assert.rejects(repo.decide({organizationId:org1,planId:d.id,expectedVersion:0,actorPrincipalId:reviewer,outcome:"rejected",reason:"Stale decision",findings:[],decidedAt:"2026-12-06T11:02:00.000Z"}),CompanyWorkPlanVersionConflictError);
+});
+
+test("CEO decision rejects principals without the explicit executive permission",async()=>{
+ const d=await tracked(draft());
+ await assert.rejects(repo.decide({organizationId:org1,planId:d.id,expectedVersion:0,actorPrincipalId:actor,outcome:"approved",reason:"No CEO permission",findings:[],decidedAt:"2026-12-06T11:00:00.000Z"}),CompanyWorkPlanDecisionForbiddenError);
+ const agent="33000000-0000-4000-8000-000000000003";
+ await assert.rejects(repo.decide({organizationId:org1,planId:d.id,expectedVersion:0,actorPrincipalId:agent,outcome:"approved",reason:"Agent cannot decide",findings:[],decidedAt:"2026-12-06T11:00:00.000Z"}),CompanyWorkPlanDecisionForbiddenError);
+});
+
+test("CEO decision revalidates membership at commit time",async()=>{
+ const d=await tracked(draft());
+ await withTenantTransaction(pool,org1,c=>c.query("UPDATE public.principal_memberships SET status='revoked',revoked_at=CURRENT_TIMESTAMP WHERE organization_id=$1::uuid AND principal_id=$2::uuid",[org1,reviewer]));
+ try{
+  await assert.rejects(repo.decide({organizationId:org1,planId:d.id,expectedVersion:0,actorPrincipalId:reviewer,outcome:"approved",reason:"Membership has been revoked",findings:[],decidedAt:"2026-12-06T11:00:00.000Z"}),CompanyWorkPlanDecisionForbiddenError);
+ }finally{
+  await withTenantTransaction(pool,org1,c=>c.query("UPDATE public.principal_memberships SET status='active',revoked_at=NULL WHERE organization_id=$1::uuid AND principal_id=$2::uuid",[org1,reviewer]));
+ }
+});

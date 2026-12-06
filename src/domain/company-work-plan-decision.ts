@@ -39,6 +39,9 @@ export class CompanyWorkPlanInvalidTransitionError extends Error {
 export class CompanyWorkPlanDecisionForbiddenError extends Error {
   constructor() { super("The actor is not an active human executive with the plan-decision permission."); this.name = "CompanyWorkPlanDecisionForbiddenError"; }
 }
+export class CompanyWorkPlanProposerCannotDecideError extends Error {
+  constructor() { super("The proposing principal cannot approve or reject its own plan."); this.name = "CompanyWorkPlanProposerCannotDecideError"; }
+}
 export class CompanyWorkPlanNotFoundError extends Error {
   constructor() { super("The company work plan was not found in this organization."); this.name = "CompanyWorkPlanNotFoundError"; }
 }

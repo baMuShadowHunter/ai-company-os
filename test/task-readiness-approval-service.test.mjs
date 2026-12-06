@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createDraftTask } from "../src/domain/task.ts";
-import { createTaskReadinessApprovalBinding } from "../src/domain/task-readiness-approval.ts";
+import { createTaskReadinessApprovalBinding, TaskReadinessApprovalAlreadyRequestedError, TaskReadinessApprovalSnapshotConflictError } from "../src/domain/task-readiness-approval.ts";
 import { ApprovalForbiddenError } from "../src/application/approvals/approval-service.ts";
 import { TaskReadinessApprovalService } from "../src/application/approvals/task-readiness-approval-service.ts";
 
@@ -81,6 +81,15 @@ test("stale task versions, non-draft tasks and missing provenance are rejected",
  const stale=setup();assert.equal((await stale.service.request(context,taskId,9)).code,"version_conflict");
  const ready=setup({task:{...task,state:"ready"}});assert.equal((await ready.service.request(context,taskId,0)).code,"invalid_transition");
  const noProvenance=setup({provenance:null});assert.equal((await noProvenance.service.request(context,taskId,0)).code,"invalid_transition");
+});
+
+test("concurrent identical submissions return the existing request and different snapshots conflict",async()=>{
+ const duplicate=setup({approvalError:new TaskReadinessApprovalAlreadyRequestedError("51000000-0000-4000-8000-000000000003")});
+ const existing=await duplicate.service.request(context,taskId,0);
+ assert.equal(existing.ok,true);assert.equal(existing.alreadyRequested,true);assert.equal(existing.approvalRequestId,"51000000-0000-4000-8000-000000000003");
+ const conflict=setup({approvalError:new TaskReadinessApprovalSnapshotConflictError()});
+ const blocked=await conflict.service.request(context,taskId,0);
+ assert.equal(blocked.ok,false);assert.equal(blocked.code,"invalid_transition");
 });
 
 test("approval policy must return an explicit valid future expiry",async()=>{

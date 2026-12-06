@@ -168,7 +168,7 @@ export class PostgresApprovalRepository {
         const existing = await client.query<{ id: string; payloadHash: string }>(
           `SELECT id,payload_hash AS "payloadHash" FROM public.approval_requests
            WHERE organization_id=$1::uuid AND action_type=$2 AND target_resource_type='task'
-             AND target_resource_id=$3 AND state='requested'
+             AND target_resource_id=$3 AND state='requested' AND expires_at>now()
            ORDER BY created_at DESC,id DESC LIMIT 1 FOR UPDATE`,
           [input.draft.organizationId,TASK_READINESS_APPROVAL_ACTION,snapshot.target.resourceId],
         );

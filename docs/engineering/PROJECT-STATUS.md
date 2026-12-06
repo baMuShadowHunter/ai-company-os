@@ -2,7 +2,7 @@
 
 > **Purpose:** Durable, evidence-based handoff for every ChatGPT/engineering session. Read this file before repository work; update it after every meaningful implementation batch, CI result, architecture decision, or handoff.
 >
-> **Last verified against GitHub:** 2026-12-06 (UTC), after PR #9 browser and RBAC-proof corrections; latest CI #47636112488 is running
+> **Last verified against GitHub:** 2026-12-06 (UTC), after PR #9 main PostgreSQL proof wiring correction; latest CI #47636449449 is running
 > **Tracking branch:** `docs/engineering-master-record` (proposed via PR; based on `dev`)
 > **Product owner:** Founder & CEO
 > **Repository:** https://github.com/baMuShadowHunter/ai-company-os
@@ -50,7 +50,7 @@ Last checked on 2026-12-06. All listed open PRs were draft and unmerged.
 | [#7](https://github.com/baMuShadowHunter/ai-company-os/pull/7) | Approved manager plan → unassigned Draft tasks | `feat/approved-plan-draft-task-conversion` / `a25654c92d5c0b3a982d45cf230556c2a94f9432` | PR #5 branch | CI #470 passed; full configured suite including browser and isolated PostgreSQL proofs per PR body | Draft; stacked on #5 |
 | [#9](https://github.com/baMuShadowHunter/ai-company-os/pull/9) | Atomic CEO approval for high-risk task readiness | `feat/atomic-high-risk-task-readiness-approval` / `3f528d24f981cb9b3766d403e29c191362ea3919` | PR #7 branch | CI #474 failed at browser interaction/accessibility; DB stages skipped | Draft; stacked on #7 |
 | [#11](https://github.com/baMuShadowHunter/ai-company-os/pull/11) | Temporary CI validation for PR #9 | same head as #9 | `dev` | Closed after previous validation; not merged | Closed; not merged |
-| [#13](https://github.com/baMuShadowHunter/ai-company-os/pull/13) | Temporary CI validation: CEO approval flow and RBAC permission seed | same head as #9 | `dev` | Latest full-head CI #47636112488 in progress; intermediate run #47636072977 also triggered | Temporary; close after recording; never merge |
+| [#13](https://github.com/baMuShadowHunter/ai-company-os/pull/13) | Temporary CI validation: CEO approval integration and PostgreSQL schema proof | same head as #9 | `dev` | Latest full-head CI #47636449449 in progress; intermediate #47636436444 also triggered | Temporary; close after recording; never merge |
 | [#12](https://github.com/baMuShadowHunter/ai-company-os/pull/12) | Evidence-based engineering master record | `docs/engineering-master-record` / latest documentation checkpoint | `dev` | Updated after PR #9 browser-test diagnosis; review pending | Draft; not merged |
 
 Previously reported closed validation/duplicate PRs: #6, #8 and #10. PR #10 was closed as duplicate of #7. Re-check live state before any cleanup action.
@@ -131,7 +131,7 @@ Status labels are evidence classifications, not invented percentage estimates.
 
 ## 6. Immediate next engineering sequence
 
-1. **Validate the PR #9 RBAC permission migration.** Browser tests passed on head `7de4c5f54912c370dc43f0060a2d2b0c17cfab2b`; PostgreSQL proof exposed missing `approval.decide` catalog seed. New additive migration and isolated proof ordering are on head `c825aa5cc9059278e6fed6cbcd9e780dd206785e`; inspect latest full-head CI #47636112488 through every DB stage. Do not count skipped stages as passes.
+1. **Validate the PR #9 main PostgreSQL proof wiring.** Existing `20261205000200_company_approval_foundation.sql` already seeds `approval.decide`; the missing piece was applying this schema to the main proof DB. The proof script now applies it and the manager permission migration. Inspect latest full-head CI #47636449449 through the final transaction-helper stage; do not count skipped stages as passes.
 2. Correct the root cause on the existing PR #9 head branch; preserve its stacked relationship to PR #7.
 3. Run one complete CI validation after the fix. Confirm browser/accessibility and every PostgreSQL stage execute and pass; a skipped DB stage is not a pass.
 4. Obtain independent security/code review for PR #9: requester/CEO identity, permission revocation races, immutable task snapshot, task/provenance locks, expected versions, duplicate/replay behavior and transaction rollback.

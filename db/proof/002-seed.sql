@@ -4,12 +4,12 @@ INSERT INTO public.organizations (id, slug, created_at) VALUES
   ('10000000-0000-4000-8000-000000000001', 'org-one', '2026-12-03T10:00:00Z'),
   ('20000000-0000-4000-8000-000000000002', 'org-two', '2026-12-03T10:00:00Z');
 
-INSERT INTO public.principals (id, kind, status, created_at) VALUES
-  ('11000000-0000-4000-8000-000000000001', 'human', 'active', '2026-12-03T10:00:00Z'),
-  ('22000000-0000-4000-8000-000000000002', 'human', 'active', '2026-12-03T10:00:00Z'),
-  ('33000000-0000-4000-8000-000000000003', 'agent', 'active', '2026-12-03T10:00:00Z'),
-  ('44000000-0000-4000-8000-000000000004', 'service', 'active', '2026-12-03T10:00:00Z'),
-  ('55000000-0000-4000-8000-000000000005', 'runtime_worker', 'active', '2026-12-03T10:00:00Z');
+INSERT INTO public.principals (id, kind, principal_type, status, created_at) VALUES
+  ('11000000-0000-4000-8000-000000000001', 'human', 'human', 'active', '2026-12-03T10:00:00Z'),
+  ('22000000-0000-4000-8000-000000000002', 'human', 'human', 'active', '2026-12-03T10:00:00Z'),
+  ('33000000-0000-4000-8000-000000000003', 'agent', 'agent', 'active', '2026-12-03T10:00:00Z'),
+  ('44000000-0000-4000-8000-000000000004', 'service', 'service', 'active', '2026-12-03T10:00:00Z'),
+  ('55000000-0000-4000-8000-000000000005', 'runtime_worker', 'runtime_worker', 'active', '2026-12-03T10:00:00Z');
 
 INSERT INTO public.human_users (principal_id, display_name) VALUES
   ('11000000-0000-4000-8000-000000000001', 'Human One'),
@@ -19,7 +19,7 @@ INSERT INTO public.agent_identities (principal_id, agent_key) VALUES
   ('33000000-0000-4000-8000-000000000003', 'agent-one');
 
 INSERT INTO public.service_principals (principal_id, service_key) VALUES
-  ('44000000-0000-4000-8000-000000000004', 'service-one');
+  ('44000000-0000-4000-8000-000000000004', 'workspace-import-executor');
 
 INSERT INTO public.runtime_workers (principal_id, execution_attempt_id, generation) VALUES
   ('55000000-0000-4000-8000-000000000005', '66000000-0000-4000-8000-000000000006', 1);

@@ -3,21 +3,21 @@ SET LOCAL ROLE company_os_runtime;
 SET LOCAL app.organization_id = '10000000-0000-4000-8000-000000000001';
 DO $assert$
 BEGIN
-  IF NOT public.company_os_lock_active_service_principal(
+  IF NOT public.company_os_lock_workspace_import_executor(
     '10000000-0000-4000-8000-000000000001',
     '44000000-0000-4000-8000-000000000004'
   ) THEN
     RAISE EXCEPTION 'active service principal should pass and be locked';
   END IF;
 
-  IF public.company_os_lock_active_service_principal(
+  IF public.company_os_lock_workspace_import_executor(
     '10000000-0000-4000-8000-000000000001',
     '33000000-0000-4000-8000-000000000003'
   ) THEN
     RAISE EXCEPTION 'agent principal must not be accepted as the service executor';
   END IF;
 
-  IF public.company_os_lock_active_service_principal(
+  IF public.company_os_lock_workspace_import_executor(
     '20000000-0000-4000-8000-000000000002',
     '44000000-0000-4000-8000-000000000004'
   ) THEN
@@ -36,7 +36,7 @@ SET LOCAL ROLE company_os_runtime;
 SET LOCAL app.organization_id = '10000000-0000-4000-8000-000000000001';
 DO $assert$
 BEGIN
-  IF public.company_os_lock_active_service_principal(
+  IF public.company_os_lock_workspace_import_executor(
     '10000000-0000-4000-8000-000000000001',
     '44000000-0000-4000-8000-000000000004'
   ) THEN

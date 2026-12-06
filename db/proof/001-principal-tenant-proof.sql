@@ -30,7 +30,7 @@ CREATE TABLE public.organizations (
 CREATE TABLE public.principals (
   id uuid PRIMARY KEY,
   kind public.principal_kind NOT NULL,
-  principal_type text GENERATED ALWAYS AS (kind::text) STORED,
+  principal_type text NOT NULL DEFAULT 'human',
   status public.principal_status NOT NULL DEFAULT 'active',
   created_at timestamptz NOT NULL
 );

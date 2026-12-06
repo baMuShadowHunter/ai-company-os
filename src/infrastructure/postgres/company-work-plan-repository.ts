@@ -184,6 +184,7 @@ export class PostgresCompanyWorkPlanRepository implements CompanyWorkPlanReposit
      "Deliverable: "+item.deliverable,
      "Evidence required: "+item.evidenceRequirement,
      "Required capability: "+item.requiredCapability,
+     "Suggested specialist profile (not assigned): "+item.assignedSpecialistProfileId,
      "Department: "+item.departmentId,
      "Risk level: "+item.riskLevel,
      "CEO approval required before readiness: "+(item.requiresCeoApproval?"Yes":"No"),

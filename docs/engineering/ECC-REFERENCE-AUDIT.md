@@ -288,3 +288,14 @@ Seven relevant skill bodies were reviewed: agentic-os, dev-team, automation-audi
 The pinned upstream tree contains exactly 328 `skills/*/SKILL.md` entries. Individual definition-level review is now complete: **328/328 reviewed; 0 remain**. The 42 batch reports and the canonical count are recorded in [ECC-SKILL-INVENTORY.md](./ECC-SKILL-INVENTORY.md); the final six definitions are in [Batch 42](./ECC-SKILL-DEEP-REVIEW-BATCH-42.md).
 
 This is not a claim that the ECC repository has been fully audited. Referenced skill assets, scripts, tests, dependencies/licenses, hooks, agent definitions, command shims, rules, adapters, installer/package scripts, host activation, runtime behavior and security enforcement remain pending. No upstream package/script/hook/MCP server was installed or executed, and no ECC code was imported into AI Company OS.
+
+
+## Supporting-code audit — Batch 1
+
+Static source review has begun for the most relevant candidate skills. See [ECC-SUPPORTING-CODE-AUDIT-BATCH-1.md](./ECC-SUPPORTING-CODE-AUDIT-BATCH-1.md) for exact files, evidence and dispositions.
+
+Two high-priority findings prevent direct adoption:
+- The skill-comply runner's fixture directory is not an OS-level sandbox: the Claude subprocess receives Bash/Read/Write/Edit, inherits the host environment, and its traces/prompts can be sent to a model and persisted with only home-path redaction.
+- story-lifecycle recovery does not require original identity fields and does not verify backup inode against backupOwner before restoring repository-local journal backups. Treat transaction metadata as untrusted and add adversarial recovery tests before relying on it.
+
+No upstream code or tests were executed. These are static findings, not reproduced exploits. Further support-code, dependency/license, hook, agent, command, adapter and runtime review remains open.

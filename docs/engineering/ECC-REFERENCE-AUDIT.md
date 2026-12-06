@@ -248,3 +248,11 @@ The inspected upstream LICENSE is MIT. It permits reuse, modification and distri
 - Concrete patterns to adapt for our product: narrow tool schemas and deterministic observations; treat model/retrieved/tool/memory/cross-agent content as untrusted; authorize at the real action boundary; default external integrations to read-only; keep approvals bound to exact immutable content/version; isolate parallel work by explicit owner/scope/branch; iterative context retrieval instead of dumping all context; verification reports with explicit pass/fail and environment scope; evaluate agent/model changes on reproducible tasks.
 - Important compatibility finding: `autonomous-loops` identifies itself as retained for compatibility and directs new work to `continuous-agent-loop`. Do not base a new implementation on a deprecated entry without reading the canonical replacement.
 - No ECC code, dependencies, or skill text imported. Full body/supporting-file audit of all 328 remains pending.
+
+
+
+## Current upstream snapshot correction — 2026-12-06
+
+A fresh recursive Git tree query of upstream `main` returned commit `4adeee6732a12d1540f49a4d50a38ce8c97f9a53`, 6,756 entries, `truncated=false`. Exact path counts: 328 `skills/*/SKILL.md` entry points, 72 agent Markdown entry points, 99 command Markdown files, 12 hook paths and 444 `scripts/` paths. Earlier tree total 4,951 is stale and must not be reused for this snapshot. The 328 skill count remains unchanged.
+
+A targeted deep review of nine skills plus selected supporting scripts/references is documented in [ECC-SKILL-DEEP-REVIEW.md](./ECC-SKILL-DEEP-REVIEW.md). This does not complete the all-328 body audit.

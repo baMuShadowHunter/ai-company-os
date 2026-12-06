@@ -387,3 +387,14 @@ Append a dated entry below for every substantial engineering batch.
 - Important correction to prior checkpoint: run #47638025801 is confirmed completed/successful, and run #47638574782 is also completed/successful on the same corrected commit. Older statements that the run was still in progress are superseded by this live evidence.
 - No ECC code, scripts, dependencies or hooks were imported or executed. No product runtime code changed in this batch.
 - Next: continue high-value skill definition review, inspect supporting assets before adoption, reconcile current PR/branch heads before any code change, and separately plan independent PR #9 review. Do not merge, deploy or perform live Supabase writes without explicit CEO authorization.
+
+
+## 2026-12-06 continuation checkpoint — ECC Batch 8
+
+- ECC Batch 8 reviewed eight more individual skill definitions: `agent-runtime-gateway-smoke-test`, `agent-introspection-debugging`, `team-agent-orchestration`, `operator-approval-loop`, `agent-eval`, `continuous-learning-v2`, `knowledge-ops` and `unified-memory`.
+- Cumulative individual skill-definition review: **64/328; 264 remaining**. This is not a count of supporting assets, scripts, tests, dependencies, licenses, installers, hooks or adapters audited.
+- Detailed report: `docs/engineering/ECC-SKILL-DEEP-REVIEW-BATCH-8.md`.
+- Architecture implications: work items need owner/scope/state/evidence/integration gate; retries must capture failure evidence and be bounded; approvals should bind exact content and destination; agent quality needs repeatable evals; learning must be project/tenant-scoped; hybrid knowledge should separate historical indexed context from live source-of-truth status.
+- No ECC runtime, code, scripts, hooks or packages were imported, installed or executed. No product runtime code changed.
+- PR #9 live review status remains zero submitted reviews and zero inline threads from the current GitHub query; keep it draft and unmerged pending independent review. The two exact-commit CI runs #47638025801 and #47638574782 were confirmed successful in the previous checkpoint. No production acceptance is implied.
+- Next: continue definition review selectively, then audit support assets and build/test first-party skill registry and worker execution contracts against our actual app. Do not merge, deploy or write to production without explicit CEO authorization.

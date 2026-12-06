@@ -310,7 +310,7 @@ test("authenticated CEO inbox reviews immutable evidence and records a human dec
     status: 200, contentType: "application/json",
     body: JSON.stringify({ ok: true, page: { items: [], total: 0, limit: 50, offset: 0 } }),
   }));
-  await page.route("**/api/v1/approvals?**", route => route.fulfill({
+  await page.route("**/api/v1/approvals*", route => route.fulfill({
     status: 200, contentType: "application/json",
     body: JSON.stringify({ page: { items: decisionRecorded ? [] : [{
       approval: { id: approvalId, requesterPrincipalId: requesterId, state: "requested", version: 2,
@@ -403,7 +403,7 @@ test("CEO can explicitly execute an approved workspace import through the authen
     status: 200, contentType: "application/json",
     body: JSON.stringify({ ok: true, page: { items: [], total: 0, limit: 50, offset: 0 } }),
   }));
-  await page.route("**/api/v1/approvals?**", route => {
+  await page.route("**/api/v1/approvals*", route => {
     const state = new URL(route.request().url()).searchParams.get("state");
     const items = state === "approved" && !executed ? [{
       approval: {
@@ -498,7 +498,7 @@ test("CEO can request and review an AI manager proposal without executing it", a
     status: 200, contentType: "application/json",
     body: JSON.stringify({ ok: true, page: { items: [], total: 0, limit: 50, offset: 0 } }),
   }));
-  await page.route("**/api/v1/approvals?**", route => route.fulfill({
+  await page.route("**/api/v1/approvals*", route => route.fulfill({
     status: 200, contentType: "application/json",
     body: JSON.stringify({ page: { items: [], total: 0, limit: 50, offset: 0 } }),
   }));

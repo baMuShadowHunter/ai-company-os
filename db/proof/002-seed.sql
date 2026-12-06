@@ -44,6 +44,15 @@ VALUES
    '44000000-0000-4000-8000-000000000004',
    'active', '2026-12-03T10:00:00Z');
 
+INSERT INTO public.resource_grants
+  (id, organization_id, principal_id, permission_key, resource_type, resource_id, status, valid_from, granted_by_kind)
+VALUES
+  ('76000000-0000-4000-8000-000000000006',
+   '10000000-0000-4000-8000-000000000001',
+   '44000000-0000-4000-8000-000000000004',
+   'approval.consume', 'approval_request', '51000000-0000-4000-8000-000000000001',
+   'active', '2026-12-03T10:00:00Z', 'system');
+
 INSERT INTO public.projects
   (id, organization_id, key, name, owner_principal_id,
    created_by_principal_id, status, version, created_at, updated_at)

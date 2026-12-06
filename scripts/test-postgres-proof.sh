@@ -16,6 +16,7 @@ run_sql supabase/migrations/20261206000400_workspace_import_service_principal_su
 run_sql db/proof/002-seed.sql
 run_sql db/proof/008-runtime-principal-authorization.sql
 run_sql db/proof/009-service-principal-lock.sql
+run_sql db/proof/010-approval-consumer-grant-lock.sql
 run_sql db/proof/003-assertions.sql
 run_sql db/proof/004-task-project-proof.sql
 run_sql db/proof/005-workforce-profile-proof.sql

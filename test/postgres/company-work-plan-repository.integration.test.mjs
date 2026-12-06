@@ -38,3 +38,20 @@ test("CEO decision rejects principals without the explicit executive permission"
  const agent="33000000-0000-4000-8000-000000000003";
  await assert.rejects(repo.decide({organizationId:org1,planId:d.id,expectedVersion:0,actorPrincipalId:agent,outcome:"approved",reason:"Agent cannot decide",findings:[],decidedAt:"2026-12-06T11:00:00.000Z"}),CompanyWorkPlanDecisionForbiddenError);
 });
+
+test("concurrent CEO decisions with the same version allow exactly one transition",async()=>{
+ const d=await tracked(draft());
+ const command={organizationId:org1,planId:d.id,expectedVersion:0,actorPrincipalId:reviewer,reason:"Reviewed against the same immutable proposal.",findings:[],decidedAt:"2026-12-06T12:00:00.000Z"};
+ const results=await Promise.allSettled([
+  repo.decide({...command,outcome:"approved"}),
+  repo.decide({...command,outcome:"rejected"}),
+ ]);
+ assert.equal(results.filter(x=>x.status==="fulfilled").length,1);
+ assert.equal(results.filter(x=>x.status==="rejected").length,1);
+ const stored=await repo.findById(org1,d.id);
+ assert.equal(stored.version,1);
+ assert.ok(["approved","rejected"].includes(stored.state));
+ const history=await withTenantTransaction(pool,org1,c=>c.query("SELECT count(*)::integer AS count FROM public.company_work_plan_history WHERE organization_id=$1::uuid AND plan_id=$2::uuid",[org1,d.id]));
+ assert.equal(history.rows[0].count,2);
+ await assert.rejects(withTenantTransaction(pool,org1,c=>c.query("UPDATE public.company_work_plan_history SET event_type='tampered' WHERE organization_id=$1::uuid AND plan_id=$2::uuid",[org1,d.id])));
+});

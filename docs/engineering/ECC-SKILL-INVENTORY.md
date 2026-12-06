@@ -11,9 +11,9 @@ This is a complete entry-point inventory for the inspected upstream snapshot, no
 
 ## Individual review progress
 
-**322 / 328 skill definitions individually reviewed; 6 remain.** The count includes the targeted definition reviews documented in Batches 1–41. It does not mean supporting references, scripts, tests, dependencies, licenses, installer paths, hooks or platform adapters have all been audited. Category counts below remain name-based triage only.
+**328 / 328 skill definitions individually reviewed; 0 remain.** The count includes the targeted definition reviews documented in Batches 1–42. It does not mean supporting references, scripts, tests, dependencies, licenses, installer paths, hooks or platform adapters have all been audited. Category counts below remain name-based triage only.
 
-Latest detailed reviews: [Batch 40](ECC-SKILL-DEEP-REVIEW-BATCH-40.md) and [Batch 41](ECC-SKILL-DEEP-REVIEW-BATCH-41.md).
+Latest detailed reviews: [Batch 41](ECC-SKILL-DEEP-REVIEW-BATCH-41.md) and [Batch 42](ECC-SKILL-DEEP-REVIEW-BATCH-42.md).
 
 ## How ECC's skill mechanism works (verified from the reference audit)
 
@@ -251,3 +251,7 @@ Reviewed eight additional definitions: `orch-add-feature`, `orch-build-mvp`, `or
 
 ## Deep-review batch 41 — 2026-12-06
 Reviewed eight additional definitions: `ralphinho-rfc-pipeline`, `recursive-decision-ledger`, `regex-vs-llm-structured-text`, `remotion-video-creation`, `roundhouse-x402`, `security-bounty-hunter`, `security-scan`, and `short-video-distribution`. Cumulative individual definition review: **322/328**; **6 remain**. Key findings: multi-agent DAGs require durable claims/fencing/recovery; recursive reasoning is not certainty; extraction confidence must be calibrated; paid x402 and wallet settlement require separate economic authorization; static security scanners are not certification; and public publishing requires exact content/account/privacy approval. Full findings: [ECC-SKILL-DEEP-REVIEW-BATCH-41.md](./ECC-SKILL-DEEP-REVIEW-BATCH-41.md).
+
+
+## Deep-review batch 42 — 2026-12-06 (final definition batch)
+Reviewed the final six definitions: `plan-orchestrate`, `social-graph-ranker`, `taste-distillation`, `tasteforge-video`, `terminal-opener`, and `terminal-ops`. Cumulative individual definition review: **328/328**; **0 remain**. The pinned 328-skill definition inventory is complete. This does not mean the ECC repository or product implementation audit is complete: referenced assets/scripts, dependencies/licenses, hooks, agents, commands, adapters, activation/runtime behavior, security, and first-party adoption remain separate work. Full findings: [ECC-SKILL-DEEP-REVIEW-BATCH-42.md](./ECC-SKILL-DEEP-REVIEW-BATCH-42.md).

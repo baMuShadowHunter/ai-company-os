@@ -276,3 +276,8 @@ Eight additional skill bodies were reviewed: `team-agent-orchestration`, `browse
 ## Deep-review batch 5 — 2026-12-06
 
 Reviewed eight additional skill bodies: agent-introspection-debugging, agent-runtime-gateway-smoke-test, postgres-patterns, react-testing, delivery-gate, product-capability, plan-orchestrate, and knowledge-ops. Inspected the delivery-gate Python hook and plan-orchestrate registry test; neither was executed. Cumulative individual skill-body review: 41/328; 287 remain. Findings and host/runtime/security dispositions: [ECC-SKILL-DEEP-REVIEW-BATCH-5.md](./ECC-SKILL-DEEP-REVIEW-BATCH-5.md). No upstream code or dependency imported.
+
+
+## Deep-review batch 6 — 2026-12-06
+
+Seven relevant skill bodies were reviewed: agentic-os, dev-team, automation-audit-ops, production-audit, module-governance, recursive-decision-ledger, and council. The manufacturing-specific quality-nonconformance skill was inspected at a high level but excluded from the relevant Company OS review count due to domain mismatch. Cumulative relevant skill-body review: 48/328; 280 remain. Findings and host/runtime boundaries: [ECC-SKILL-DEEP-REVIEW-BATCH-6.md](./ECC-SKILL-DEEP-REVIEW-BATCH-6.md). No upstream code/dependency imported.

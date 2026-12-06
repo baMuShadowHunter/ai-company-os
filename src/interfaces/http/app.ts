@@ -59,6 +59,11 @@ const gapBodySchema = {
     idempotencyKey: { type: "string", minLength: 1, maxLength: 160 },
   },
 } as const;
+const managerPlanTaskConversionBodySchema = {
+  type: "object", additionalProperties: false,
+  required: ["expectedVersion"],
+  properties: { expectedVersion: { type: "integer", minimum: 0 } },
+} as const;
 const managerPlanDecisionBodySchema = {
   type: "object", additionalProperties: false,
   required: ["expectedVersion", "outcome", "reason"],
@@ -415,6 +420,20 @@ export function buildApiApp(dependencies: ApiDependencies): FastifyInstance {
           return reply.code(201).send(result);
         },
       );
+      app.post<{ Params: { planId: string }; Body: { expectedVersion: number } }>(
+        "/api/v1/manager-plans/:planId/draft-tasks",
+        { preHandler: identityGuard, schema: {
+          params: { type: "object", additionalProperties: false, required: ["planId"], properties: { planId: { type: "string", format: "uuid" } } },
+          body: managerPlanTaskConversionBodySchema,
+        } },
+        async (request, reply) => {
+          const context = request.organizationContext;
+          if (!context) return reply.code(401).send({ error: { code: "AUTHENTICATION_REQUIRED", message: "Authenticated organization context is required.", requestId: request.id } });
+          const result = await dependencies.managerPlanning!.createDraftTasks(context, request.params.planId, request.body.expectedVersion);
+          if (!result.ok) return reply.code(managerPlanDecisionFailureStatus(result.code)).send({ error: { code: result.code.toUpperCase(), message: result.message, requestId: request.id } });
+          return reply.code(result.conversion.alreadyCreated ? 200 : 201).send({ ok: true, conversion: result.conversion });
+        },
+      );
       app.patch<{ Params: { planId: string }; Body: { expectedVersion: number; outcome: "approved" | "rejected" | "changes_requested"; reason: string; findings?: string[] } }>(
         "/api/v1/manager-plans/:planId/decision",
         { preHandler: identityGuard, schema: {
@@ -442,7 +461,7 @@ export function buildApiApp(dependencies: ApiDependencies): FastifyInstance {
           if (!context) return reply.code(401).send({ error: { code: "AUTHENTICATION_REQUIRED", message: "Authenticated organization context is required.", requestId: request.id } });
           const result = await dependencies.managerPlanning!.listForProject(context, request.params.projectId);
           if (!result.ok) return reply.code(managerPlanningFailureStatus(result.code)).send({ error: { code: result.code.toUpperCase(), message: result.message, requestId: request.id } });
-          return { ok: true, items: result.items, profiles: result.profiles ?? [], canDecide: result.canDecide ?? false };
+          return { ok: true, items: result.items, profiles: result.profiles ?? [], canDecide: result.canDecide ?? false, canCreateDraftTasks: result.canCreateDraftTasks ?? false };
         },
       );
     }

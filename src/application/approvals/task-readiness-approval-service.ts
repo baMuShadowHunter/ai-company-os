@@ -1,7 +1,7 @@
 import type { OrganizationContext } from "../identity/organization-context.ts";
 import type { TaskService } from "../tasks/task-service.ts";
 import type { TaskRepositoryPort } from "../tasks/task-service.ts";
-import { createTaskReadinessApprovalBinding, TASK_READINESS_APPROVAL_POLICY } from "../../domain/task-readiness-approval.ts";
+import { createTaskReadinessApprovalBinding, TASK_READINESS_APPROVAL_POLICY, TaskReadinessApprovalAlreadyRequestedError } from "../../domain/task-readiness-approval.ts";
 import { ApprovalForbiddenError, type ApprovalPayloadSnapshot, type ApprovalService } from "./approval-service.ts";
 
 export interface TaskReadinessApprovalPolicy {
@@ -108,6 +108,7 @@ export class TaskReadinessApprovalService {
       if (!result.ok) return { ok: false, code: "approval_submission_failed", message: result.message };
       return { ok: true, approvalRequestId: result.approval.id, state: "requested", payloadHash: binding.payloadHash, alreadyRequested: false };
     } catch (error) {
+      if (error instanceof TaskReadinessApprovalAlreadyRequestedError) return { ok: true, approvalRequestId: error.approvalRequestId, state: "requested", payloadHash: binding.payloadHash, alreadyRequested: true };
       if (error instanceof ApprovalForbiddenError) return { ok: false, code: "forbidden", message: "Approval request permission is not active for this principal." };
       return { ok: false, code: "approval_submission_failed", message: "The task readiness approval request could not be persisted. No task state was changed." };
     }

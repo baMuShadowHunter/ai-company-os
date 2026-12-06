@@ -10,6 +10,7 @@ const context = { principalId, principalKind: "human", organizationId };
 const route = `/api/v1/projects/${projectId}/manager-plans`;
 const planId = "31000000-0000-4000-8000-000000000001";
 const decisionRoute = `/api/v1/manager-plans/${planId}/decision`;
+const taskConversionRoute = `/api/v1/manager-plans/${planId}/draft-tasks`;
 const draft = {
   id: "plan-1", organizationId, projectId, proposedByPrincipalId: principalId,
   managerProfileId: "ceo-profile", state: "awaiting_ceo_review",
@@ -164,4 +165,53 @@ test("CEO manager-plan decision endpoint maps authorization and version conflict
       payload: { expectedVersion: 0, outcome: "approved", reason: "Reviewed." } });
     assert.equal(conflict.statusCode, 409);
   } finally { await conflictApp.close(); }
+});
+
+test("CEO draft-task conversion endpoint forwards expected version and returns unassigned draft tasks", async () => {
+  const calls = [];
+  const plan = { ...draft, id: planId, state: "approved", version: 2, draftTasksCreatedAt: "2026-12-06T12:00:00.000Z", draftTasksCreatedByPrincipalId: principalId, draftTasksCreatedCount: 1 };
+  const conversion = { plan, tasks: [{ id: "41000000-0000-4000-8000-000000000001", title: "Implement the API", state: "draft", accountableOwnerPrincipalId: "51000000-0000-4000-8000-000000000001", assigneePrincipalId: null, acceptanceCriteria: [{ id: "ac-1", description: "API tests pass" }] }], alreadyCreated: false };
+  const app = appFor({
+    async propose() { return { ok: true, draft }; },
+    async listForProject() { return { ok: true, items: [], profiles: [], canDecide: true, canCreateDraftTasks: true }; },
+    async decide() { return { ok: true, plan }; },
+    async createDraftTasks(ctx, id, expectedVersion) { calls.push({ ctx, id, expectedVersion }); return { ok: true, conversion }; },
+  });
+  try {
+    const response = await app.inject({ method: "POST", url: taskConversionRoute, headers, payload: { expectedVersion: 1 } });
+    assert.equal(response.statusCode, 201);
+    assert.equal(response.json().conversion.tasks[0].state, "draft");
+    assert.equal(response.json().conversion.tasks[0].assigneePrincipalId, null);
+    assert.deepEqual(calls[0], { ctx: context, id: planId, expectedVersion: 1 });
+    const invalid = await app.inject({ method: "POST", url: taskConversionRoute, headers, payload: { expectedVersion: -1 } });
+    assert.equal(invalid.statusCode, 400);
+    assert.equal(calls.length, 1);
+  } finally { await app.close(); }
+});
+
+test("draft-task conversion endpoint returns 200 for an idempotent replay and preserves authorization errors", async () => {
+  const plan = { ...draft, id: planId, state: "approved", version: 2 };
+  const conversion = { plan, tasks: [], alreadyCreated: true };
+  const app = appFor({
+    async propose() { return { ok: true, draft }; },
+    async listForProject() { return { ok: true, items: [], profiles: [], canDecide: true, canCreateDraftTasks: true }; },
+    async decide() { return { ok: true, plan }; },
+    async createDraftTasks() { return { ok: true, conversion }; },
+  });
+  try {
+    const response = await app.inject({ method: "POST", url: taskConversionRoute, headers, payload: { expectedVersion: 1 } });
+    assert.equal(response.statusCode, 200);
+    assert.equal(response.json().conversion.alreadyCreated, true);
+  } finally { await app.close(); }
+
+  const denied = appFor({
+    async propose() { return { ok: true, draft }; },
+    async listForProject() { return { ok: true, items: [], profiles: [], canDecide: false, canCreateDraftTasks: false }; },
+    async decide() { return { ok: true, plan }; },
+    async createDraftTasks() { return { ok: false, code: "forbidden", message: "CEO task creation permission required." }; },
+  });
+  try {
+    const response = await denied.inject({ method: "POST", url: taskConversionRoute, headers, payload: { expectedVersion: 1 } });
+    assert.equal(response.statusCode, 403);
+  } finally { await denied.close(); }
 });

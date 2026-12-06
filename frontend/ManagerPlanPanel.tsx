@@ -60,7 +60,7 @@ export function ManagerPlanPanel({ accessToken, context, projects, planningAvail
   useEffect(() => {
     if (!planningAvailable || !projectId) { setDrafts([]); setProfiles([]); setCanDecide(false); return; }
     let active = true;
-    setLoading(true); setError("");
+    setLoading(true);
     fetch(`/api/v1/projects/${encodeURIComponent(projectId)}/manager-plans`, {
       headers: { authorization: "Bearer " + accessToken, "x-organization-id": context.organizationId, accept: "application/json" },
       cache: "no-store",
@@ -136,7 +136,7 @@ export function ManagerPlanPanel({ accessToken, context, projects, planningAvail
     {planningAvailable && activeProjects.length === 0 && <p className="approval-empty">No active cloud projects are available for planning.</p>}
     {planningAvailable && activeProjects.length > 0 && <>
       <label className="manager-plan-field">Project
-        <select value={projectId} onChange={event => { setProjectId(event.target.value); setNotice(""); setActiveDecisionPlanId(""); }}>
+        <select value={projectId} onChange={event => { setProjectId(event.target.value); setNotice(""); setError(""); setActiveDecisionPlanId(""); }}>
           {activeProjects.map(project => <option key={project.id} value={project.id}>{project.name} · {project.key}</option>)}
         </select>
       </label>
@@ -181,6 +181,7 @@ export function ManagerPlanPanel({ accessToken, context, projects, planningAvail
             <h5>{decisionLabel[draft.decision.outcome]}</h5>
             <p><strong>Reason:</strong> {draft.decision.reason}</p>
             <p><strong>Recorded:</strong> {new Date(draft.decision.decidedAt).toLocaleString()}</p>
+            <p><strong>Reviewer principal:</strong> <code>{draft.decision.decidedByPrincipalId}</code></p>
             {draft.decision.findings.length > 0 && <><strong>Required changes</strong><ul>{draft.decision.findings.map((finding, index) => <li key={index}>{finding}</li>)}</ul></>}
             {draft.state === "approved" && <p className="manager-plan-boundary">Approval records the decision only. Draft-task creation, specialist assignment and execution are separate, not-yet-enabled steps.</p>}
             {draft.state !== "approved" && <p className="manager-plan-boundary">This proposal is closed. Submit a new manager proposal after addressing the decision.</p>}

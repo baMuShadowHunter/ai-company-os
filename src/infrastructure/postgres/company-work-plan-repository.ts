@@ -23,7 +23,7 @@ interface PlanRow {
  draftTasksCreatedAt:Date|string|null;draftTasksCreatedByPrincipalId:string|null;draftTasksCreatedCount:number|null;
 }
 interface ProjectRow{id:string;}
-interface ManagerRow{id:string;principalId:string|null;roleLevel:string;status:string;principalKind:string|null;}
+interface ManagerRow{id:string;principalId:string|null;roleLevel:string;status:string;principalKind:string|null;membershipStatus?:string;membershipValidFrom?:boolean;membershipValidUntil?:boolean;}
 interface DepartmentRow{id:string;}
 interface TaskSummaryRow {
  workItemId:string;id:string;title:string;state:string;accountableOwnerPrincipalId:string|null;assigneePrincipalId:string|null;
@@ -62,11 +62,11 @@ function validateWorkItems(plan:ProposedCompanyWorkPlan):readonly ProposedCompan
  if(!plan||typeof plan.goal!=="string"||!plan.goal.trim()||!Array.isArray(plan.workItems)||plan.workItems.length===0)throw new CompanyWorkPlanInvalidTaskPlanError();
  const ids=new Set<string>();
  for(const item of plan.workItems){
-  if(!item||typeof item!=="object"||typeof item.id!=="string"||!item.id.trim()||item.id.length>120||ids.has(item.id)||typeof item.title!=="string"||!item.title.trim()||item.title.length>200||typeof item.departmentId!=="string"||!item.departmentId.trim()||!UUID.test(item.accountableManagerProfileId)||!UUID.test(item.assignedSpecialistProfileId)||typeof item.requiredCapability!=="string"||!item.requiredCapability.trim()||item.requiredCapability.length>200||typeof item.deliverable!=="string"||!item.deliverable.trim()||item.deliverable.length>4000||!Array.isArray(item.acceptanceCriteria)||item.acceptanceCriteria.length===0||item.acceptanceCriteria.some(x=>typeof x!=="string"||!x.trim()||x.length>2000)||typeof item.evidenceRequirement!=="string"||!item.evidenceRequirement.trim()||item.evidenceRequirement.length>4000||!Array.isArray(item.dependencies)||item.dependencies.some(x=>typeof x!=="string"||!x.trim())||!["low","medium","high"].includes(item.riskLevel)||typeof item.requiresCeoApproval!=="boolean"||(item.riskLevel==="high"&&!item.requiresCeoApproval))throw new CompanyWorkPlanInvalidTaskPlanError("The approved proposal contains a malformed work item or incomplete task contract.");
+  if(!item||typeof item!=="object"||typeof item.id!=="string"||!item.id.trim()||item.id.length>120||ids.has(item.id)||typeof item.title!=="string"||!item.title.trim()||item.title.length>200||typeof item.departmentId!=="string"||!item.departmentId.trim()||!UUID.test(item.accountableManagerProfileId)||!UUID.test(item.assignedSpecialistProfileId)||typeof item.requiredCapability!=="string"||!item.requiredCapability.trim()||item.requiredCapability.length>200||typeof item.deliverable!=="string"||!item.deliverable.trim()||item.deliverable.length>4000||!Array.isArray(item.acceptanceCriteria)||item.acceptanceCriteria.length===0||item.acceptanceCriteria.some((x:unknown)=>typeof x!=="string"||!x.trim()||x.length>2000)||typeof item.evidenceRequirement!=="string"||!item.evidenceRequirement.trim()||item.evidenceRequirement.length>4000||!Array.isArray(item.dependencies)||item.dependencies.some((x:unknown)=>typeof x!=="string"||!x.trim())||!["low","medium","high"].includes(item.riskLevel)||typeof item.requiresCeoApproval!=="boolean"||(item.riskLevel==="high"&&!item.requiresCeoApproval))throw new CompanyWorkPlanInvalidTaskPlanError("The approved proposal contains a malformed work item or incomplete task contract.");
   ids.add(item.id);
  }
  for(const item of plan.workItems){
-  if(new Set(item.dependencies).size!==item.dependencies.length||item.dependencies.includes(item.id)||item.dependencies.some(id=>!ids.has(id)))throw new CompanyWorkPlanInvalidTaskPlanError("The approved proposal contains missing, duplicate or self-referential task dependencies.");
+  if(new Set(item.dependencies).size!==item.dependencies.length||item.dependencies.includes(item.id)||item.dependencies.some((id:string)=>!ids.has(id)))throw new CompanyWorkPlanInvalidTaskPlanError("The approved proposal contains missing, duplicate or self-referential task dependencies.");
  }
  const visiting=new Set<string>(),visited=new Set<string>(),byId=new Map<string,ProposedCompanyWorkItem>(plan.workItems.map(item=>[item.id,item] as const));
  const visit=(id:string):boolean=>{

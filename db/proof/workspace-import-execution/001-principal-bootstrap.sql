@@ -8,7 +8,7 @@ CREATE TABLE public.principals (
 
 INSERT INTO public.principals (id, principal_type, status) VALUES
   ('11000000-0000-4000-8000-000000000001', 'human', 'active'),
-  ('12000000-0000-4000-8000-000000000001', 'human', 'active'),
+  ('12000000-0000-4000-8000-000000000001', 'agent', 'active'),
   ('22000000-0000-4000-8000-000000000002', 'human', 'active'),
   ('44000000-0000-4000-8000-000000000004', 'service', 'active');
 

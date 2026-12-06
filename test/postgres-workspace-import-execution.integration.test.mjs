@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { Pool } from "pg";
 import { PostgresWorkspaceImportExecutionRepository, WorkspaceImportExecutionNotAuthorizedError } from "../src/infrastructure/postgres/workspace-import-execution-repository.ts";
+import { ApprovalService } from "../src/application/approvals/approval-service.ts";
+import { PostgresApprovalRepository } from "../src/infrastructure/postgres/postgres-approval-repository.ts";
 import { createImportApprovalBinding } from "../src/domain/import-approval-binding.ts";
 import { resolveImportPrincipalMappings } from "../src/domain/import-principal-mapping.ts";
 import { fingerprintSourceRecord } from "../src/domain/source-import-identity.ts";
@@ -10,6 +12,7 @@ import { fingerprintSourceRecord } from "../src/domain/source-import-identity.ts
 const enabled = Boolean(process.env.DATABASE_URL);
 const organizationId = "10000000-0000-4000-8000-000000000001";
 const actorId = "11000000-0000-4000-8000-000000000001";
+const requesterId = "12000000-0000-4000-8000-000000000001";
 const executorId = "44000000-0000-4000-8000-000000000004";
 
 function createFixture({ suffix, approvalRequestId, now }) {
@@ -60,25 +63,38 @@ function createFixture({ suffix, approvalRequestId, now }) {
 
 async function insertApprovedFixture(pool, fixture) {
   const { binding } = fixture;
-  await pool.query(
-    `INSERT INTO public.approval_requests (
-      id, organization_id, requester_principal_id, state, version, action_type,
-      target_resource_type, target_resource_id, payload_hash, policy_version, expires_at,
-      decision_outcome, decided_by_principal_id, decided_at, decision_reason, decision_findings,
-      created_at, updated_at
-    ) VALUES ($1,$2,$3,'approved',2,$4,$5,$6,$7,'policy-v1',$8,'approved',$3,$9,'CEO reviewed exact source records','[]'::jsonb,$10,$9)`,
-    [fixture.approvalRequestId, organizationId, actorId, binding.actionType,
-      binding.target.resourceType, binding.target.resourceId, binding.payloadHash,
-      fixture.expiresAt, fixture.decidedAt, fixture.createdAt],
-  );
-  await pool.query(
-    `INSERT INTO public.approval_payload_snapshots (
-      organization_id, approval_request_id, action_type, target_resource_type,
-      target_resource_id, payload_hash, preview_hash, payload_snapshot
-    ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
-    [organizationId, fixture.approvalRequestId, binding.actionType, binding.target.resourceType,
-      binding.target.resourceId, binding.payloadHash, binding.previewHash, binding.immutableSnapshot],
-  );
+  const times = [fixture.createdAt, fixture.decidedAt];
+  const approvalService = new ApprovalService({
+    authorization: { async isAllowed() { return true; } },
+    repository: new PostgresApprovalRepository(pool),
+    ids: { next: () => fixture.approvalRequestId },
+    clock: { now: () => times.shift() ?? fixture.decidedAt },
+  });
+  const requesterContext = { principalId: requesterId, principalKind: "agent", organizationId };
+  const approverContext = { principalId: actorId, principalKind: "human", organizationId };
+  const snapshot = {
+    actionType: binding.actionType,
+    target: binding.target,
+    payloadHash: binding.payloadHash,
+    previewHash: binding.previewHash,
+    payloadSnapshot: binding.immutableSnapshot,
+  };
+  const requested = await approvalService.createRequest(requesterContext, {
+    type: "request",
+    actionType: binding.actionType,
+    target: binding.target,
+    payloadHash: binding.payloadHash,
+    policyVersion: "policy-v1",
+    expiresAt: fixture.expiresAt,
+  }, snapshot);
+  if (!requested.ok) throw new Error(`Could not create the integration approval request: ${requested.code}`);
+  const approved = await approvalService.transition(approverContext, fixture.approvalRequestId, 1, {
+    type: "decide",
+    outcome: "approved",
+    reason: "CEO reviewed the exact immutable source records",
+    findings: ["Project and task source records were reviewed."],
+  });
+  if (!approved?.ok) throw new Error(`Could not approve the integration fixture: ${approved?.code ?? "not_found"}`);
   await pool.query(
     `INSERT INTO public.resource_grants (
       id, organization_id, principal_id, permission_key, resource_type, resource_id,
@@ -138,7 +154,7 @@ test("real PostgreSQL: atomic create, dependent task/criteria, concurrent replay
       [organizationId, fixtures[0].approvalRequestId],
     );
     const events = await pool.query(
-      "SELECT from_state,to_state,actor_principal_id,actor_kind FROM public.approval_events WHERE organization_id=$1 AND approval_request_id=$2",
+      "SELECT from_state,to_state,actor_principal_id,actor_kind FROM public.approval_events WHERE organization_id=$1 AND approval_request_id=$2 AND to_state='consumed'",
       [organizationId, fixtures[0].approvalRequestId],
     );
     assert.equal(projects.rowCount, 1);

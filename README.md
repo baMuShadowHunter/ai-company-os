@@ -18,7 +18,7 @@ npm run start
 
 Open [http://127.0.0.1:4317](http://127.0.0.1:4317).
 
-The local Founder workspace also includes **Planner & notes** for manually adding tasks, events/meetings and undated notes, browsing a month calendar and selected-day agenda, and exporting/importing a dedicated planner backup. Planner data is currently stored separately in this browser/device; it is not synchronized with Google Calendar, Google Tasks, Google Keep, cloud accounts or the main workspace backup. Background notifications and recurring schedules are not included yet.
+The local Founder workspace also includes **Planner & notes** for manually adding tasks, events/meetings, timed reminders and undated notes, browsing a month calendar and selected-day agenda, and exporting/importing a dedicated planner backup. Planner data is currently stored separately in this browser/device; it is not synchronized with Google Calendar, Google Tasks, Google Keep, cloud accounts or the main workspace backup. Background notifications and recurring schedules are not included yet.
 
 Keep the terminal running while using the workspace. The server binds to loopback only; it is not exposed to your network. Export a JSON backup regularly. Browser local storage is not cloud sync and can be lost if browser data is cleared.
 

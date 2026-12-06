@@ -219,9 +219,10 @@ export class ManagerPlanningService {
     });
     if (!allowed) return { ok: false, code: "forbidden", message: "This human principal does not have CEO manager-plan decision permission." };
 
+    const decidedAt = this.dependencies.clock.now();
     const preview = decideCompanyWorkPlan(current, command, {
       actorPrincipalId: context.principalId,
-      occurredAt: this.dependencies.clock.now(),
+      occurredAt: decidedAt,
     });
     if (!preview.ok) {
       const code = preview.code === "version_conflict" ? "version_conflict"
@@ -239,7 +240,7 @@ export class ManagerPlanningService {
         outcome: command.outcome,
         reason: command.reason,
         findings: command.findings,
-        decidedAt: this.dependencies.clock.now(),
+        decidedAt,
       });
       return { ok: true, plan };
     } catch (error) {

@@ -275,3 +275,13 @@ Append a dated entry below for every substantial engineering batch.
 - ECC audit status remains: 328 skill entry points inventoried; selected skill definitions and governance inspected; all 328 skill bodies and every supporting script are not yet deeply reviewed. No ECC source code was imported.
 - Next: inspect the security-critical PR #9 repository/service/migration code and test coverage; record concrete findings (or explicitly zero findings) before any readiness recommendation. Then classify additional ECC skills and continue the skill portfolio audit.
 - Operating rule: whenever a GitHub Actions run is inspected, append its exact run ID, head SHA, conclusion and scope here. Do not infer status from an older run or a PR description.
+
+
+### Skill audit continuation — 2026-12-06
+
+- Added complete 328-entry `SKILL.md` path inventory and heuristic triage: [ECC-SKILL-INVENTORY.md](./ECC-SKILL-INVENTORY.md). The triage is explicitly name-based and is not a claim that all skill contents were audited.
+- Re-read upstream ECC tree at `main`: 4,951 blobs, recursive result not truncated, 328 skill entry points.
+- Re-fetched 12 candidate skill definitions for the next deep-review batch. Useful patterns identified: tool/action boundaries, untrusted-content handling, read-only-by-default integrations, exact-content approvals, isolated parallel work, iterative retrieval and explicit verification reports.
+- `autonomous-loops` is marked compatibility-only upstream; its canonical replacement is `continuous-agent-loop`. Future review must inspect the replacement, not copy the deprecated guidance.
+- No ECC code/dependency/skill text imported. All-328 body review and supporting-code audit remain incomplete.
+- Documentation commits: inventory `104b13c0b1217855dfae952ea80688d7a74f1a9a`; audit refresh follows in this branch.

@@ -15,7 +15,6 @@ run_sql supabase/migrations/20261206000300_workspace_import_service_principal_lo
 run_sql supabase/migrations/20261206000400_workspace_import_service_principal_subtype.sql
 run_sql supabase/migrations/20261206000500_company_runtime_membership_read.sql
 run_sql supabase/migrations/20261206000600_lock_active_tenant_principals.sql
-run_sql supabase/migrations/20261206000700_company_work_plans.sql
 run_sql db/proof/002-seed.sql
 run_sql db/proof/008-runtime-principal-authorization.sql
 run_sql db/proof/009-service-principal-lock.sql
@@ -24,6 +23,7 @@ run_sql db/proof/003-assertions.sql
 run_sql db/proof/004-task-project-proof.sql
 run_sql db/proof/005-workforce-profile-proof.sql
 run_sql db/proof/006-department-directory-proof.sql
+run_sql supabase/migrations/20261206000700_company_work_plans.sql
 run_sql db/proof/007-company-work-plan-proof.sql
 
 expect_sql_failure() {

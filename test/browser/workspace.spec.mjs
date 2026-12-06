@@ -346,6 +346,12 @@ test("local Founder planner supports manual task, event and note capture with re
   await page.getByRole("button", { name: "Add to planner" }).click();
   await expect(page.getByText("Founder planning meeting", { exact: true })).toBeVisible();
 
+  await page.getByLabel("Title *").fill("Send follow-up reminder");
+  await page.getByLabel("Type").selectOption("reminder");
+  await page.getByLabel("Start time").fill("13:00");
+  await page.getByRole("button", { name: "Add to planner" }).click();
+  await expect(page.getByText("Send follow-up reminder", { exact: true })).toBeVisible();
+
   await page.getByLabel("Title *").fill("Idea: connect calendar later");
   await page.getByLabel("Type").selectOption("note");
   await page.getByLabel("Date").fill("");
@@ -357,9 +363,10 @@ test("local Founder planner supports manual task, event and note capture with re
   await nav.getByRole("button", { name: /Planner & notes/ }).click();
   await expect(page.getByText("Review the manager workflow", { exact: true })).toBeVisible();
   await expect(page.getByText("Founder planning meeting", { exact: true })).toBeVisible();
+  await expect(page.getByText("Send follow-up reminder", { exact: true })).toBeVisible();
   await expect(page.getByText("Idea: connect calendar later", { exact: true })).toBeVisible();
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("company-os.personal-planner.v1") || "{}"));
-  expect(saved.items).toHaveLength(3);
+  expect(saved.items).toHaveLength(4);
 });
 
 test("local Founder planner view has no automated WCAG 2.1 AA violations", async ({ page }) => {

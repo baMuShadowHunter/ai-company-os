@@ -135,7 +135,7 @@ test("CEO manager-plan decision endpoint authenticates, validates and forwards t
     });
     const invalid = await app.inject({
       method: "PATCH", url: decisionRoute, headers,
-      payload: { expectedVersion: 0, outcome: "approved", reason: "Evidence is complete.", admin: true },
+      payload: { expectedVersion: 0, outcome: "not_a_decision", reason: "Evidence is complete." },
     });
     assert.equal(invalid.statusCode, 400);
     assert.equal(calls.length, 1);

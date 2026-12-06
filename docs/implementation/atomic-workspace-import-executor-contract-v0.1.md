@@ -15,14 +15,17 @@
 
 ## Required public boundary
 
-The application command must accept only:
-- authenticated `OrganizationContext` (organization and executing principal are server-derived);
-- approval request ID and expected approval version;
-- no browser-supplied organization, target principal, payload hash, snapshot, plan or source inventory.
+The browser/CEO interaction and the database consumer are two different principals:
 
-The application service must re-check `approval.consume` authorization for the authenticated actor at execution time. The HTTP route must be authenticated and derive the organization context from the verified server session. A human CEO approval remains a separate earlier action; the executor must not decide an approval.
+- The authenticated human CEO may request execution only through a separately authorized application command. Human approval of the immutable import payload is necessary but is not itself permission to execute it.
+- The command must not accept an organization, executor principal, target principal, payload hash, snapshot, plan or source inventory from the browser. Organization and human identity come from the verified session.
+- The transaction executor must run as a server-configured, organization-member service principal. The service principal ID is resolved from trusted server configuration and verified against the database; it is never accepted from request JSON or model output.
+- The service principal must be active, have an active tenant membership and hold an explicit approval.consume grant for the exact approval request. The CEO's role must not receive approval.consume.
+- The CEO's permission to invoke this particular operation must be an explicit high-risk permission granted only through reviewed organization policy. The current schema seeds approval.consume in the catalog but grants the Founder role only approval.read, approval.request, approval.decide and approval.revoke. No workspace-import execution permission or service-principal provisioning contract is present yet. These are implementation prerequisites, not assumptions.
+- The application service must re-check the human invocation permission and the service principal's approval.consume grant. The database transaction must lock/revalidate the service principal's active membership and the relevant grant so revocation cannot race the write.
+- The execution command accepts only the authenticated human context and approval request ID/expected version. The service principal is derived server-side and passed internally to the executor.
 
-The executor must load the approval and immutable snapshot from PostgreSQL inside the transaction. It must not accept a caller-constructed `VerifiedWorkspaceImportApproval` as authoritative.
+The executor must load the approval and immutable snapshot from PostgreSQL inside the transaction. It must not accept a caller-constructed VerifiedWorkspaceImportApproval as authoritative.
 
 ## Transaction protocol
 

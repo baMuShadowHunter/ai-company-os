@@ -274,7 +274,7 @@ test("authorized human CEO decides a pending plan with a reason and optimistic v
   }
   assert.deepEqual(calls.auth.at(-1), {
     actorPrincipalId: ceoContext.principalId, organizationId: ceoContext.organizationId,
-    permission: "workflow.plan.decide", resourceId: "project-1",
+    permission: "workflow.plan.decide",
   });
   assert.equal(calls.decisions.length, 1);
   assert.equal(calls.decisions[0].expectedVersion, 2);

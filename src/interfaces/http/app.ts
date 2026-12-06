@@ -44,6 +44,7 @@ export interface ApiDependencies {
   readonly tasks?: TaskService;
   readonly approvals?: ApprovalService;
   readonly taskReadinessApproval?: TaskReadinessApprovalService;
+  readonly taskReadinessApprovalAvailable?: boolean;
   readonly importReconciliation?: WorkspaceImportReconciliationService;
   readonly workspaceImportApproval?: WorkspaceImportApprovalService;
   readonly workspaceImportExecution?: WorkspaceImportExecutionService;
@@ -167,6 +168,7 @@ export function buildApiApp(dependencies: ApiDependencies): FastifyInstance {
       workspaceImportExecutionConfigured: !!dependencies.workspaceImportExecution,
       geminiConfigured: dependencies.geminiConfigured === true,
       managerPlanningAvailable: !!dependencies.managerPlanning,
+      taskReadinessApprovalAvailable: dependencies.taskReadinessApprovalAvailable === true,
     };
     if (!dependencies.supabaseClientConfig) {
       return { authConfigured: false as const, ...availability };

@@ -11,9 +11,9 @@ This is a complete entry-point inventory for the inspected upstream snapshot, no
 
 ## Individual review progress
 
-**234 / 328 skill definitions individually reviewed; 94 remain.** The count includes the targeted definition reviews documented in Batches 1–30. It does not mean supporting references, scripts, tests, dependencies, licenses, installer paths, hooks or platform adapters have all been audited. Category counts below remain name-based triage only.
+**242 / 328 skill definitions individually reviewed; 86 remain.** The count includes the targeted definition reviews documented in Batches 1–31. It does not mean supporting references, scripts, tests, dependencies, licenses, installer paths, hooks or platform adapters have all been audited. Category counts below remain name-based triage only.
 
-Latest detailed reviews: [Batch 29](ECC-SKILL-DEEP-REVIEW-BATCH-29.md) and [Batch 30](ECC-SKILL-DEEP-REVIEW-BATCH-30.md).
+Latest detailed reviews: [Batch 30](ECC-SKILL-DEEP-REVIEW-BATCH-30.md) and [Batch 31](ECC-SKILL-DEEP-REVIEW-BATCH-31.md).
 
 ## How ECC's skill mechanism works (verified from the reference audit)
 
@@ -207,3 +207,7 @@ Reviewed eight additional definitions: `mybatis-patterns`, `mysql-patterns`, `na
 
 ## Deep-review batch 30 — 2026-12-06
 Reviewed eight additional definitions: `network-interface-health`, `nextjs-turbopack`, `nodejs-keccak256`, `nutrient-document-processing`, `nuxt4-patterns`, `openclaw-persona-forge`, `opensource-pipeline`, and `osint-investigation`. Cumulative individual definition review: **234/328**; **94 remain**. Key findings: public repository publication and third-party document processing require explicit governance and approval; framework behavior must be version-checked; Keccak and SHA3 are distinct; OSINT methods require strict privacy boundaries and CC BY-SA 4.0 provenance review. Full findings: [ECC-SKILL-DEEP-REVIEW-BATCH-30.md](./ECC-SKILL-DEEP-REVIEW-BATCH-30.md).
+
+
+## Deep-review batch 31 — 2026-12-06
+Reviewed eight additional definitions: `perl-patterns`, `perl-security`, `perl-testing`, `plankton-code-quality`, `platform-factory`, `prompt-caching-strategy`, `prompt-optimizer`, and `recsys-pipeline-architect`. Cumulative individual definition review: **242/328**; **86 remain**. Key findings: adopt provider-aware cache accounting with tenant isolation; never let advisory prompt rewriting block direct execution; do not treat fire-and-forget as durable delivery; and do not install host-specific write-time hooks or third-party container tooling without inspecting their executable code and enforcement boundaries. Perl tooling remains off-stack. Full findings: [ECC-SKILL-DEEP-REVIEW-BATCH-31.md](./ECC-SKILL-DEEP-REVIEW-BATCH-31.md).

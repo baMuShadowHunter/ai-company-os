@@ -24,7 +24,6 @@ export class CompanyWorkPlanProjectUnavailableError extends Error{constructor(){
 export class CompanyWorkPlanManagerUnavailableError extends Error{constructor(){super("The proposing principal must be the active canonical principal assigned to an active executive or manager profile.");this.name="CompanyWorkPlanManagerUnavailableError";}}
 export class CompanyWorkPlanInvalidDraftError extends Error{constructor(){super("The proposed company work plan does not match its trusted draft envelope or approval requirements.");this.name="CompanyWorkPlanInvalidDraftError";}}
 function time(v:Date|string):string{const d=v instanceof Date?v:new Date(v);if(!Number.isFinite(d.getTime()))throw new Error("PostgreSQL returned an invalid company work plan timestamp.");return d.toISOString();}
-function optionalTime(v:Date|string|null):string|null{return v===null?null:time(v);}
 function parsePlan(v:unknown):ProposedCompanyWorkPlan{
  if(typeof v==="string"){try{v=JSON.parse(v);}catch{throw new Error("PostgreSQL returned invalid company work plan JSON.");}}
  if(!v||typeof v!=="object"||Array.isArray(v))throw new Error("PostgreSQL returned an invalid company work plan.");

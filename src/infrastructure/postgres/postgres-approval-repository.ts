@@ -319,23 +319,11 @@ export class PostgresApprovalRepository {
         if (input.actorKind !== "human" || !current.target || current.target.resourceType !== "task" || !current.payloadHash) {
           throw new ApprovalTaskReadinessForbiddenError();
         }
-        const active = await client.query<{ authorized: boolean }>(
-          "SELECT public.company_os_lock_active_tenant_principals($1::uuid,ARRAY[$2::uuid]) AS authorized",
+        const authorization = await client.query<{ authorized: boolean }>(
+          "SELECT public.company_os_authorize_task_readiness_decision($1::uuid,$2::uuid) AS authorized",
           [input.organizationId,input.context.actorPrincipalId],
         );
-        const executive = await client.query<{ id: string }>(
-          `SELECT a.id
-           FROM public.principal_role_assignments a
-           JOIN public.principals p ON p.id=a.principal_id AND p.kind='human'
-           JOIN public.organization_roles r ON r.organization_id=a.organization_id AND r.id=a.role_id
-           JOIN public.organization_role_permissions rp ON rp.organization_id=r.organization_id AND rp.role_id=r.id
-           WHERE a.organization_id=$1::uuid AND a.principal_id=$2::uuid
-             AND a.status='active' AND a.valid_from<=now() AND (a.valid_until IS NULL OR a.valid_until>now())
-             AND r.status='active' AND r.role_level='executive' AND rp.permission_key='approval.decide'
-           FOR SHARE OF a,r,rp`,
-          [input.organizationId,input.context.actorPrincipalId],
-        );
-        if (active.rows[0]?.authorized !== true || !executive.rows[0]) throw new ApprovalTaskReadinessForbiddenError();
+        if (authorization.rows[0]?.authorized !== true) throw new ApprovalTaskReadinessForbiddenError();
         if (!this.taskReadinessApplier) throw new ApprovalTaskReadinessUnavailableError();
         const snapshotResult = await client.query<ApprovalSnapshotRow>(
           `SELECT action_type,target_resource_type,target_resource_id,payload_hash,preview_hash,payload_snapshot

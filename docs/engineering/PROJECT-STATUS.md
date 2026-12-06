@@ -424,3 +424,13 @@ Append a dated entry below for every substantial engineering batch.
 - Detailed review notes: `docs/engineering/PR-9-AI-REVIEW-NOTES.md`. This is AI-assisted review, not an independent human approval. No GitHub review was submitted.
 - Current GitHub review queries still show 0 submitted reviews and 0 inline threads. PR #9 remains draft; do not merge until the concurrency concern is fixed or disproved with tests, documentation duplication is cleaned up, and a separate human review is completed.
 - No ECC scripts/packages/runtime were executed or imported. No Company OS runtime code changed in this continuation; documentation only. No merge, deployment or production write.
+
+
+## 2026-12-06 continuation checkpoint — ECC Batch 11
+
+- Batch 11 inspected eight skill definitions/paths, but one (`continuous-agent-loop`) was a repeat from Batch 10. Seven new definitions were added: `iterative-retrieval`, `strategic-compact`, `issue-review`, `skill-stocktake`, `gateguard`, `dmux-workflows` and `plan-canvas`.
+- Cumulative individual skill-definition review is **87/328; 241 remaining**. Do not count the repeated definition twice. Supporting code, scripts, dependencies, tests, hooks, installers and adapters remain separate audit work.
+- Detailed report: `docs/engineering/ECC-SKILL-DEEP-REVIEW-BATCH-11.md`.
+- Important provenance finding: `gateguard` is explicitly marked `origin: community`; its location in ECC does not make it ECC-authored. Do not adopt its self-reported experiment claims without independent reproduction.
+- Adoption priorities: bounded iterative context retrieval; governed compaction; untrusted issue/PR content; source provenance for skill inventory; durable jobs before parallel worker execution; exact artifact hash/version for human feedback; privileged hook review before adoption.
+- No hooks/scripts/packages/external CLIs/local servers were executed or installed. No product runtime code changed in this batch.

@@ -398,3 +398,16 @@ Append a dated entry below for every substantial engineering batch.
 - No ECC runtime, code, scripts, hooks or packages were imported, installed or executed. No product runtime code changed.
 - PR #9 live review status remains zero submitted reviews and zero inline threads from the current GitHub query; keep it draft and unmerged pending independent review. The two exact-commit CI runs #47638025801 and #47638574782 were confirmed successful in the previous checkpoint. No production acceptance is implied.
 - Next: continue definition review selectively, then audit support assets and build/test first-party skill registry and worker execution contracts against our actual app. Do not merge, deploy or write to production without explicit CEO authorization.
+
+
+## 2026-12-06 continuation checkpoint — ECC Batch 9 and live PR reconciliation
+
+- Live GitHub recheck: PR #9 is open, draft, and reports mergeable=true. Do not interpret mergeable as reviewed or approved.
+- PR #9 head currently returned as `0660edbb64a284b34c83f8332a32b9274624e2af`; the two workflow runs associated with that exact SHA, #47638574782 and #47638025801, are completed with conclusion=success.
+- Current GitHub review queries returned 0 submitted reviews and 0 inline review threads. Independent review remains outstanding. No merge or deployment was performed.
+- ECC Batch 9 reviewed eight more definitions: `security-review`, `tdd-workflow`, `skill-comply`, `react-patterns`, `react-testing`, `e2e-testing`, `accessibility` and `api-design`.
+- Cumulative individually reviewed skill definitions: **72/328; 256 remaining**. This is not an audit-completion percentage for references, scripts, tests, dependencies, licenses, installers, hooks or adapters.
+- Detailed report: `docs/engineering/ECC-SKILL-DEEP-REVIEW-BATCH-9.md`.
+- Notable limits: the skill-comply definition invokes `uv run python -m scripts.run`, but a direct root `scripts/run.py` lookup at the pinned upstream ref returned 404; implementation location is unresolved. The root `pyproject.toml` inspected describes a separate `llm-abstraction` package and must not be assumed to own that runner.
+- No ECC scripts, dependencies, hooks, runtime or installer were executed or imported. No Company OS product runtime code changed; this batch is documentation-only.
+- Next: continue definition reviews and trace supporting files at their actual paths; inspect first-party app architecture before implementing a registry/runtime; keep PR #9 pending independent review and require explicit CEO authorization for merge, deployment or production writes.

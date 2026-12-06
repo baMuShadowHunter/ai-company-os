@@ -11,7 +11,7 @@ const other="11000000-0000-4000-8000-000000000002";
 const taskId="41000000-0000-4000-8000-000000000001";
 const provenance={
  planId:"31000000-0000-4000-8000-000000000001",workItemId:"work-item-1",sourcePlanVersion:1,
- departmentId:"engineering",requiredCapability:"typescript",deliverable:"A tested implementation",
+ departmentId:"engineering",accountableManagerProfileId:"91000000-0000-4000-8000-000000000011",accountableManagerTitle:"Founder & CEO",suggestedSpecialistTitle:"Software Engineer",requiredCapability:"typescript",deliverable:"A tested implementation",
  evidenceRequirement:"Passing tests and review evidence",riskLevel:"high",requiresCeoApproval:true,
  suggestedSpecialistProfileId:"91000000-0000-4000-8000-000000000001",
 };

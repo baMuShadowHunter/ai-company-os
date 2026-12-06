@@ -336,3 +336,9 @@ Append a dated entry below for every substantial engineering batch.
 - Detailed findings and adoption boundaries: `docs/engineering/ECC-SKILL-DEEP-REVIEW-BATCH-3.md`.
 - Re-verified PR #9: still open/draft/unmerged at head `532e59a9fb4d398536f2738e751575b767f1a189`; exact-head workflow run #47638576853 completed successfully; review submissions 0 and review threads 0 at this check. CI success is not independent review or release acceptance.
 - No product code, upstream skill code or dependency imported; no merge, deployment or live database write.
+
+
+### Documentation branch synchronization — 2026-12-06
+- Latest master-record commit after Batch 3: `d752f98c8fd79977b6ca7b271b4e6f1d29b93c28`.
+- PR #12 metadata rechecked; branch remains open/draft and unmerged. The branch now contains Batch 3 documentation commits; do not rely on the older head SHA recorded in earlier notes.
+- Current canonical links: [master status](https://github.com/baMuShadowHunter/ai-company-os/blob/docs/engineering-master-record/docs/engineering/PROJECT-STATUS.md), [ECC audit](https://github.com/baMuShadowHunter/ai-company-os/blob/docs/engineering-master-record/docs/engineering/ECC-REFERENCE-AUDIT.md), [Batch 3 review](https://github.com/baMuShadowHunter/ai-company-os/blob/docs/engineering-master-record/docs/engineering/ECC-SKILL-DEEP-REVIEW-BATCH-3.md).

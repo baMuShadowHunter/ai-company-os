@@ -11,6 +11,7 @@
 - The application service permits consumption only from a service or runtime-worker principal.
 - Generic approval transitions use a tenant transaction. The `task.ready` approval path now invokes a task transition applier inside that same transaction.
 - The task service now blocks `mark_ready` when immutable manager-plan provenance says `requires_ceo_approval=true`.
+- Migration `20261206001000_task_readiness_decision_authorization.sql` adds a narrowly scoped `SECURITY DEFINER` helper. The runtime role receives only `EXECUTE`; the helper revalidates membership and locks active human executive assignments and `approval.decide` permission rows without granting broad RBAC-table update privileges.
 - Existing migration `20261205000200_company_approval_foundation.sql` already registers `approval.decide` and grants it to the Founder & CEO. The main PostgreSQL proof must apply this existing durable approval migration before task/approval repository integration tests; it must not invent a duplicate permission migration.
 
 ## Implemented direction
@@ -25,7 +26,7 @@ A CEO decision should only authorize the exact requested readiness action. It mu
 
 For `task.ready`, the human CEO decision is the readiness action itself; no separate service consumer is needed. The repository operation:
 1. Locks the approval request and immutable payload snapshot.
-2. Revalidates an active human principal, an active executive role assignment and the `approval.decide` permission inside the transaction.
+2. Calls the narrowly scoped SECURITY DEFINER authorization helper to revalidate active human membership, an active executive role assignment and the `approval.decide` permission inside the transaction; the helper locks the relevant rows while the runtime role retains SELECT-only RBAC table access.
 3. Locks the task, its acceptance criteria, approved plan link and referenced manager/specialist profiles.
 4. Rechecks task version, exact canonical payload hash, plan provenance, action type, target and approval expiry.
 5. Applies the domain `mark_ready` transition and updates the task version in the same transaction as the approval decision.

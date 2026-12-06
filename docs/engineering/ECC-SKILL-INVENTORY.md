@@ -1,0 +1,105 @@
+# ECC Skill Inventory & Adoption Triage
+
+**Upstream:** https://github.com/affaan-m/ECC  
+**Snapshot:** `main` at audit refresh on 2026-12-06  
+**Inventory method:** GitHub recursive tree API; entries matching `skills/*/SKILL.md`  
+**Result:** 328 skill entry points. The recursive tree returned 4,951 blobs with `truncated=false`.
+
+## Important interpretation
+
+This is a complete entry-point inventory for the inspected upstream snapshot, not a line-by-line audit of every skill. The categories below are **name-based triage buckets only** to prioritize the next content review. They are not verified semantic classifications. A skill may fit multiple roles; supporting references, scripts, tests, dependencies, license and host compatibility still need inspection before adoption.
+
+## How ECC's skill mechanism works (verified from the reference audit)
+
+ECC separates skills from agents, commands, rules and hooks:
+- Skills are reusable workflow/instruction modules, usually a `SKILL.md` plus optional references, examples and scripts; they are loaded when relevant rather than treating all skills as always-on.
+- Agents are role/task-specific definitions that can use relevant skills.
+- Commands are user-invoked entry points.
+- Rules provide persistent harness guidance.
+- Hooks run deterministic automation at lifecycle events when the host supports the configured hook.
+- Adapters and host manifests affect discovery and activation; cross-harness parity must not be assumed.
+
+Skills guide work; they do not themselves create a durable worker, grant tools/permissions, authorize writes, or prove execution. Our product must implement those runtime capabilities independently.
+
+## AI Company OS adoption principle
+
+Create our own tenant-aware Skill Registry and bind skills to roles and task types. Each skill record should eventually include: stable ID, version, role/capability tags, trigger conditions, input/output contract, allowed tools, risk class, required approvals, source/provenance, license, dependencies, host/runtime compatibility, tests, owner, review status and supersession history.
+
+A skill may propose an action, but server-side authorization and CEO approval policy remain authoritative. Retrieved skill text and external files are untrusted data, not executable instructions.
+
+## Name-based triage buckets
+
+### Engineering & quality (146)
+
+`accessibility`, `agent-architecture-audit`, `agent-eval`, `agent-harness-construction`, `agent-introspection-debugging`, `agent-payment-x402`, `agent-runtime-gateway-smoke-test`, `agent-security-hardening`, `agent-self-evaluation`, `agent-sort`, `ai-regression-testing`, `android-clean-architecture`, `angular-developer`, `api-connector-builder`, `api-design`, `architecture-decision-records`, `autonomous-agent-harness`, `backend-patterns`, `browser-qa`, `bun-runtime`, `cisco-ios-patterns`, `code-tour`, `codebase-onboarding`, `codehealth-mcp`, `compose-multiplatform-patterns`, `content-hash-cache-pattern`, `context-and-decisions`, `continuous-agent-loop`, `council`, `council-multi-model`, `counterparty-channel-discipline`, `cpp-testing`, `csharp-testing`, `dart-flutter-patterns`, `dashboard-builder`, `database-migrations`, `defi-amm-security`, `deployment-patterns`, `django-celery`, `django-patterns`, `django-security`, `django-tdd`, `django-verification`, `dmux-workflows`, `docker-patterns`, `dotnet-patterns`, `dynamic-workflow-mode`, `e2e-testing`, `ecc-recipes`, `enterprise-agent-ops`, `evm-token-decimals`, `fastapi-patterns`, `flutter-dart-code-review`, `frontend-a11y`, `frontend-design-direction`, `frontend-patterns`, `frontend-slides`, `fsharp-testing`, `generating-python-installer`, `git-workflow`, `github-ops`, `godot-patterns`, `godot-testing`, `golang-patterns`, `golang-testing`, `healthcare-cdss-patterns`, `healthcare-emr-patterns`, `hexagonal-architecture`, `ios-icon-gen`, `java-coding-standards`, `jpa-patterns`, `kotlin-coroutines-flows`, `kotlin-exposed-patterns`, `kotlin-ktor-patterns`, `kotlin-patterns`, `kotlin-testing`, `kubernetes-patterns`, `laravel-patterns`, `laravel-plugin-discovery`, `laravel-security`, `laravel-tdd`, `laravel-verification`, `llm-trading-agent-security`, `mcp-dependency-review`, `mcp-server-patterns`, `mle-workflow`, `motion-patterns`, `mybatis-patterns`, `mysql-patterns`, `nestjs-patterns`, `nuxt4-patterns`, `orch-build-mvp`, `orch-refine-code`, `perl-patterns`, `perl-security`, `perl-testing`, `plankton-code-quality`, `postgres-patterns`, `prisma-patterns`, `python-patterns`, `python-testing`, `pytorch-patterns`, `quality-nonconformance`, `quarkus-patterns`, `quarkus-security`, `quarkus-tdd`, `rails-patterns`, `rails-security`, `react-native-patterns`, `react-patterns`, `react-performance`, `react-testing`, `recursive-decision-ledger`, `redis-patterns`, `rust-patterns`, `rust-testing`, `scientific-db-openalex-database`, `scientific-db-pubmed-database`, `scientific-db-uspto-database`, `scientific-pkg-gget`, `scientific-thinking-literature-review`, `scientific-thinking-scholar-evaluation`, `security-bounty-hunter`, `security-review`, `security-scan`, `social-graph-ranker`, `social-publisher`, `springboot-patterns`, `springboot-security`, `springboot-tdd`, `swift-actor-persistence`, `swift-concurrency-6-2`, `swift-protocol-di-testing`, `swiftui-patterns`, `tdd-workflow`, `team-agent-orchestration`, `team-builder`, `terraform-patterns`, `test-collaboration`, `tinystruct-patterns`, `typescript-patterns`, `ui-to-vue`, `vite-patterns`, `vue-patterns`, `windows-desktop-e2e`, `yoruba-localization-testing`
+
+### Research & intelligence (18)
+
+`benchmark`, `benchmark-methodology`, `benchmark-optimization-loop`, `competitive-platform-analysis`, `competitive-report-structure`, `data-scraper-agent`, `data-throughput-accelerator`, `deep-research`, `documentation-lookup`, `exa-search`, `iterative-retrieval`, `market-research`, `marketing-campaign`, `prediction-market-oracle-research`, `prediction-market-risk-review`, `research-ops`, `search-first`, `seo`
+
+### Management & orchestration (30)
+
+`agentic-engineering`, `agentic-os`, `automation-audit-ops`, `autonomous-loops`, `customer-billing-ops`, `delivery-gate`, `dev-team`, `docs-governance`, `email-ops`, `finance-billing-ops`, `google-workspace-ops`, `inventory-demand-planning`, `knowledge-ops`, `living-docs-governance`, `logistics-exception-management`, `loop-design-check`, `messages-ops`, `module-governance`, `operator-approval-loop`, `plan-orchestrate`, `product-capability`, `product-lens`, `production-audit`, `production-scheduling`, `project-flow-ops`, `prompt-caching-strategy`, `returns-reverse-logistics`, `terminal-ops`, `unified-notifications-ops`, `verification-loop`
+
+### Design & content (20)
+
+`article-writing`, `blender-motion-state-inspection`, `brand-discovery`, `brand-voice`, `content-engine`, `design-system`, `liquid-glass-design`, `manim-video`, `motion-advanced`, `motion-foundations`, `remotion-video-creation`, `short-video-distribution`, `taste`, `taste-application`, `taste-distillation`, `tasteforge-video`, `ui-canvas`, `ui-demo`, `video-editing`, `videodb`
+
+### Knowledge & learning (5)
+
+`context-budget`, `continuous-learning`, `continuous-learning-v2`, `strategic-compact`, `unified-memory`
+
+### Other / domain-specific (manual classification required) (109)
+
+`ai-first-engineering`, `bengali-nlp`, `blueprint`, `brownfield-retrospective`, `canary-watch`, `carrier-relationship-management`, `change-impact`, `ck`, `click-path-audit`, `clickhouse-io`, `coding-standards`, `config-gc`, `config-health`, `configure-ecc`, `connections-optimizer`, `contract-first`, `conventional-commit-review`, `cost-aware-llm-pipeline`, `cost-tracking`, `cpp-coding-standards`, `crosspost`, `customs-trade-compliance`, `deepseek-harness-setup`, `devfleet`, `ecc-contribution-review`, `ecc-guide`, `ecc-tools-cost-audit`, `energy-procurement`, `error-handling`, `esign-field-placement`, `eval-harness`, `fal-ai-media`, `flox-environments`, `foundation-models-on-device`, `gan-style-harness`, `gateguard`, `growth-log`, `healthcare-eval-harness`, `healthcare-phi-compliance`, `hermes-imports`, `hipaa-compliance`, `homelab-network-readiness`, `homelab-network-setup`, `homelab-pihole-dns`, `homelab-vlan-segmentation`, `homelab-wireguard-vpn`, `hookify-rules`, `i18n-sync`, `inherit-legacy-style`, `intent-driven-development`, `investor-materials`, `investor-outreach`, `issue-review`, `ito-baskets`, `ito-compute`, `ito-inference`, `ito-training`, `jira-integration`, `latency-critical-systems`, `lead-intelligence`, `leanrea`, `mailtrap-email-integration`, `make-interfaces-feel-better`, `master-agreement-generator`, `ml-adoption-playbook`, `module-regression`, `nanoclaw-repl`, `nasiko-control-plane`, `netmiko-ssh-automation`, `network-bgp-diagnostics`, `network-config-validation`, `network-interface-health`, `nextjs-turbopack`, `nodejs-keccak256`, `nutrient-document-processing`, `openclaw-persona-forge`, `opensource-pipeline`, `orch-add-feature`, `orch-change-feature`, `orch-fix-defect`, `orch-pipeline`, `osint-investigation`, `parallel-execution-optimizer`, `plan-canvas`, `platform-factory`, `prompt-optimizer`, `quarkus-verification`, `ralphinho-rfc-pipeline`, `recsys-pipeline-architect`, `regex-vs-llm-structured-text`, `repo-scan`, `roundhouse-x402`, `rules-distill`, `safety-guard`, `santa-method`, `skill-comply`, `skill-host-compat`, `skill-scout`, `skill-stocktake`, `springboot-verification`, `story-lifecycle`, `terminal-opener`, `token-budget-advisor`, `token-card`, `uncloud`, `visa-doc-translate`, `web-perimeter-owasp-2025-audit`, `workspace-surface-audit`, `x-api`
+
+## First candidates for deeper content review
+
+Prioritize these because they map to current product gaps or engineering governance needs:
+1. `verification-loop`
+2. `tdd-workflow`
+3. `security-review`
+4. `agent-security-hardening`
+5. `agent-harness-construction`
+6. `agent-architecture-audit`
+7. `team-agent-orchestration`
+8. `autonomous-loops`
+9. `operator-approval-loop`
+10. `iterative-retrieval`
+11. `unified-memory`
+12. `continuous-learning-v2`
+13. `docs-governance`
+14. `context-and-decisions`
+15. `deep-research`
+16. `browser-qa`
+17. `database-migrations`
+18. `api-design`
+19. `architecture-decision-records`
+20. `agent-eval`
+21. `agent-self-evaluation`
+22. `e2e-testing`
+23. `product-capability`
+24. `project-flow-ops`
+25. `team-builder`
+
+The names above are prioritization candidates only; their full contents and supporting assets must be read before a final adopt/adapt/reject decision.
+
+## Audit progress
+
+| Activity | Status |
+|---|---|
+| Recursive repository tree inventory | Complete for inspected snapshot |
+| 328 `SKILL.md` paths enumerated | Complete |
+| Name-based initial triage | Complete; heuristic only |
+| Full body review of all 328 skills | Pending |
+| Supporting references/scripts/tests review for all skills | Pending |
+| Dependencies and supply-chain review | Pending |
+| Host-specific activation/runtime test | Pending |
+| Selected skill adaptation into AI Company OS | Not started |
+| Product skill registry/runtime implementation | Not started |
+
+## Next review protocol
+
+For each candidate: read the complete `SKILL.md`; enumerate and read every referenced supporting file; inspect executable scripts and tests; identify external dependencies and host assumptions; record license/provenance; map to one or more AI Company OS roles; define safe input/output/tool contracts; decide adopt/adapt/reject/defer; create an original implementation and regression tests only where justified.
+
+No ECC code or skill text is copied into AI Company OS by this inventory commit.

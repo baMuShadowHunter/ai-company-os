@@ -109,13 +109,13 @@ export class PostgresCompanyWorkPlanRepository implements CompanyWorkPlanReposit
  async decide(input:{organizationId:string;planId:string;expectedVersion:number;actorPrincipalId:string;outcome:CompanyWorkPlanDecision["outcome"];reason:string;findings:readonly string[];decidedAt:string;}):Promise<CompanyWorkPlanDraft>{
   if(!input||!UUID.test(input.organizationId)||!UUID.test(input.planId)||!UUID.test(input.actorPrincipalId)||!Number.isInteger(input.expectedVersion)||input.expectedVersion<0||!["approved","rejected","changes_requested"].includes(input.outcome)||typeof input.reason!=="string"||!input.reason.trim()||input.reason.length>4000||!Array.isArray(input.findings)||input.findings.length>30||input.findings.some(x=>typeof x!=="string"||!x.trim()||x.length>1000)||!Number.isFinite(Date.parse(input.decidedAt)))throw new TypeError("A valid tenant-scoped manager plan decision is required.");
   return withTenantTransaction(this.pool,input.organizationId,async client=>{
+   const authorization=await client.query<{authorized:boolean}>(`SELECT public.company_os_authorize_company_work_plan_decision($1::uuid,$2::uuid) AS authorized`,[input.organizationId,input.actorPrincipalId]);
+   if(authorization.rows[0]?.authorized!==true)throw new CompanyWorkPlanDecisionForbiddenError();
    const locked=await client.query<PlanRow>(`SELECT ${columns} FROM public.company_work_plans WHERE organization_id=$1::uuid AND id=$2::uuid FOR UPDATE`,[input.organizationId,input.planId]);
    const row=locked.rows[0];if(!row)throw new CompanyWorkPlanNotFoundError();
    const current=toDraft(row);
    if(current.version!==input.expectedVersion)throw new CompanyWorkPlanVersionConflictError();
    if(current.state!=="awaiting_ceo_review"||current.decision!==null)throw new CompanyWorkPlanInvalidTransitionError();
-   const authorization=await client.query<{authorized:boolean}>(`SELECT public.company_os_authorize_company_work_plan_decision($1::uuid,$2::uuid) AS authorized`,[input.organizationId,input.actorPrincipalId]);
-   if(authorization.rows[0]?.authorized!==true)throw new CompanyWorkPlanDecisionForbiddenError();
    const transition=decideCompanyWorkPlan(current,{expectedVersion:input.expectedVersion,outcome:input.outcome,reason:input.reason,findings:input.findings},{actorPrincipalId:input.actorPrincipalId,occurredAt:input.decidedAt});
    if(!transition.ok){
     if(transition.code==="version_conflict")throw new CompanyWorkPlanVersionConflictError();
@@ -139,12 +139,12 @@ export class PostgresCompanyWorkPlanRepository implements CompanyWorkPlanReposit
  async createDraftTasks(input:{organizationId:string;planId:string;expectedVersion:number;actorPrincipalId:string;taskIds:readonly string[];createdAt:string;}):Promise<CompanyWorkPlanDraftTaskConversion>{
   if(!input||!UUID.test(input.organizationId)||!UUID.test(input.planId)||!UUID.test(input.actorPrincipalId)||!Number.isInteger(input.expectedVersion)||input.expectedVersion<0||!Array.isArray(input.taskIds)||input.taskIds.some(id=>!UUID.test(id))||new Set(input.taskIds).size!==input.taskIds.length||!Number.isFinite(Date.parse(input.createdAt)))throw new TypeError("A valid tenant-scoped draft-task conversion command is required.");
   return withTenantTransaction(this.pool,input.organizationId,async client=>{
+   const authorization=await client.query<{authorized:boolean}>(`SELECT public.company_os_authorize_company_work_plan_task_creation($1::uuid,$2::uuid) AS authorized`,[input.organizationId,input.actorPrincipalId]);
+   if(authorization.rows[0]?.authorized!==true)throw new CompanyWorkPlanTaskCreationForbiddenError();
    const locked=await client.query<PlanRow>(`SELECT ${columns} FROM public.company_work_plans WHERE organization_id=$1::uuid AND id=$2::uuid FOR UPDATE`,[input.organizationId,input.planId]);
    const row=locked.rows[0];if(!row)throw new CompanyWorkPlanNotFoundError();
    const current=toDraft(row);
    if(current.state!=="approved"||!current.decision)throw new CompanyWorkPlanInvalidTransitionError();
-   const authorization=await client.query<{authorized:boolean}>(`SELECT public.company_os_authorize_company_work_plan_task_creation($1::uuid,$2::uuid) AS authorized`,[input.organizationId,input.actorPrincipalId]);
-   if(authorization.rows[0]?.authorized!==true)throw new CompanyWorkPlanTaskCreationForbiddenError();
    if(current.draftTasksCreatedAt!==null){
     const existing=await this.loadDraftTaskSummaries(client,input.organizationId,input.planId,current.plan.workItems);
     if(existing.length!==current.draftTasksCreatedCount)throw new CompanyWorkPlanInvalidTaskPlanError("The task conversion marker and immutable task provenance links do not match.");

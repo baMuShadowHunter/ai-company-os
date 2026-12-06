@@ -77,3 +77,4 @@ export function createTaskReadinessApprovalBinding(
     payloadSnapshot,
   };
 }
+\nexport class TaskReadinessApprovalAlreadyRequestedError extends Error {\n  readonly approvalRequestId: string;\n  constructor(approvalRequestId: string) { super("A readiness approval request for this exact task snapshot already exists."); this.name = "TaskReadinessApprovalAlreadyRequestedError"; this.approvalRequestId = approvalRequestId; }\n}\n

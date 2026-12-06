@@ -377,6 +377,23 @@ test("local Founder planner supports manual task, event and note capture with re
   await expect(page.getByText("Idea: connect calendar later", { exact: true })).toBeVisible();
 });
 
+test("planner assigns a safe default priority to entries saved before priority support", async ({ page }) => {
+  await page.goto("http://127.0.0.1:4317/");
+  await page.evaluate(() => {
+    localStorage.setItem("company-os.personal-planner.v1", JSON.stringify({
+      format: "company-os-planner", version: 1,
+      items: [{ id: "legacy-note", title: "Legacy planner note", kind: "note", date: "",
+        startTime: "", endTime: "", details: "Saved before priorities existed.", status: "open" }],
+    }));
+  });
+  await page.reload();
+  await page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: /Planner & notes/ }).click();
+  await expect(page.getByText("Legacy planner note", { exact: true })).toBeVisible();
+  await expect(page.locator(".planner-priority.medium")).toContainText("Medium");
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("company-os.personal-planner.v1") || "{}"));
+  expect(saved.items[0].priority).toBe("medium");
+});
+
 test("local Founder planner view has no automated WCAG 2.1 AA violations", async ({ page }) => {
   await page.goto("http://127.0.0.1:4317/");
   await page.evaluate(() => window.localStorage.clear());

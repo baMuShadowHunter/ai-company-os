@@ -11,9 +11,9 @@ This is a complete entry-point inventory for the inspected upstream snapshot, no
 
 ## Individual review progress
 
-**138 / 328 skill definitions individually reviewed; 190 remain.** The count includes the targeted definition reviews documented in Batches 1–18. It does not mean supporting references, scripts, tests, dependencies, licenses, installer paths, hooks or platform adapters have all been audited. Category counts below remain name-based triage only.
+**146 / 328 skill definitions individually reviewed; 182 remain.** The count includes the targeted definition reviews documented in Batches 1–19. It does not mean supporting references, scripts, tests, dependencies, licenses, installer paths, hooks or platform adapters have all been audited. Category counts below remain name-based triage only.
 
-Latest detailed reviews: [Batch 17](ECC-SKILL-DEEP-REVIEW-BATCH-17.md) and [Batch 18](ECC-SKILL-DEEP-REVIEW-BATCH-18.md).
+Latest detailed reviews: [Batch 18](ECC-SKILL-DEEP-REVIEW-BATCH-18.md) and [Batch 19](ECC-SKILL-DEEP-REVIEW-BATCH-19.md).
 
 ## How ECC's skill mechanism works (verified from the reference audit)
 
@@ -159,3 +159,7 @@ Reviewed eight additional definitions: `autonomous-agent-harness`, `bengali-nlp`
 
 ## Deep-review batch 18 — 2026-12-06
 Reviewed eight additional definitions: `configure-ecc`, `connections-optimizer`, `content-hash-cache-pattern`, `counterparty-channel-discipline`, `cpp-testing`, `csharp-testing`, `customer-billing-ops`, and `dart-flutter-patterns`. Cumulative individual definition review: **138/328**; **190 remain**. Key adaptations: verified integration setup lifecycle, transport-boundary counterparty controls, and tenant/version-aware Knowledge Factory caching. Financial, social, and off-stack framework skills were not activated or imported. Full findings: [ECC-SKILL-DEEP-REVIEW-BATCH-18.md](./ECC-SKILL-DEEP-REVIEW-BATCH-18.md).
+
+
+## Deep-review batch 19 — 2026-12-06
+Reviewed eight additional definitions: `dashboard-builder`, `data-scraper-agent`, `data-throughput-accelerator`, `defi-amm-security`, `deepseek-harness-setup`, `django-celery`, `django-patterns`, and `django-security`. Cumulative individual definition review: **146/328**; **182 remain**. Key adaptations: operator-first dashboards, adversarial treatment of scraped data, correctness-accounted data throughput, and explicit queue delivery guarantees. Scraper and financial-contract workflows were not enabled; Django and DeepSeek-specific tooling remains off-stack. Full findings: [ECC-SKILL-DEEP-REVIEW-BATCH-19.md](./ECC-SKILL-DEEP-REVIEW-BATCH-19.md).

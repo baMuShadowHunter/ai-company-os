@@ -26,7 +26,7 @@ interface TaskRow {
   submittedByPrincipalId: string | null; review: TaskReview | null;
   failureReason: string | null; cancellationReason: string | null;
   scopeResourceType: string | null; scopeResourceId: string | null;
-  createdAt: Date | string; updatedAt: Date | string;
+  createdAt: Date | string; updatedAt: Date | string; requiresCeoApproval?: boolean;
 }
 interface CriterionRow { id: string; description: string; taskId?: string; }
 function timestamp(value: Date | string): string {
@@ -49,7 +49,7 @@ function jsonObject<T>(value: unknown, field: string): T | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error(`PostgreSQL returned invalid task ${field}.`);
   return value as T;
 }
-function toTask(row: TaskRow, acceptanceCriteria: readonly AcceptanceCriterion[]): Task {
+function toTask(row: TaskRow, acceptanceCriteria: readonly AcceptanceCriterion[], requiresCeoApprovalOverride?: boolean): Task {
   const states: readonly TaskState[] = ["draft","ready","assigned","in_progress","blocked","review","completed","failed","cancelled"];
   if (!states.includes(row.state as TaskState)) throw new Error("PostgreSQL returned an unknown task state.");
   const scope = row.scopeResourceType === null && row.scopeResourceId === null
@@ -63,6 +63,7 @@ function toTask(row: TaskRow, acceptanceCriteria: readonly AcceptanceCriterion[]
     accountableOwnerPrincipalId: row.accountableOwnerPrincipalId,
     state: row.state as TaskState, version: Number(row.version), workCycle: Number(row.workCycle),
     scope, acceptanceCriteria, assigneePrincipalId: row.assigneePrincipalId,
+    requiresCeoApproval: row.requiresCeoApproval ?? requiresCeoApprovalOverride ?? false,
     activeExecutionRunId: row.activeExecutionRunId,
     blockers: jsonArray<TaskBlocker>(row.blockers, "blockers"),
     evidence: jsonArray<EvidenceReference>(row.evidence, "evidence"),
@@ -82,6 +83,8 @@ const taskColumns = `
   failure_reason AS "failureReason", cancellation_reason AS "cancellationReason",
   scope_resource_type AS "scopeResourceType", scope_resource_id AS "scopeResourceId",
   created_at AS "createdAt", updated_at AS "updatedAt"`;
+
+const taskSelectColumns = `${taskColumns}, COALESCE((SELECT l.requires_ceo_approval FROM public.company_work_plan_task_links l WHERE l.organization_id=tasks.organization_id AND l.task_id=tasks.id),false) AS "requiresCeoApproval"`;
 
 function uniqueViolation(error: unknown): boolean {
   return !!error && typeof error === "object" && "code" in error && error.code === "23505";
@@ -136,12 +139,30 @@ export class PostgresTaskRepository implements TaskRepositoryPort {
         const row = inserted.rows[0];
         if (!row) throw new Error("Task insert returned no row.");
         await this.replaceCriteria(client, task.organizationId, task.id, task.acceptanceCriteria);
-        return toTask(row, task.acceptanceCriteria);
+        return toTask(row, task.acceptanceCriteria, task.requiresCeoApproval ?? false);
       });
     } catch (error) {
       if (uniqueViolation(error)) throw new TaskConflictError();
       throw error;
     }
+  }
+
+  async findPlanTaskApprovalContext(organizationId: string, taskId: string): Promise<import("../../domain/task-readiness-approval.ts").PlanTaskApprovalProvenance | null> {
+    if (!UUID.test(organizationId) || !UUID.test(taskId)) return null;
+    return withTenantTransaction(this.pool, organizationId, async client => {
+      const result = await client.query<import("../../domain/task-readiness-approval.ts").PlanTaskApprovalProvenance>(
+        `SELECT l.plan_id AS "planId",l.work_item_id AS "workItemId",l.source_plan_version AS "sourcePlanVersion",
+          l.department_id AS "departmentId",l.required_capability AS "requiredCapability",l.deliverable,
+          l.evidence_requirement AS "evidenceRequirement",l.risk_level AS "riskLevel",
+          l.requires_ceo_approval AS "requiresCeoApproval",l.suggested_specialist_profile_id AS "suggestedSpecialistProfileId"
+         FROM public.company_work_plan_task_links l
+         JOIN public.company_work_plans p ON p.organization_id=l.organization_id AND p.id=l.plan_id
+         WHERE l.organization_id=$1::uuid AND l.task_id=$2::uuid
+           AND l.requires_ceo_approval=true AND p.state='approved'`,
+        [organizationId, taskId],
+      );
+      return result.rows[0] ?? null;
+    });
   }
 
   async requiresPlanTaskApproval(organizationId: string, taskId: string): Promise<boolean> {
@@ -163,7 +184,7 @@ export class PostgresTaskRepository implements TaskRepositoryPort {
       const filter = page.projectId ? " AND project_id = $2::uuid" : "";
       const countParams = page.projectId ? [organizationId, page.projectId] : [organizationId];
       const count = await client.query<{ total: string }>(`SELECT COUNT(*)::text AS total FROM public.tasks WHERE organization_id = $1::uuid${filter}`, countParams);
-      const rows = await client.query<TaskRow>(`SELECT ${taskColumns} FROM public.tasks WHERE organization_id = $1::uuid${filter}
+      const rows = await client.query<TaskRow>(`SELECT ${taskSelectColumns} FROM public.tasks WHERE organization_id = $1::uuid${filter}
         ORDER BY created_at DESC, id DESC LIMIT $${countParams.length + 1} OFFSET $${countParams.length + 2}`,
         [...countParams, page.limit, page.offset]);
       const ids = rows.rows.map((row) => row.id);
@@ -179,7 +200,7 @@ export class PostgresTaskRepository implements TaskRepositoryPort {
     if (!UUID.test(organizationId) || !UUID.test(taskId)) return null;
     return withTenantTransaction(this.pool, organizationId, async (client: Pick<PoolClient, "query">) => {
       const found = await client.query<TaskRow>(
-        `SELECT ${taskColumns} FROM public.tasks
+        `SELECT ${taskSelectColumns} FROM public.tasks
           WHERE organization_id = $1::uuid AND id = $2::uuid`,
         [organizationId, taskId],
       );
@@ -230,7 +251,7 @@ export class PostgresTaskRepository implements TaskRepositoryPort {
         const row = updated.rows[0];
         if (!row) return null;
         await this.replaceCriteria(client, task.organizationId, task.id, task.acceptanceCriteria);
-        return toTask(row, task.acceptanceCriteria);
+        return toTask(row, task.acceptanceCriteria, task.requiresCeoApproval ?? false);
       });
     } catch (error) {
       if (error instanceof TaskPrincipalNotActiveMemberError || error instanceof TaskVersionConflictError) throw error;

@@ -11,9 +11,9 @@ This is a complete entry-point inventory for the inspected upstream snapshot, no
 
 ## Individual review progress
 
-**290 / 328 skill definitions individually reviewed; 38 remain.** The count includes the targeted definition reviews documented in Batches 1–37. It does not mean supporting references, scripts, tests, dependencies, licenses, installer paths, hooks or platform adapters have all been audited. Category counts below remain name-based triage only.
+**298 / 328 skill definitions individually reviewed; 30 remain.** The count includes the targeted definition reviews documented in Batches 1–38. It does not mean supporting references, scripts, tests, dependencies, licenses, installer paths, hooks or platform adapters have all been audited. Category counts below remain name-based triage only.
 
-Latest detailed reviews: [Batch 36](ECC-SKILL-DEEP-REVIEW-BATCH-36.md) and [Batch 37](ECC-SKILL-DEEP-REVIEW-BATCH-37.md).
+Latest detailed reviews: [Batch 37](ECC-SKILL-DEEP-REVIEW-BATCH-37.md) and [Batch 38](ECC-SKILL-DEEP-REVIEW-BATCH-38.md).
 
 ## How ECC's skill mechanism works (verified from the reference audit)
 
@@ -235,3 +235,7 @@ Reviewed eight additional definitions: `unified-notifications-ops`, `video-editi
 
 ## Deep-review batch 37 — 2026-12-06
 Reviewed eight additional definitions: `ui-demo`, `ui-to-vue`, `uncloud`, `x-api`, `yoruba-localization-testing`, `rust-patterns`, `rust-testing`, and `scientific-thinking-literature-review`. Cumulative individual definition review: **290/328**; **38 remain**. Key findings: demo recordings need isolated seeded environments and business-state assertions; Uncloud and X writes require exact external approval; Yoruba localization needs native-speaker review in addition to Unicode tests; Rust compilation is not proof of business correctness; and research needs reproducible source logs and citation verification. Full findings: [ECC-SKILL-DEEP-REVIEW-BATCH-37.md](./ECC-SKILL-DEEP-REVIEW-BATCH-37.md).
+
+
+## Deep-review batch 38 — 2026-12-06
+Reviewed eight additional definitions: `scientific-db-openalex-database`, `scientific-db-pubmed-database`, `scientific-db-uspto-database`, `scientific-pkg-gget`, `scientific-thinking-scholar-evaluation`, `story-lifecycle`, `taste`, and `taste-application`. Cumulative individual definition review: **298/328**; **30 remain**. Key findings: research workflows need reproducible query/source lineage and must separate retrieval from clinical/legal interpretation; story ledgers must not become a parallel Company OS task authority; filesystem transaction guarantees require script and fault-injection review; and paid media pipelines need explicit cost approval plus artifact-level verification. Full findings: [ECC-SKILL-DEEP-REVIEW-BATCH-38.md](./ECC-SKILL-DEEP-REVIEW-BATCH-38.md).

@@ -25,7 +25,7 @@ A CEO decision should only authorize the exact requested readiness action. It mu
 ## Atomic decision boundary
 
 For `task.ready`, the human CEO decision is the readiness action itself; no separate service consumer is needed. The repository operation:
-1. Locks the approval request and immutable payload snapshot.
+1. Locks the approval request row; reads the payload snapshot without a row lock because the snapshot is append-only, protected by immutable triggers and unavailable for runtime UPDATE/DELETE.
 2. Calls the narrowly scoped SECURITY DEFINER authorization helper to revalidate active human membership, an active executive role assignment and the `approval.decide` permission inside the transaction; the helper locks the relevant rows while the runtime role retains SELECT-only RBAC table access.
 3. Locks the task, its acceptance criteria, approved plan link and referenced manager/specialist profiles.
 4. Rechecks task version, exact canonical payload hash, plan provenance, action type, target and approval expiry.

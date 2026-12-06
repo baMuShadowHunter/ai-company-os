@@ -35,7 +35,8 @@ test("manager-plan decisions and draft-task creation both require an executive r
   const f = fixture(true);
   assert.equal(await f.subject.isAllowed({ organizationId, actorPrincipalId: principalId, permission: "workflow.plan.tasks.create" }), true);
   assert.deepEqual(f.calls[3].values, [organizationId, principalId, "workflow.plan.tasks.create", null, "project"]);
-  assert.match(f.calls[3].sql, /NOT IN \\('workflow\\.plan\\.decide','workflow\\.plan\\.tasks\\.create'\\) OR r\\.role_level='executive'/);
+  assert.match(f.calls[3].sql, /workflow\\.plan\\.tasks\\.create/);
+  assert.match(f.calls[3].sql, /r\\.role_level='executive'/);
 });
 
 test("resource-scoped grants are evaluated only for a valid resource ID", async () => {

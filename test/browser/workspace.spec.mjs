@@ -354,8 +354,9 @@ test("authenticated CEO inbox reviews immutable evidence and records a human dec
   await page.getByRole("button", { name: "Load decision history" }).click();
   await expect(page.getByText(/requested → approved/)).toBeVisible();
 
-  page.on("dialog", dialog => dialog.accept());
   await page.getByRole("button", { name: "Approve" }).click();
+  await expect(page.getByRole("group", { name: "Confirm CEO decision" })).toBeVisible();
+  await page.getByRole("button", { name: "Confirm approval" }).click();
   await expect(page.getByText("Approval recorded. No provider action was executed.")).toBeVisible();
   expect(decisionBody).toMatchObject({ expectedVersion: 2, command: { type: "decide", outcome: "approved" } });
   await expect(page.getByText("No approval requests are waiting for review.")).toBeVisible();

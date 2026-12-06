@@ -9,6 +9,9 @@ export interface PlanTaskApprovalProvenance {
   readonly workItemId: string;
   readonly sourcePlanVersion: number;
   readonly departmentId: string;
+  readonly accountableManagerProfileId: string;
+  readonly accountableManagerTitle: string;
+  readonly suggestedSpecialistTitle: string;
   readonly requiredCapability: string;
   readonly deliverable: string;
   readonly evidenceRequirement: string;
@@ -34,7 +37,7 @@ export function createTaskReadinessApprovalBinding(
       !provenance || provenance.requiresCeoApproval !== true ||
       !Number.isSafeInteger(provenance.sourcePlanVersion) || provenance.sourcePlanVersion < 1 ||
       !provenance.planId.trim() || !provenance.workItemId.trim() ||
-      !provenance.departmentId.trim() || !provenance.requiredCapability.trim() ||
+      !provenance.departmentId.trim() || !provenance.accountableManagerProfileId.trim() || !provenance.accountableManagerTitle.trim() || !provenance.suggestedSpecialistTitle.trim() || !provenance.requiredCapability.trim() ||
       !provenance.deliverable.trim() || !provenance.evidenceRequirement.trim() ||
       !provenance.suggestedSpecialistProfileId.trim()) {
     throw new TypeError("A valid high-risk plan task and complete provenance are required for readiness approval.");
@@ -61,6 +64,9 @@ export function createTaskReadinessApprovalBinding(
       workItemId: provenance.workItemId,
       sourcePlanVersion: provenance.sourcePlanVersion,
       departmentId: provenance.departmentId,
+      accountableManagerProfileId: provenance.accountableManagerProfileId,
+      accountableManagerTitle: provenance.accountableManagerTitle,
+      suggestedSpecialistTitle: provenance.suggestedSpecialistTitle,
       requiredCapability: provenance.requiredCapability,
       deliverable: provenance.deliverable,
       evidenceRequirement: provenance.evidenceRequirement,

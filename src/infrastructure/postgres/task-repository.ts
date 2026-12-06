@@ -325,7 +325,7 @@ export class PostgresTaskRepository implements TaskRepositoryPort {
         const row = updated.rows[0];
         if (!row) return null;
         await this.replaceCriteria(client, task.organizationId, task.id, task.acceptanceCriteria);
-        return toTask(row, task.acceptanceCriteria, task.requiresCeoApproval ?? false);
+        return toTask(row, task.acceptanceCriteria, { requiresCeoApproval: task.requiresCeoApproval ?? false, readinessApprovalId: task.readinessApprovalId, readinessApprovalState: task.readinessApprovalState, readinessApprovalPayloadHash: task.readinessApprovalPayloadHash });
       });
     } catch (error) {
       if (error instanceof TaskPrincipalNotActiveMemberError || error instanceof TaskVersionConflictError) throw error;

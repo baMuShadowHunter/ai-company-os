@@ -1,6 +1,6 @@
 # Approved manager-plan to draft-task conversion
 
-This is the next implementation design, not an implemented feature. The current CEO decision PR deliberately stops at recording the decision.
+This branch implements the conversion milestone on top of the CEO decision lifecycle. It is still subject to full CI and review; no live migration or production write has been performed.
 
 ## Verified current contracts
 
@@ -24,7 +24,7 @@ For each work item:
 
 ## Idempotency and authorization
 
-- Add a unique tenant-scoped key for each `(plan_id, work_item_id)` conversion so retries cannot create duplicate tasks.
+- A unique tenant-scoped key for each `(plan_id, work_item_id)` conversion makes retries idempotent; a repeated request returns the existing task IDs without creating duplicates.
 - Require an explicit `workflow.plan.tasks.create` permission for a verified active human executive.
 - Revalidate the active membership and permission inside the same transaction as the task inserts.
 - Use an expected plan version and a locked approved plan row.
@@ -35,7 +35,7 @@ For each work item:
 
 The current `mark_ready` transition checks task fields but does not inspect manager-plan risk metadata or a separate high-risk approval record. Therefore, merely creating a complete draft task is not enough to guarantee that later readiness is safe.
 
-Before enabling conversion, add and test a server-side readiness gate that checks the structured plan provenance and any required high-risk approval. Do not rely on a hidden UI button or a missing assignee as a security boundary.
+This branch adds a server-side readiness gate: a plan-linked task whose immutable provenance says `requires_ceo_approval=true` cannot be marked ready. The separate task-level CEO approval endpoint is not implemented yet, so such tasks deliberately remain in Draft until that later workflow exists. Do not rely on a hidden UI button or a missing assignee as a security boundary.
 
 Specialist assignment, execution admission, external actions and independent review remain separate future capabilities.
 

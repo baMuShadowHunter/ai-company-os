@@ -157,7 +157,7 @@ export class ManagerPlanningService {
   async listForProject(
     context: OrganizationContext,
     projectId: string,
-  ): Promise<{ readonly ok: true; readonly items: readonly CompanyWorkPlanDraft[]; readonly profiles: readonly Pick<ManagerWorkforceProfile, "id" | "title" | "level" | "departmentId" | "status" | "capabilities">[] } | { readonly ok: false; readonly code: "forbidden" | "invalid_input" | "project_not_found" | "planning_context_unavailable"; readonly message: string }> {
+  ): Promise<{ readonly ok: true; readonly items: readonly CompanyWorkPlanDraft[]; readonly profiles: readonly Pick<ManagerWorkforceProfile, "id" | "title" | "level" | "departmentId" | "status" | "capabilities">[]; readonly canDecide: boolean } | { readonly ok: false; readonly code: "forbidden" | "invalid_input" | "project_not_found" | "planning_context_unavailable"; readonly message: string }> {
     if (!nonBlank(projectId)) return { ok: false, code: "invalid_input", message: "A valid project ID is required." };
     if (context.principalKind !== "human" && context.principalKind !== "agent") {
       return { ok: false, code: "forbidden", message: "Only an authorized human or AI manager may view company plans." };
@@ -178,9 +178,22 @@ export class ManagerPlanningService {
         this.dependencies.plans.listForProject(context.organizationId, projectId),
         this.dependencies.workforce.listProfiles(context.organizationId, projectId),
       ]);
+      let canDecide = false;
+      if (context.principalKind === "human") {
+        try {
+          canDecide = await this.dependencies.authorization.isAllowed({
+            actorPrincipalId: context.principalId,
+            organizationId: context.organizationId,
+            permission: "workflow.plan.decide",
+          });
+        } catch {
+          canDecide = false;
+        }
+      }
       return {
         ok: true,
         items,
+        canDecide,
         profiles: profiles.map(({ id, title, level, departmentId, status, capabilities }) =>
           ({ id, title, level, departmentId, status, capabilities })),
       };

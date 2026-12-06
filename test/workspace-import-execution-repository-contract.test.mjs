@@ -23,7 +23,8 @@ test("workspace import execution is one ordered tenant transaction with approval
   ].map((token) => source.indexOf(token));
   assert.ok(ordered.every((index) => index >= 0));
   assert.deepEqual(ordered, [...ordered].sort((a, b) => a - b));
-  assert.match(source, /ORDER BY principal_id FOR SHARE/);
+  assert.match(source, /company_os_lock_active_tenant_principals/);
+  assert.match(source, /company_os_lock_active_tenant_memberships/);
   assert.match(source, /ORDER BY id FOR UPDATE/);
   assert.match(source, /INSERT INTO public\.task_acceptance_criteria/);
   assert.match(source, /INSERT INTO public\.workspace_import_ledger/);

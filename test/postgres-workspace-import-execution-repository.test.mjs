@@ -104,6 +104,7 @@ function fakePool({ failOnLedger = false, failCommitOnce = false, commitPersists
           if (text.startsWith("SELECT id, organization_id AS \"organizationId\"")) return { rows: [stagedApprovalRow], rowCount: 1 };
           if (text.includes("FROM public.approval_payload_snapshots")) return { rows: [snapshotRow], rowCount: 1 };
           if (text.includes("FROM public.workspace_import_ledger")) return { rows: [...state.ledgerRows, ...stagedLedgerRows], rowCount: state.ledgerRows.length + stagedLedgerRows.length };
+          if (text.includes("company_os_lock_active_tenant_principals")) return { rows: [{ authorized: !omitOwnerMembership }], rowCount: 1 };
           if (text.includes("company_os_lock_workspace_import_executor")) return { rows: [{ authorized: true }], rowCount: 1 };
           if (text.includes("company_os_lock_workspace_import_approval_grant")) return { rows: [{ authorized: true }], rowCount: 1 };
           if (text.includes("FROM public.principal_memberships")) {

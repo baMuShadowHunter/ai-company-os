@@ -39,11 +39,11 @@ function renderForm(){
  const head=node("div",undefined,"panel-head");head.append(node("h3",editingId?"Edit planner entry":"Quick capture"),node("span","Manual entry · no AI required"));
  const grid=node("div",undefined,"planner-form"),old=items.find(x=>x.id===editingId);
  const title=control("input","title",old?.title||"","text");title.id="plannerTitle";title.required=true;title.maxLength=180;title.placeholder="What do you need to remember or do?";
- const kind=control("select","kind",old?.kind||"task");[["task","Task"],["event","Event / meeting"],["note","Note / idea"]].forEach(([v,t])=>kind.add(new Option(t,v)));
- const date=control("input","date",old?.date??selectedDate,"date");
- const start=control("input","startTime",old?.startTime||"","time"),end=control("input","endTime",old?.endTime||"","time");
- const status=control("select","status",old?.status||"open");[["open","Open"],["done","Completed"]].forEach(([v,t])=>status.add(new Option(t,v)));
- const details=control("textarea","details",old?.details||"");details.maxLength=12000;details.placeholder="Details, links, context, checklist or meeting notes…";
+ const kind=control("select","kind",old?.kind||"task");kind.id="plannerKind";[["task","Task"],["event","Event / meeting"],["note","Note / idea"]].forEach(([v,t])=>kind.add(new Option(t,v)));
+ const date=control("input","date",old?.date??selectedDate,"date");date.id="plannerDate";
+ const start=control("input","startTime",old?.startTime||"","time"),end=control("input","endTime",old?.endTime||"","time");start.id="plannerStart";end.id="plannerEnd";
+ const status=control("select","status",old?.status||"open");status.id="plannerStatus";[["open","Open"],["done","Completed"]].forEach(([v,t])=>status.add(new Option(t,v)));
+ const details=control("textarea","details",old?.details||"");details.id="plannerDetails";details.maxLength=12000;details.placeholder="Details, links, context, checklist or meeting notes…";
  grid.append(field("Title *",title,true),field("Type",kind),field("Date",date),field("Start time",start),field("End time",end),field("Status",status),field("Details / notes",details,true));
  const actions=node("div",undefined,"planner-form-actions");if(editingId)actions.append(button("Cancel edit","cancel-edit","btn ghost"));
  const save=node("button",editingId?"Save changes":"Add to planner","btn primary");save.type="submit";actions.append(save);grid.append(actions);form.append(head,grid);
@@ -61,7 +61,7 @@ function renderEntry(item){
 }
 function renderMonth(){
  const panel=node("section",undefined,"planner-panel"),head=node("div",undefined,"planner-month-head");
- head.append(button("←","prev-month","btn ghost small"),node("strong",month.toLocaleDateString(undefined,{month:"long",year:"numeric"})),button("→","next-month","btn ghost small"),button("Today","go-today"));
+ const previous=button("←","prev-month","btn ghost small"),next=button("→","next-month","btn ghost small");previous.setAttribute("aria-label","Previous month");next.setAttribute("aria-label","Next month");head.append(previous,node("strong",month.toLocaleDateString(undefined,{month:"long",year:"numeric"})),next,button("Today","go-today"));
  const grid=node("div",undefined,"planner-month-grid");["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].forEach(x=>grid.append(node("div",x,"planner-weekday")));
  const first=new Date(month.getFullYear(),month.getMonth(),1,12),offset=(first.getDay()+6)%7,start=new Date(first);start.setDate(first.getDate()-offset);
  for(let i=0;i<42;i++){const d=new Date(start);d.setDate(start.getDate()+i);const key=localKey(d),count=itemsForDate(key).length,b=node("button",undefined,"planner-day"+(d.getMonth()!==month.getMonth()?" muted":"")+(key===todayKey()?" today":""));b.type="button";b.dataset.plannerDate=key;b.setAttribute("aria-pressed",String(key===selectedDate));b.append(node("span",String(d.getDate())),node("span",count?count+" item"+(count===1?"":"s"):"","planner-day-count"));grid.append(b);}

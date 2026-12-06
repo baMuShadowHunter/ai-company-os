@@ -316,7 +316,7 @@ test("authenticated CEO inbox reviews immutable evidence and records a human dec
       approval: { id: approvalId, requesterPrincipalId: requesterId, state: "requested", version: 2,
         actionType: "company.workspace_import.commit",
         target: { resourceType: "company_workspace_import", resourceId: organizationId + ":workspace-demo" },
-        payloadHash: "sha256:" + "a".repeat(64), expiresAt: "2026-12-06T00:00:00.000Z", createdAt: "2026-12-05T10:00:00.000Z" },
+        payloadHash: "sha256:" + "a".repeat(64), expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(), createdAt: "2026-12-05T10:00:00.000Z" },
       snapshot: { actionType: "company.workspace_import.commit",
         target: { resourceType: "company_workspace_import", resourceId: organizationId + ":workspace-demo" },
         payloadHash: "sha256:" + "a".repeat(64), previewHash: "sha256:" + "b".repeat(64), payloadSnapshot: payload },

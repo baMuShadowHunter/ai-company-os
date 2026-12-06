@@ -90,6 +90,7 @@ export function buildWorkspaceImportExecutionPlan(input: {
     if (!decision) throw new WorkspaceImportPlanError(`Project ${sourceRecordId} has no approved decision.`);
     const targetProjectId = decision.action === "create" ? requiredText(input.newId(), "generated project ID", 128)
       : decision.action === "reuse" ? requiredText(decision.targetRecordId, "reused project target ID", 128) : null;
+    if (targetProjectId && !UUID.test(targetProjectId)) throw new WorkspaceImportPlanError("Project target IDs must be UUIDs.");
     let key: string | null = null, name: string | null = null, ownerPrincipalId: string | null = null;
     let status: "active" | "archived" | null = null;
     if (decision.action === "create") {
@@ -124,6 +125,7 @@ export function buildWorkspaceImportExecutionPlan(input: {
     let targetTaskId: string | null = null;
     if (decision.action === "create") targetTaskId = requiredText(input.newId(), "generated task ID", 128);
     if (decision.action === "reuse") targetTaskId = requiredText(decision.targetRecordId, "reused task target ID", 128);
+    if (targetTaskId && !UUID.test(targetTaskId)) throw new WorkspaceImportPlanError("Task target IDs must be UUIDs.");
     let projectReference: TaskImportPlan["projectReference"] = null;
     let title: string | null = null, description: string | null = null, accountableOwnerPrincipalId: string | null = null;
     let state: "draft" | null = null, createdByPrincipalId: string | null = null;

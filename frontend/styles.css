@@ -140,3 +140,9 @@
 .manager-plan-decision-actions{margin-top:14px}
 .manager-plan-decision-form :focus-visible,.manager-plan-decision-actions button:focus-visible{outline:2px solid #b7c7ff;outline-offset:2px}
 @media(max-width:640px){.manager-plan-decision-buttons{display:grid;grid-template-columns:1fr}.manager-plan-decision-buttons .button{width:100%;min-height:44px}.manager-plan-state{min-height:32px}}
+
+.priority-chip{display:inline-flex;align-items:center;min-height:25px;padding:4px 8px;border:1px solid #40516d;border-radius:999px;background:#17243a;color:#c9d7eb;font-size:10px;font-weight:700;white-space:nowrap}
+.priority-urgent{border-color:#70414a;background:#321f29;color:#ffb4b6}
+.priority-high{border-color:#6a5835;background:#302719;color:#f0cd8b}
+.priority-medium{border-color:#405b86;background:#1b2b45;color:#b9ccf2}
+.priority-low{border-color:#40516d;background:#17243a;color:#b9c9e3}

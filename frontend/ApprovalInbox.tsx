@@ -160,7 +160,7 @@ export function ApprovalInbox({ accessToken, context, executionConfigured }: { a
     if (context.principalKind !== "human" || approval.requesterPrincipalId === context.principalId || busyId) return;
     const reason = outcome !== "approved" ? window.prompt(outcome === "changes_requested" ? "Why are changes required?" : "Why are you rejecting this request?") : null;
     if (outcome !== "approved" && (!reason || !reason.trim())) return;
-    const findings = outcome === "changes_requested" ? (window.prompt("List the specific changes required, one per line.") ?? "").split("\\n").map(value => value.trim()).filter(Boolean) : [];
+    const findings = outcome === "changes_requested" ? (window.prompt("List the specific changes required, one per line.") ?? "").split("\n").map(value => value.trim()).filter(Boolean) : [];
     if (outcome === "changes_requested" && findings.length === 0) return;
     if (outcome === "approved" && !window.confirm(item.approval.actionType === "task.ready" ? "Approve this exact task snapshot and move the task from Draft to Ready? This does not assign a specialist or start work." : "Approve this exact, immutable action snapshot? This records your decision; it does not execute the action.")) return;
     setBusyId(approval.id); setError(""); setNotice("");

@@ -199,11 +199,26 @@ Append a dated entry below for every substantial engineering batch.
 
 - Branch: `docs/engineering-master-record`, created from `dev`; proposed for review via a documentation-only PR.
 - Repository state checked: live branch list, PR #1/#3/#4/#5/#7/#9/#11 and latest Actions runs.
-- Confirmed PR #9 CI #474 failure and retrieved job #146033274193 logs. Root cause: test fixture expiry was fixed at midnight UTC and already expired during CI; production correctly disabled the approval controls. Updated only the fixture to a dynamically generated future expiry on head `3f528d24f981cb9b3766d403e29c191362ea3919`; opened temporary validation PR #13; Actions run #47635580068 is currently in progress. PR #11 was closed without merging.
+- Historical checkpoint: PR #9 CI #474 failed; subsequent investigation corrected the diagnosis. Do not use this earlier note as the current root cause; see the later session entry below.
 - Confirmed PR #7 run #470 passed and PR #5 run #465 passed per their PR verification records.
 - ECC tree inventory: 4,951 files, not truncated (2,928 Markdown, 1,155 JavaScript, 281 JSON, 191 Python, 60 YAML, 34 shell). Read selected actual session hook scripts, project-scoped continuous-learning-v2 skill/config/observer, installer guarded-write/contained-fs/hook-consent code, CI workflow-security validator, plus the previously listed guides and reviewer definitions. No ECC code was copied.
 - Closed temporary validation PR #11 as directed by its description; it was not merged. Updated one browser-test fixture in PR #9 and opened temporary validation PR #13. No production database write, deployment or merge occurred.
-- Exact next step: diagnose PR #9 browser failure, while keeping this record current.
+- This was the initial checkpoint; subsequent PR #9 investigation and corrections are recorded in the later session entry below.
+
+---
+
+#### 2026-12-06 — PR #9 browser and RBAC proof continuation
+
+- Canonical implementation branch: `feat/atomic-high-risk-task-readiness-approval`; canonical PR #9 remains open, draft and stacked on PR #7. No merge/deploy/live Supabase write.
+- Inspected the actual failed job logs for run #47635580068. Correct root cause: browser test clicked the initial Approve action but did not click the explicit Confirm approval action in the two-step CEO decision UI. The approval expiry fixture was also made dynamic as a robustness improvement, but expiry was not the cause of that test failure.
+- Updated `test/browser/workspace.spec.mjs` to assert the explicit decision confirmation group and click Confirm approval. Run #47635875366 then passed audit, type-check, build, API/domain and all 12 browser tests.
+- Run #47635875366 then failed the isolated PostgreSQL principal/tenant proof: seed attempted to insert `approval.decide` into `organization_role_permissions`, but the key did not exist in `permission_catalog`. Subsequent DB stages were skipped. This is a real RBAC migration gap, not a browser-test issue.
+- Added `supabase/migrations/20261206001000_task_readiness_approval_permission.sql` to register `approval.decide` and grant it only to active Founder & CEO roles. Updated `scripts/test-postgres-proof.sh` to apply the migration before the CEO authority seed. Updated `docs/architecture/high-risk-plan-task-approval.md` and PR #9 description; the previous claim of “no new migration required” is superseded.
+- Latest head at checkpoint: `c825aa5cc9059278e6fed6cbcd9e780dd206785e`. Latest full-head CI run [#47636112488](https://github.com/baMuShadowHunter/ai-company-os/actions/runs/47636112488) is in progress. Intermediate run #47636072977 was triggered by the migration-only commit; latest full-head run is the authoritative result.
+- PR #13 is temporary CI validation only; never merge. PR #11 is confirmed closed and unmerged.
+- ECC audit remains a repository-wide inventory plus targeted code-level review, not a line-by-line manual audit of all 4,951 files. No ECC code copied. Candidate adaptations are session checkpoints, project-scoped learning, secret-redacted observations, typed agent tool contracts, least-privilege installation and independent review.
+- Exact next step: inspect every job/stage of CI #47636112488; diagnose any failure from its actual logs, then update this master record. Continue deeper ECC adoption review only after current CI blocker is resolved.
+- CEO approval needed: none for isolated test fixes; production migrations, live Supabase writes, merge and deployment remain explicitly gated.
 
 ---
 

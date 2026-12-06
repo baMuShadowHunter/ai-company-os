@@ -11,9 +11,9 @@ This is a complete entry-point inventory for the inspected upstream snapshot, no
 
 ## Individual review progress
 
-**64 / 328 skill definitions individually reviewed; 264 remain.** The count includes the targeted definition reviews documented in Batches 1–8. It does not mean supporting references, scripts, tests, dependencies, licenses, installer paths, hooks or platform adapters have all been audited. Category counts below remain name-based triage only.
+**72 / 328 skill definitions individually reviewed; 256 remain.** The count includes the targeted definition reviews documented in Batches 1–9. It does not mean supporting references, scripts, tests, dependencies, licenses, installer paths, hooks or platform adapters have all been audited. Category counts below remain name-based triage only.
 
-Latest detailed reviews: [Batch 7](ECC-SKILL-DEEP-REVIEW-BATCH-7.md) and [Batch 8](ECC-SKILL-DEEP-REVIEW-BATCH-8.md).
+Latest detailed reviews: [Batch 8](ECC-SKILL-DEEP-REVIEW-BATCH-8.md) and [Batch 9](ECC-SKILL-DEEP-REVIEW-BATCH-9.md).
 
 ## How ECC's skill mechanism works (verified from the reference audit)
 

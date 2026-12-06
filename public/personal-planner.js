@@ -24,7 +24,7 @@ const todayKey=()=>localKey(new Date());
 function localKey(d){return[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");}
 function parseDate(k){const[y,m,d]=k.split("-").map(Number);return new Date(y,m-1,d,12);}
 function uid(){return globalThis.crypto?.randomUUID?.()??"planner-"+Date.now()+"-"+Math.random().toString(16).slice(2);}
-function validItem(x){return x&&typeof x==="object"&&!Array.isArray(x)&&typeof x.id==="string"&&!!x.id&&typeof x.title==="string"&&!!x.title.trim()&&["task","event","note"].includes(x.kind)&&(x.date===""||/^\d{4}-\d{2}-\d{2}$/.test(x.date))&&(x.startTime===""||/^([01]\d|2[0-3]):[0-5]\d$/.test(x.startTime))&&(x.endTime===""||/^([01]\d|2[0-3]):[0-5]\d$/.test(x.endTime))&&["open","done"].includes(x.status)&&typeof x.details==="string";}
+function validItem(x){return x&&typeof x==="object"&&!Array.isArray(x)&&typeof x.id==="string"&&!!x.id&&typeof x.title==="string"&&!!x.title.trim()&&["task","event","reminder","note"].includes(x.kind)&&(x.date===""||/^\d{4}-\d{2}-\d{2}$/.test(x.date))&&(x.startTime===""||/^([01]\d|2[0-3]):[0-5]\d$/.test(x.startTime))&&(x.endTime===""||/^([01]\d|2[0-3]):[0-5]\d$/.test(x.endTime))&&["open","done"].includes(x.status)&&typeof x.details==="string";}
 function node(tag,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;}
 function button(text,action,cls="btn small"){const e=node("button",text,cls);e.type="button";e.dataset.plannerAction=action;return e;}
 function control(tag,name,value,type){const e=document.createElement(tag);e.className="field";e.name=name;if(tag==="input")e.type=type||"text";if(value!==undefined)e.value=value;return e;}
@@ -39,7 +39,7 @@ function renderForm(){
  const head=node("div",undefined,"panel-head");head.append(node("h3",editingId?"Edit planner entry":"Quick capture"),node("span","Manual entry · no AI required"));
  const grid=node("div",undefined,"planner-form"),old=items.find(x=>x.id===editingId);
  const title=control("input","title",old?.title||"","text");title.id="plannerTitle";title.required=true;title.maxLength=180;title.placeholder="What do you need to remember or do?";
- const kind=control("select","kind",old?.kind||"task");kind.id="plannerKind";[["task","Task"],["event","Event / meeting"],["note","Note / idea"]].forEach(([v,t])=>kind.add(new Option(t,v)));
+ const kind=control("select","kind",old?.kind||"task");kind.id="plannerKind";[["task","Task"],["event","Event / meeting"],["reminder","Reminder"],["note","Note / idea"]].forEach(([v,t])=>kind.add(new Option(t,v)));
  const date=control("input","date",old?.date??selectedDate,"date");date.id="plannerDate";
  const start=control("input","startTime",old?.startTime||"","time"),end=control("input","endTime",old?.endTime||"","time");start.id="plannerStart";end.id="plannerEnd";
  const status=control("select","status",old?.status||"open");status.id="plannerStatus";[["open","Open"],["done","Completed"]].forEach(([v,t])=>status.add(new Option(t,v)));
@@ -54,7 +54,7 @@ function renderForm(){
 }
 function renderEntry(item){
  const card=node("article",undefined,"planner-entry"),top=node("div",undefined,"planner-entry-top"),left=node("div");
- left.append(node("h4",item.title));const time=item.startTime?item.startTime+(item.endTime?" – "+item.endTime:""):(item.kind==="event"?"Time not set":"");if(time)left.append(node("div",time,"planner-muted"));
+ left.append(node("h4",item.title));const time=item.startTime?item.startTime+(item.endTime?" – "+item.endTime:""):(item.kind==="event"||item.kind==="reminder"?"Time not set":"");if(time)left.append(node("div",time,"planner-muted"));
  top.append(left,node("span",item.kind,"planner-kind"));card.append(top);if(item.details)card.append(node("p",item.details));
  const actions=node("div",undefined,"planner-entry-actions");if(item.kind!=="note")actions.append(button(item.status==="done"?"Reopen":"Complete",(item.status==="done"?"reopen:":"complete:")+item.id));
  actions.append(button("Edit","edit:"+item.id,"btn ghost small"),button("Delete","delete:"+item.id,"btn danger small"));card.append(actions);return card;

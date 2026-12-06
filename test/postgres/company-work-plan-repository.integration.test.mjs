@@ -75,6 +75,7 @@ test("approved plan converts atomically into unassigned draft tasks with complet
  assert.equal(replay.alreadyCreated,true);assert.equal(replay.tasks[0].id,taskId);
  const history=await withTenantTransaction(pool,org1,c=>c.query('SELECT version,event_type AS "eventType" FROM public.company_work_plan_history WHERE organization_id=$1::uuid AND plan_id=$2::uuid ORDER BY version',[org1,d.id]));
  assert.deepEqual(history.rows,[{version:0,eventType:"plan.proposed"},{version:1,eventType:"plan.approved"},{version:2,eventType:"plan.draft_tasks_created"}]);
+ await assert.rejects(withTenantTransaction(pool,org1,c=>c.query("UPDATE public.company_work_plans SET draft_tasks_created_count=2 WHERE organization_id=$1::uuid AND id=$2::uuid",[org1,d.id])));
 });
 
 test("plan dependencies are mapped to the created task IDs and high-risk readiness remains gated",async()=>{

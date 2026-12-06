@@ -112,6 +112,7 @@ jobs:
         env:
           DATABASE_URL: postgresql://company_os_app_login:runtime-test-password@127.0.0.1:5432/ai_company_os
           IDENTITY_DATABASE_URL: postgresql://company_os_identity_login:identity-test-password@127.0.0.1:5432/ai_company_os
+          POSTGRES_ADMIN_URL: postgresql://postgres:postgres@127.0.0.1:5432/ai_company_os
         run: npm run test:postgres
 
       - name: Commit generated package lock on dev

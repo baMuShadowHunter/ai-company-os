@@ -64,4 +64,4 @@ expect_sql_failure db/proof/negative/004-delete-subtype.sql "must have exactly o
 expect_sql_failure db/proof/negative/005-change-principal-kind.sql "subtype kind does not match registry kind"
 expect_sql_failure db/proof/negative/006-reparent-subtype.sql "must have exactly one subtype row"
 
-echo "PostgreSQL principal, tenant, task/project, workforce profile, department directory and company plan and CEO decision authorization proofs passed."
+echo "PostgreSQL principal, tenant, task/project, workforce profile, department directory, company plan, CEO decision and draft-task conversion proofs passed."

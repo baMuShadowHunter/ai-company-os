@@ -82,3 +82,7 @@ export class TaskReadinessApprovalAlreadyRequestedError extends Error {
   readonly approvalRequestId: string;
   constructor(approvalRequestId: string) { super("A readiness approval request for this exact task snapshot already exists."); this.name = "TaskReadinessApprovalAlreadyRequestedError"; this.approvalRequestId = approvalRequestId; }
 }
+
+export class TaskReadinessApprovalSnapshotConflictError extends Error {
+  constructor(message = "A different task readiness snapshot is already awaiting a CEO decision.") { super(message); this.name = "TaskReadinessApprovalSnapshotConflictError"; }
+}

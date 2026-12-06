@@ -2,7 +2,7 @@
 
 **Status:** Proposed architecture; not implemented  
 **Date:** 2026-12-06  
-**Inputs:** ECC skill-definition audits through Batch 11; current AI Company OS engineering checkpoint  
+**Inputs:** ECC skill-definition audits through Batch 42 (328/328 definitions complete); ECC supporting-code audit Batch 1; current AI Company OS repository/test inventory  
 **Decision boundary:** This document defines a first-party design direction. It does not authorize importing ECC code, adding dependencies, enabling agent execution, changing database schema or granting tool permissions.
 
 ## 1. Purpose
@@ -193,3 +193,46 @@ A recursive Git tree inspection of AI Company OS PR #9 head `532e59a9fb4d398536f
 **Integration consequence:** the Skill Intelligence System should attach immutable skill version/hash references to the future execution manifest/attempt record. It must not invent a parallel job scheduler, worker identity model, credential broker or execution lifecycle. Before implementation, reconcile the skill pinning fields with the existing TaskExecutionRun/ExecutionAttempt/WorkerInstance contracts and the pending durable claim/fencing design.
 
 **Status correction:** domain-level execution models and worker-instance proof artifacts exist; durable production claim/dispatch persistence and isolated runtime remain pending. Do not summarize the entire execution model as nonexistent, and do not overstate the domain models as a working worker runtime.
+
+
+## 13. ECC definition and supporting-code audit update (2026-12-06)
+
+The pinned ECC inventory contains 328 skill definitions. Individual definition review is complete: **328/328**. The canonical record is docs/engineering/ECC-SKILL-INVENTORY.md, with batch reports 1–42 and final completion in Batch 42. This is definition-level completion only; it is not a full audit of all ECC support code, hooks, agents, commands, rules, adapters, packages or runtime behavior.
+
+A targeted support-code review is recorded in docs/engineering/ECC-SUPPORTING-CODE-AUDIT-BATCH-1.md. It found two reasons not to import upstream implementations directly:
+
+- The skill-comply evaluator's temp fixture directory is not an OS-level sandbox. Its Claude subprocess receives Bash/Read/Write/Edit and inherits the host environment. Tool traces/prompts are sent to a model and written to reports with only home-path redaction. A first-party evaluator must use actual OS/container isolation, no host credentials, default-deny network, bounded resources, allowlisted tools and data-classified/redacted evidence.
+- The story-lifecycle recovery helper accepts a transaction journal without requiring original file identity and does not verify the backup inode against backupOwner before restoration. Repository-local transaction metadata is untrusted. Do not use this helper or claim its recovery guarantees until fail-closed schema validation and adversarial crash/recovery tests exist.
+
+Other reusable ideas from the audit are behavior-spec evaluation, deterministic temporal-order checks, stable test evidence IDs, append-only decision history, and content-hash-based inventories. They remain design references, not approved imported code.
+
+## 14. Actual AI Company OS stack and QA evidence baseline
+
+Repository inspection of package.json and the current test tree established:
+- Node engine >=26.14.0 <27; Fastify 5.12.8; pg 8.23.1; Supabase JS 2.105.0.
+- React/React DOM 19.2.0; Vite 7.3.8; TypeScript 5.9.3; Playwright 1.57-compatible dependency.
+- Default tests use Node's built-in test runner, not Jest/Vitest/pytest.
+- Test assets currently include 54 root Node test files, 7 PostgreSQL integration files and 1 Playwright browser spec.
+- npm test runs only test/*.test.mjs. npm run check runs typecheck, build and npm test. Neither includes PostgreSQL integration nor browser E2E.
+- npm run test:postgres is a separate DATABASE_URL-backed integration suite and must target a disposable migrated database.
+- npm run test:e2e uses Playwright preview on 127.0.0.1:4173 and should run against a fresh build of the exact commit.
+
+The new docs/engineering/TESTS.md is a navigation/evidence index only. It does not claim the test bodies are fully mapped to acceptance criteria or that any tests passed. The existing domain-state-transition-and-concurrency-test-contract-v1.md remains the canonical proposed behavioral contract. Stable TEST-IDs and criterion-to-test-node mapping are future QA work.
+
+**Compatibility consequence:** Adopt React guidance only against React 19.2 and Vite guidance against Vite 7.3.8. Do not adopt Vite 8-only, Next.js, Nuxt, Vue, Rails, Spring, Quarkus, Prisma, Swift, Kotlin or Python-specific implementation instructions into this repository without a verified stack change.
+
+## 15. Revised first-party evaluation requirements
+
+The first-party evaluator must not copy skill-comply's execution model. Before it can execute a skill:
+1. Pin the exact skill content hash, fixture version, model/runtime version and policy version.
+2. Generate evaluation scenarios without granting them access to host credentials or arbitrary network.
+3. Run scenarios in an actual OS-level isolation boundary; a temp directory, changed working directory or CLI allowedTools list is not a sandbox.
+4. Use a minimal environment and explicit filesystem mounts; default-deny network; bound CPU, memory, processes, output size and wall time.
+5. Separate setup-command allowlists from model-issued tool authorization; enforce both at the runtime boundary.
+6. Capture tool events with source IDs and timestamps, but redact secrets/PII before model classification and before shareable reports.
+7. Keep raw private traces access-controlled and retention-bounded.
+8. Treat timeouts, partial traces, malformed specs, classifier errors and missing evidence as INCONCLUSIVE; they cannot promote a skill to an enforced rule or hook.
+9. Keep LLM semantic classification advisory. Deterministic schema, ordering, authorization and prohibited-action checks must be independent.
+10. Require independent review and human approval before a candidate skill becomes approved; per-run QA remains required for high-risk work.
+
+No evaluator implementation or registry API is authorized by this design update. Implementation must pass Gate A repository/authorization discovery and reconcile with the existing TaskExecutionRun/ExecutionAttempt and durable claim/fencing contracts.

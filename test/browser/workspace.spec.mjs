@@ -213,7 +213,7 @@ test("Supabase sign-in verifies organization without uploading browser-local rec
  });
  const planId="31000000-0000-4000-8000-000000000001";
  const pendingPlan={id:planId,state:"awaiting_ceo_review",version:0,proposedByPrincipalId:"agent-manager-1",managerProfileId:"manager-profile",highRiskApprovalRequired:false,decision:null,createdAt:"2026-12-06T10:00:00.000Z",plan:{id:planId,goal:"Deliver a reviewed API milestone",workItems:[{id:"api-contract",title:"Define API contract",departmentId:"engineering",accountableManagerProfileId:"manager-profile",assignedSpecialistProfileId:"engineer-profile",requiredCapability:"typescript",deliverable:"Reviewed API contract",acceptanceCriteria:["Contract tests pass"],evidenceRequirement:"Test report and reviewed diff",dependencies:[],riskLevel:"medium",requiresCeoApproval:false}]}};
- await page.route(/\\/api\\/v1\\/projects\\/[^/]+\\/manager-plans$/,async route=>{
+ await page.route(/\/api\/v1\/projects\/[^/]+\/manager-plans$/,async route=>{
   expect(route.request().method()).toBe("GET");
   expect(route.request().headers().authorization).toBe("Bearer browser-test-access-token");
   await route.fulfill({json:{ok:true,items:[pendingPlan],profiles:[{id:"manager-profile",title:"Engineering Manager",level:"manager",departmentId:"engineering",status:"active",capabilities:["engineering-planning"]},{id:"engineer-profile",title:"Software Engineer",level:"specialist",departmentId:"engineering",status:"active",capabilities:["typescript"]}],canDecide:true}});
@@ -251,7 +251,7 @@ test("Supabase sign-in verifies organization without uploading browser-local rec
  await page.getByRole("button",{name:"Review decision"}).click();
  await page.getByLabel("Decision").selectOption("changes_requested");
  await page.getByLabel("Reason *").fill("Add a clear rollback and verification plan.");
- await page.getByLabel(/Actionable findings/).fill("Document rollback steps\\nAdd an independent verification checklist");
+ await page.getByLabel(/Actionable findings/).fill("Document rollback steps\nAdd an independent verification checklist");
  await page.getByRole("button",{name:"Submit CEO decision"}).click();
  await expect(page.getByText("Changes requested",{exact:true})).toBeVisible();
  await expect(page.getByText("Document rollback steps",{exact:true})).toBeVisible();

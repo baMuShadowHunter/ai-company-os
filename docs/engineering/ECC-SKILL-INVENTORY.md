@@ -11,9 +11,9 @@ This is a complete entry-point inventory for the inspected upstream snapshot, no
 
 ## Individual review progress
 
-**266 / 328 skill definitions individually reviewed; 62 remain.** The count includes the targeted definition reviews documented in Batches 1–34. It does not mean supporting references, scripts, tests, dependencies, licenses, installer paths, hooks or platform adapters have all been audited. Category counts below remain name-based triage only.
+**274 / 328 skill definitions individually reviewed; 54 remain.** The count includes the targeted definition reviews documented in Batches 1–35. It does not mean supporting references, scripts, tests, dependencies, licenses, installer paths, hooks or platform adapters have all been audited. Category counts below remain name-based triage only.
 
-Latest detailed reviews: [Batch 33](ECC-SKILL-DEEP-REVIEW-BATCH-33.md) and [Batch 34](ECC-SKILL-DEEP-REVIEW-BATCH-34.md).
+Latest detailed reviews: [Batch 34](ECC-SKILL-DEEP-REVIEW-BATCH-34.md) and [Batch 35](ECC-SKILL-DEEP-REVIEW-BATCH-35.md).
 
 ## How ECC's skill mechanism works (verified from the reference audit)
 
@@ -223,3 +223,7 @@ Reviewed eight additional definitions: `redis-patterns`, `repo-scan`, `returns-r
 
 ## Deep-review batch 34 — 2026-12-06
 Reviewed eight additional definitions: `skill-scout`, `social-publisher`, `springboot-patterns`, `springboot-security`, `springboot-tdd`, `springboot-verification`, `swift-actor-persistence`, and `swift-concurrency-6-2`. Cumulative individual definition review: **266/328**; **62 remain**. Key findings: external skill discovery needs provenance and behavior gates; publishing approval must bind to exact content/account/schedule; in-memory rate limits are not distributed; silent persistence decode failures can cause data loss; and nonisolated mutable Swift state remains unsafe despite newer concurrency settings. Full findings: [ECC-SKILL-DEEP-REVIEW-BATCH-34.md](./ECC-SKILL-DEEP-REVIEW-BATCH-34.md).
+
+
+## Deep-review batch 35 — 2026-12-06
+Reviewed eight additional definitions: `swift-protocol-di-testing`, `swiftui-patterns`, `terraform-patterns`, `test-collaboration`, `tinystruct-patterns`, `token-budget-advisor`, `token-card`, and `ui-canvas`. Cumulative individual definition review: **274/328**; **54 remain**. Key findings: Terraform actions must be approved against the exact saved plan; test registries should link canonical requirements to evidence without duplication; MCP outputs and exported HTML are untrusted; static-file symlink roots require strict validation; and local agent telemetry/package execution requires explicit approval. Full findings: [ECC-SKILL-DEEP-REVIEW-BATCH-35.md](./ECC-SKILL-DEEP-REVIEW-BATCH-35.md).

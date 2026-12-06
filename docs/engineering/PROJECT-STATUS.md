@@ -526,3 +526,14 @@ Append a dated entry below for every substantial engineering batch.
 - New guardrails: do not delete lockfiles or use unpinned npx as build recovery; keep code exploration/architecture read-only; refactoring requires behavior evidence; commit-message drafting is separate from commit/push; conversation mining requires explicit scope/consent; build commands execute project-controlled scripts and need isolation.
 - No build/test/package command, Git commit/push, conversation mining, hook creation or production action was performed.
 - Continue the remaining 48 agent definitions, then finish command/hook source review and reconcile the findings with the first-party agent capability model.
+
+
+## 2026-12-06 ECC skill-definition completion and supporting-code checkpoint
+
+- **Skill definitions:** 328/328 individually reviewed at pinned upstream commit `4adeee6732a12d1540f49a4d50a38ce8c97f9a53`; 0 remain. Canonical inventory: `docs/engineering/ECC-SKILL-INVENTORY.md`; final definition report: `docs/engineering/ECC-SKILL-DEEP-REVIEW-BATCH-42.md`.
+- **Scope qualification:** definition-level review is complete; this does not complete the full ECC audit. Supporting assets, dependencies/licenses, hooks, agents, commands, adapters, activation/runtime behavior and first-party implementation are separate.
+- **Supporting-code Batch 1:** recorded static findings for skill-comply and story-lifecycle, including missing OS-level sandbox guarantees and untrusted transaction-journal recovery identity checks.
+- **Supporting-code Batch 2:** recorded static review of continuous-learning-v2. Key concerns: observer Read/Write tools lack demonstrated path/credential/network isolation; tool I/O capture and model processing create privacy risk; remote import does not demonstrate redirect-hop validation/DNS pinning; model-generated instincts are written without a human review gate; repo origin is not a tenant boundary.
+- **Agent definitions:** inventory currently records 32/72 individually reviewed; 40 remain. This is a separate audit track from the 328 skill definitions.
+- **No upstream script, test, package, hook, Claude CLI, MCP server or remote endpoint was executed. No ECC code/dependency was imported into product.**
+- **Next:** continue supporting-code review on high-impact orchestration/skill-evaluation assets; then continue remaining agent definitions and inspect hook/command/adapter/runtime enforcement. Reconcile all findings with the proposed first-party Skill Intelligence System and Knowledge Factory. Do not implement/import unreviewed code.

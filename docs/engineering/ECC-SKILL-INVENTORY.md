@@ -11,9 +11,9 @@ This is a complete entry-point inventory for the inspected upstream snapshot, no
 
 ## Individual review progress
 
-**186 / 328 skill definitions individually reviewed; 142 remain.** The count includes the targeted definition reviews documented in Batches 1–24. It does not mean supporting references, scripts, tests, dependencies, licenses, installer paths, hooks or platform adapters have all been audited. Category counts below remain name-based triage only.
+**194 / 328 skill definitions individually reviewed; 134 remain.** The count includes the targeted definition reviews documented in Batches 1–25. It does not mean supporting references, scripts, tests, dependencies, licenses, installer paths, hooks or platform adapters have all been audited. Category counts below remain name-based triage only.
 
-Latest detailed reviews: [Batch 23](ECC-SKILL-DEEP-REVIEW-BATCH-23.md) and [Batch 24](ECC-SKILL-DEEP-REVIEW-BATCH-24.md).
+Latest detailed reviews: [Batch 24](ECC-SKILL-DEEP-REVIEW-BATCH-24.md) and [Batch 25](ECC-SKILL-DEEP-REVIEW-BATCH-25.md).
 
 ## How ECC's skill mechanism works (verified from the reference audit)
 
@@ -183,3 +183,7 @@ Reviewed eight additional definitions: `healthcare-emr-patterns`, `healthcare-ev
 
 ## Deep-review batch 24 — 2026-12-06
 Reviewed eight additional definitions: `homelab-vlan-segmentation`, `homelab-wireguard-vpn`, `hookify-rules`, `i18n-sync`, `inherit-legacy-style`, `intent-driven-development`, `investor-materials`, and `investor-outreach`. Cumulative individual definition review: **186/328**; **142 remain**. Key adaptations: policy enforcement must be proven at runtime, localization changes must preserve structure and placeholders, acceptance criteria must be evidence-based and proportionate, and investor-facing claims must reconcile to canonical facts. Network configuration remains off-scope and unmodified. Full findings: [ECC-SKILL-DEEP-REVIEW-BATCH-24.md](./ECC-SKILL-DEEP-REVIEW-BATCH-24.md).
+
+
+## Deep-review batch 25 — 2026-12-06
+Reviewed eight additional definitions: `ito-baskets`, `ito-compute`, `ito-inference`, `ito-training`, `java-coding-standards`, `jpa-patterns`, `jira-integration`, and `kotlin-coroutines-flows`. Cumulative individual definition review: **194/328**; **134 remain**. Key findings: market data must remain separate from trading/procurement, Itô inference/training are explicit unavailable scaffolds, Jira ticket content is untrusted, and framework-specific persistence/concurrency patterns must not be imported into the current stack. No external market, compute, training or Jira service was accessed. Full findings: [ECC-SKILL-DEEP-REVIEW-BATCH-25.md](./ECC-SKILL-DEEP-REVIEW-BATCH-25.md).

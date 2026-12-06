@@ -253,7 +253,7 @@ test("Supabase sign-in verifies organization without uploading browser-local rec
  await expect(page.getByRole("heading",{name:"Manager proposals"})).toBeVisible();
  await expect(page.getByText("Deliver a reviewed API milestone")).toBeVisible();
  await page.getByRole("button",{name:"Review decision"}).click();
- await page.getByLabel("Decision").selectOption("changes_requested");
+ await page.getByLabel("CEO decision outcome").selectOption("changes_requested");
  await page.getByLabel("Reason *").fill("Add a clear rollback and verification plan.");
  await page.getByLabel(/Actionable findings/).fill("Document rollback steps\nAdd an independent verification checklist");
  await page.getByRole("button",{name:"Submit CEO decision"}).click();
@@ -453,8 +453,8 @@ test("CEO can request and review an AI manager proposal without executing it", a
   const projectId = "21000000-0000-4000-8000-000000000001";
   let proposalBody;
   const draft = {
-    id: "plan-1", state: "awaiting_ceo_review", managerProfileId: "manager-profile",
-    highRiskApprovalRequired: true, createdAt: "2026-12-06T12:00:00.000Z",
+    id: "plan-1", state: "awaiting_ceo_review", version: 0, proposedByPrincipalId: "agent-manager-1", managerProfileId: "manager-profile",
+    highRiskApprovalRequired: true, decision: null, createdAt: "2026-12-06T12:00:00.000Z",
     plan: { id: "plan-1", goal: "Ship the secure Company OS release", workItems: [{
       id: "secure-api", title: "Harden the API", departmentId: "engineering",
       accountableManagerProfileId: "manager-profile", assignedSpecialistProfileId: "engineer-profile",
@@ -495,7 +495,7 @@ test("CEO can request and review an AI manager proposal without executing it", a
     if (route.request().method() === "GET") {
       await route.fulfill({
         status: 200, contentType: "application/json",
-        body: JSON.stringify({ ok: true, items: [], profiles: [
+        body: JSON.stringify({ ok: true, items: [], canDecide: false, profiles: [
           { id: "manager-profile", title: "Engineering Manager", level: "manager", departmentId: "engineering", status: "active", capabilities: ["engineering-planning"] },
           { id: "engineer-profile", title: "Software Engineer", level: "specialist", departmentId: "engineering", status: "active", capabilities: ["typescript"] },
         ] }),
@@ -525,7 +525,8 @@ test("CEO can request and review an AI manager proposal without executing it", a
   await expect(page.locator(".manager-plan-meta")).toContainText("Engineering Manager · manager");
   await expect(page.locator(".manager-plan-work-items")).toContainText("Software Engineer · specialist");
   await expect(page.getByText("This proposal contains high-risk work and requires a separate CEO approval before execution.")).toBeVisible();
-  await expect(page.getByText("CEO approve/reject controls and task execution are not enabled yet")).toBeVisible();
+  await expect(page.getByText(/Read-only proposal\. CEO decision controls appear only/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Review decision" })).toHaveCount(0);
   expect(proposalBody).toEqual({
     goal: "Ship the secure Company OS release",
     constraints: "No production deployment without CEO approval.",

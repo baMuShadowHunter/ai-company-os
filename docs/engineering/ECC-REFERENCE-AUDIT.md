@@ -133,3 +133,108 @@ ECC suggests checkpoints at phase boundaries (research→plan, plan→implementa
 - [Session evaluator hook](https://github.com/affaan-m/ECC/blob/main/scripts/hooks/evaluate-session.js)
 - [Memory vault implementation](https://github.com/affaan-m/ECC/blob/main/scripts/lib/memory-vault.js)
 - [Memory vault tests](https://github.com/affaan-m/ECC/tree/main/tests/lib)
+
+## 6. Dedicated skills audit — how ECC skills are structured and used
+
+### Inventory verified from the current upstream tree
+
+A fresh recursive GitHub tree read of affaan-m/ECC branch main returned 4,951 blob entries. Within skills/ there are **328 directories with a SKILL.md entry point** and 660 total blob paths (the remainder include supporting material). This corrects/clarifies the earlier path-prefix inventory: 660 is not the number of distinct skills. The repository README describes 328 reusable workflows loaded on demand and 72 specialized subagents; the exact tree count independently confirms 328 SKILL.md files at this snapshot.
+
+This is a complete inventory of the skill entry-point paths in the returned tree, not a full content audit of all 328 skills and all their supporting scripts. The following skill definitions and governance documents were read directly:
+- skills/continuous-learning-v2/SKILL.md
+- skills/verification-loop/SKILL.md
+- skills/tdd-workflow/SKILL.md
+- skills/iterative-retrieval/SKILL.md
+- skills/dev-team/SKILL.md
+- docs/SKILL-DEVELOPMENT-GUIDE.md
+- docs/skill-adaptation-policy.md
+- docs/SKILL-PLACEMENT-POLICY.md
+- CONTRIBUTING.md, hooks/hooks.json, selected agent definitions, package.json, and LICENSE.
+
+### How ECC uses skills (source-supported model)
+
+ECC separates five concepts:
+- **Skills:** reusable knowledge/workflow modules, primarily SKILL.md, with optional examples, references and scripts. They are context/domain matched and can be referenced by commands or agents.
+- **Agents:** specialist task executors with a declared role, description, tool allowlist and model. For example, planner and code-reviewer definitions specify different scopes and tools.
+- **Commands:** explicit user-invoked workflow entry points. ECC's current contribution policy says new workflow logic should be skill-first; commands may serve as entry points/compatibility shims.
+- **Hooks:** deterministic event-triggered automation such as pre-tool, post-tool and session lifecycle actions. ECC explicitly distinguishes hook observation from probabilistic skill activation.
+- **Rules:** always-on constraints and standards.
+
+Important portability qualification: ECC documents skills as context-activated in Claude Code, and maintains platform-specific packaging/adapters. Its contribution guide says Codex uses a curated .agents/skills/ subset with agent metadata, while Cursor has a separate subset. Do **not** assume all 328 skills auto-load identically in every harness or in our future Gemini runtime. The skill file is the reusable instruction asset; each host still needs a compatible discovery/activation mechanism.
+
+Typical skill structure is skills/<skill-name>/SKILL.md (required), with optional examples/, references/ and scripts/. ECC's guide asks for a focused scope, clear activation conditions, practical examples, anti-patterns, actionable best practices and related skills. Its contribution checklist recommends under 500 lines (800 maximum), matching frontmatter name/directory, no secrets, and testing in the target harness.
+
+### How ECC's continuous learning pipeline works
+
+The continuous-learning-v2 skill describes a pipeline:
+1. PreToolUse/PostToolUse hooks observe session activity and tool outcomes.
+2. The project identity is derived from Git remote/repository path; observations are stored project-scoped by default.
+3. An observer/background analysis extracts small atomic instincts from repeated workflows, user corrections and error resolutions.
+4. Instincts carry trigger, action, domain, source, confidence, evidence and project/global scope.
+5. Confidence is adjusted as supporting or contradicting evidence appears.
+6. Related instincts can be clustered/evolved into a larger skill, command or agent.
+7. Project instincts are isolated by default; promotion to global scope is deliberate. The skill says export shares instincts, not raw observations.
+
+This is not equivalent to silently training or modifying the base model. It is an application-level memory/behavior library managed by hooks, files and helper tooling. Its documented privacy model keeps raw observations local and makes export a controlled action. The current upstream docs also distinguish learned, imported, curated and evolved skill locations and require provenance for learned/imported entries.
+
+### Directly inspected skill examples and relevance
+
+| ECC skill | What its actual instructions do | AI Company OS decision |
+|---|---|---|
+| tdd-workflow | Requires RED/GREEN/refactor evidence, maps plan task → test → RED → GREEN, treats plan files as untrusted data, and requires safe validation-command handling | **Adopt principles** for feature implementation and audit trails; adapt thresholds to our real project gates |
+| verification-loop | Build, type, lint, tests/coverage, security scan and diff review; produces explicit PASS/FAIL report and separates target-environment verification | **Adopt and extend** with PostgreSQL, RLS/tenant, worker recovery, browser, authorization and independent QA |
+| iterative-retrieval | Dispatch → evaluate relevance → refine retrieval, up to three cycles; identifies missing context instead of sending the whole repository | **Adopt** for bounded manager/specialist context loading and Knowledge Factory retrieval |
+| continuous-learning-v2 | Hooks capture observations; project-scoped, evidence-backed instincts receive confidence and can evolve into reusable skills | **Adapt as a future learning subsystem**, with tenant/privacy controls, user correction, provenance, approval and deletion/retention policy |
+| dev-team | Runs PM, Architect, Developer and QA perspectives as analysis-only personas; they do not edit files or run state-changing commands | **Use as review format only**, not as evidence of actual delegated execution |
+| planner agent | Produces actionable implementation plans with file paths, dependencies, risks and tests | **Adopt role pattern**, but connect our manager to durable tasks and authorization |
+| code-reviewer agent | Requires exact lines, concrete failure mode, surrounding context and defensible severity; allows zero findings | **Adopt** to reduce speculative findings and review noise |
+
+### Critical implementation lessons
+
+1. A skill is not an employee and does not itself execute work. A skill gives an agent reusable procedure/knowledge. The agent runtime, tool permissions, task queue, persistence and authorization perform execution.
+2. A skill's description and activation section improve discovery, but do not guarantee activation in every host. Build and test a real skill registry/loader for our runtime.
+3. Deterministic safety constraints belong in server-side policy and authorization, not only in Markdown skill instructions or LLM prompts.
+4. Hooks can reliably observe events only where the host actually invokes them. Our app should use server-side audit/event records for authoritative actions; model/session observations are supplementary.
+5. Learned instincts must remain suggestions until evaluated. Repeated occurrence alone does not prove correctness; user corrections, counter-evidence, source trust and recency matter.
+6. Keep company/project/personal memory separate. Never promote a private user preference or one tenant's knowledge into company-global knowledge without explicit policy.
+7. Skill installation/import must be allowlisted, versioned, provenance-tracked, reviewed for prompt injection and supply-chain risks, and tested before activation.
+
+### Candidate skill portfolio for our product
+
+**First wave — engineering quality**
+- Implementation planning and dependency mapping
+- TDD / test evidence
+- Independent code review
+- Security and authorization review
+- Browser/E2E QA
+- PostgreSQL migration and RLS review
+- Release/CI evidence reconciliation
+
+**Second wave — company operations**
+- CEO decision brief preparation (never approve on CEO's behalf)
+- Project status and risk reporting
+- Research with source attribution and uncertainty
+- Product requirements and acceptance criteria
+- HR capability-gap analysis and hiring proposal (never autonomously hire)
+- Meeting notes → candidate actions, with human confirmation
+
+**Third wave — organizational knowledge**
+- Source ingestion and classification
+- Provenance-aware retrieval
+- Conflict/contradiction detection
+- Knowledge freshness and completeness checks
+- Session handoff and project checkpoint
+- Learning/skill proposal generation with approval workflow
+
+These are proposed AI Company OS capabilities, not claims that they are implemented.
+
+### Licensing and reuse
+
+The inspected upstream LICENSE is MIT. It permits reuse, modification and distribution subject to retaining the copyright and permission notice in copies/substantial portions. For our product, prefer writing our own skill definitions from the useful ideas. If we copy substantial code or text, preserve required attribution and license notices, record exact upstream path/commit and conduct security/dependency review. No ECC code or skill text was imported into product code in this batch.
+
+### Audit completeness
+
+- **Complete:** recursive tree inventory and count of SKILL.md entry points at the inspected main snapshot.
+- **Targeted deep review:** the named skills, skill governance documents, selected agent definitions and hook configuration above.
+- **Not complete:** line-by-line review of every one of 328 skill bodies, every supporting script/reference, every platform adapter and every test; no local install or runtime execution of ECC was performed.
+- **Next audit batch:** classify all 328 skills by category and relevance; inspect the highest-value company-operating skills and their supporting scripts/tests; record each as adopt/adapt/reject/defer with file-level provenance and dependency/security notes.

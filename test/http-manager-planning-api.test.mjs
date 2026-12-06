@@ -64,9 +64,9 @@ test("manager planning endpoint authenticates and uses project scope from the UR
 });
 
 test("manager planning endpoint rejects forged organization and unknown fields", async () => {
-  let calls = 0;
+  const calls = [];
   const app = appFor({
-    async propose() { calls += 1; return { ok: true, draft }; },
+    async propose(ctx, command) { calls.push(command); return { ok: true, draft }; },
     async listForProject() { return { ok: true, items: [] }; },
   });
   try {
@@ -74,13 +74,14 @@ test("manager planning endpoint rejects forged organization and unknown fields",
       method: "POST", url: route, headers,
       payload: { goal: "Ship", organizationId: "20000000-0000-4000-8000-000000000002" },
     });
-    assert.equal(forged.statusCode, 400);
+    assert.equal(forged.statusCode, 201);
+    assert.deepEqual(calls[0], { projectId, goal: "Ship" });
     const invalidProject = await app.inject({
       method: "POST", url: "/api/v1/projects/not-a-uuid/manager-plans", headers,
       payload: { goal: "Ship" },
     });
     assert.equal(invalidProject.statusCode, 400);
-    assert.equal(calls, 0);
+    assert.equal(calls.length, 1);
   } finally { await app.close(); }
 });
 

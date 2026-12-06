@@ -37,7 +37,7 @@ const workItems = [{
 }];
 
 function setup(options = {}) {
-  const calls = { auth: [], project: [], manager: [], workforce: [], model: [], saved: [] };
+  const calls = { auth: [], project: [], manager: [], workforce: [], tasks: [], model: [], saved: [], listed: [] };
   const service = new ManagerPlanningService({
     authorization: {
       async isAllowed(input) { calls.auth.push(input); return options.allowed ?? true; },
@@ -58,7 +58,7 @@ function setup(options = {}) {
         return options.workforce === undefined ? [manager, engineer] : options.workforce;
       },
     },
-    tasks: { async listForProject(orgId, projectId) { calls.tasks.push({ orgId, projectId }); return options.existingTasks ?? []; } },
+    tasks: { async listForProject(orgId, projectId) { calls.tasks.push({ orgId, projectId }); return options.existingTasks === undefined ? [] : options.existingTasks; } },
     model: {
       async proposeWorkItems(input) {
         calls.model.push(input);
@@ -68,6 +68,7 @@ function setup(options = {}) {
     },
     plans: {
       async createDraft(draft) { calls.saved.push(draft); return draft; },
+      async listForProject(orgId, projectId) { calls.listed.push({ orgId, projectId }); return options.plans ?? []; },
     },
     ids: { next: () => "plan-generated-by-server" },
     clock: { now: () => "2026-12-04T10:00:00.000Z" },
@@ -208,7 +209,7 @@ test("invalid command is rejected before authorization", async () => {
 
 
 test("manager planning includes current project tasks and fails closed when task context is unavailable", async () => {
-  const existingTasks = [{ id: "task-existing", title: "Existing API foundation", description: "Already implemented", status: "done" }];
+  const existingTasks = [{ id: "task-existing", title: "Existing API foundation", status: "done" }];
   const { service, calls } = setup({ existingTasks });
   const result = await service.propose(context, { projectId: "project-1", goal: "Ship it" });
   assert.equal(result.ok, true);
@@ -221,4 +222,21 @@ test("manager planning includes current project tasks and fails closed when task
   if (!failed.ok) assert.equal(failed.code, "planning_context_unavailable");
   assert.equal(broken.calls.model.length, 0);
   assert.equal(broken.calls.saved.length, 0);
+});
+
+
+test("authorized CEO can list persisted manager proposals for an active project", async () => {
+  const { service, calls } = setup({ plans: [{ id: "plan-1", state: "awaiting_ceo_review" }] });
+  const result = await service.listForProject(context, "project-1");
+  assert.equal(result.ok, true);
+  if (result.ok) assert.equal(result.items.length, 1);
+  assert.deepEqual(calls.listed, [{ orgId: context.organizationId, projectId: "project-1" }]);
+});
+
+test("unauthorized principal cannot list manager proposals", async () => {
+  const { service, calls } = setup({ allowed: false });
+  const result = await service.listForProject(context, "project-1");
+  assert.equal(result.ok, false);
+  if (!result.ok) assert.equal(result.code, "forbidden");
+  assert.equal(calls.listed.length, 0);
 });

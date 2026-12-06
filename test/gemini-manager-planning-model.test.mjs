@@ -7,7 +7,7 @@ const input = {
   constraints: "Do not deploy to production without CEO approval.",
   project: { id: "project-secret-id", key: "company-os", name: "AI Company OS" },
   manager: { id: "manager-profile", principalId: "private-principal-id", departmentId: "executive", title: "Founder", mission: "Lead company planning", competencyLimits: "No unapproved production actions", decisionRights: "May propose and review", successMeasures: "Evidence-backed plans", level: "executive", status: "active", capabilities: ["company-planning"] },
-  existingTasks: [{ id: "existing-task", title: "Existing API foundation", description: "Already delivered", status: "done" }],
+  existingTasks: [{ id: "existing-task", title: "Existing API foundation", status: "done" }],
   workforce: [
     { id: "manager-profile", principalId: "private-principal-id", departmentId: "executive", title: "Founder", mission: "Lead company planning", competencyLimits: "No unapproved production actions", decisionRights: "May propose and review", successMeasures: "Evidence-backed plans", level: "executive", status: "active", capabilities: ["company-planning"] },
     { id: "engineer-profile", principalId: "private-agent-id", departmentId: "engineering", title: "Software Engineer", mission: "Implement assigned work", competencyLimits: "No production deployment", decisionRights: "Choose implementation details within acceptance criteria", successMeasures: "Reviewed code and passing tests", level: "specialist", status: "active", capabilities: ["typescript", "testing"] },

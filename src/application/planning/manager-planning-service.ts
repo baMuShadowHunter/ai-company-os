@@ -43,7 +43,6 @@ export interface PlanningWorkforceDirectory {
 export interface PlanningTaskSnapshot {
   readonly id: string;
   readonly title: string;
-  readonly description: string;
   readonly status: string;
 }
 export interface PlanningTaskReader {
@@ -230,7 +229,7 @@ export class ManagerPlanningService {
       existingTasks = await this.dependencies.tasks.listForProject(context.organizationId, project.id);
       if (!Array.isArray(existingTasks) || existingTasks.length > 200 ||
           existingTasks.some(task => !task || typeof task.id !== "string" || typeof task.title !== "string" ||
-            typeof task.description !== "string" || typeof task.status !== "string")) {
+            typeof task.status !== "string")) {
         throw new Error("The project task context is incomplete or exceeds the 200-task planning limit.");
       }
     } catch {
@@ -249,7 +248,7 @@ export class ManagerPlanningService {
         project: { id: project.id, key: project.key, name: project.name },
         manager,
         workforce,
-        existingTasks: existingTasks.map(task => ({ id: task.id, title: task.title, description: task.description.slice(0, 2000), status: task.status })),
+        existingTasks: existingTasks.map(task => ({ id: task.id, title: task.title, status: task.status })),
       });
     } catch {
       return {

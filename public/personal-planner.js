@@ -33,7 +33,8 @@ let items=null,selectedDate=todayKey(),month=parseDate(selectedDate),editingId="
 try{const raw=localStorage.getItem(KEY);if(raw===null)items=[];else{const parsed=JSON.parse(raw);if(parsed?.format!=="company-os-planner"||parsed.version!==VERSION||!Array.isArray(parsed.items)||!parsed.items.every(x=>validItem({...x,priority:x?.priority??"medium"})))throw new Error("Saved planner data has an unsupported or invalid structure.");items=parsed.items.map(x=>({...x,priority:x.priority??"medium"}));}}
 catch(error){const notice=node("div","Planner data could not be read safely and has not been overwritten. Export is unavailable until the saved data is recovered. "+(error?.message||""),"notice");notice.setAttribute("role","alert");root.append(notice);}
 function persist(){try{localStorage.setItem(KEY,JSON.stringify({format:"company-os-planner",version:VERSION,updatedAt:new Date().toISOString(),items}));render();return true;}catch(error){alert("Planner changes could not be saved in this browser. "+(error?.message||""));return false;}}
-const priorityRank={urgent:0,high:1,medium:2,low:3};\nfunction itemsForDate(date){return items.filter(x=>x.date===date).sort((a,b)=>priorityRank[a.priority]-priorityRank[b.priority]||(a.startTime||"99:99").localeCompare(b.startTime||"99:99")||a.title.localeCompare(b.title));}
+const priorityRank={urgent:0,high:1,medium:2,low:3};
+function itemsForDate(date){return items.filter(x=>x.date===date).sort((a,b)=>priorityRank[a.priority]-priorityRank[b.priority]||(a.startTime||"99:99").localeCompare(b.startTime||"99:99")||a.title.localeCompare(b.title));}
 function renderForm(){
  const form=node("form",undefined,"planner-panel");form.id="plannerEntryForm";
  const head=node("div",undefined,"panel-head");head.append(node("h3",editingId?"Edit planner entry":"Quick capture"),node("span","Manual entry · no AI required"));
@@ -42,7 +43,8 @@ function renderForm(){
  const kind=control("select","kind",old?.kind||"task");kind.id="plannerKind";[["task","Task"],["event","Event / meeting"],["reminder","Reminder"],["note","Note / idea"]].forEach(([v,t])=>kind.add(new Option(t,v)));
  const date=control("input","date",old?.date??selectedDate,"date");date.id="plannerDate";
  const start=control("input","startTime",old?.startTime||"","time"),end=control("input","endTime",old?.endTime||"","time");start.id="plannerStart";end.id="plannerEnd";
- const priority=control("select","priority",old?.priority||"medium");priority.id="plannerPriority";[["urgent","Urgent"],["high","High"],["medium","Medium"],["low","Low"]].forEach(([v,t])=>priority.add(new Option(t,v)));\n const status=control("select","status",old?.status||"open");status.id="plannerStatus";[["open","Open"],["done","Completed"]].forEach(([v,t])=>status.add(new Option(t,v)));
+ const priority=control("select","priority",old?.priority||"medium");priority.id="plannerPriority";[["urgent","Urgent"],["high","High"],["medium","Medium"],["low","Low"]].forEach(([v,t])=>priority.add(new Option(t,v)));
+ const status=control("select","status",old?.status||"open");status.id="plannerStatus";[["open","Open"],["done","Completed"]].forEach(([v,t])=>status.add(new Option(t,v)));
  const details=control("textarea","details",old?.details||"");details.id="plannerDetails";details.maxLength=12000;details.placeholder="Details, links, context, checklist or meeting notes…";
  grid.append(field("Title *",title,true),field("Type",kind),field("Priority",priority),field("Date",date),field("Start time",start),field("End time",end),field("Status",status),field("Details / notes",details,true));
  const actions=node("div",undefined,"planner-form-actions");if(editingId)actions.append(button("Cancel edit","cancel-edit","btn ghost"));

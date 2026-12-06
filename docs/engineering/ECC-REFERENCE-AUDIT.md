@@ -262,3 +262,7 @@ A targeted deep review of nine skills plus selected supporting scripts/reference
 ## Deep-review batch 2 — 2026-12-06
 
 Eight additional skill definitions and selected supporting implementation/tests were reviewed. Findings, adoption decisions and limits are recorded in [ECC-SKILL-DEEP-REVIEW-BATCH-2.md](./ECC-SKILL-DEEP-REVIEW-BATCH-2.md). Total individually deep-reviewed skill bodies: 17 of 328. The remaining 311 skill bodies and broader repository support-code audit are still pending. No upstream code or dependency imported.
+
+
+## Deep-review batch 3 — 2026-12-06
+Eight additional skill definitions and selected evaluator/supporting references reviewed. See [ECC-SKILL-DEEP-REVIEW-BATCH-3.md](./ECC-SKILL-DEEP-REVIEW-BATCH-3.md). Cumulative individually reviewed skill bodies: 25/328; 303 remain. Supporting repository surfaces and remaining skill assets are not yet fully audited.

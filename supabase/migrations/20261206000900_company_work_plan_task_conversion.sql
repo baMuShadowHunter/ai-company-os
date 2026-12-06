@@ -117,6 +117,68 @@ $function$;
 REVOKE ALL ON FUNCTION public.company_os_authorize_company_work_plan_task_creation(uuid,uuid) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.company_os_authorize_company_work_plan_task_creation(uuid,uuid) TO company_os_runtime;
 
+CREATE OR REPLACE FUNCTION public.company_os_guard_work_plan_task_conversion()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path=pg_catalog,public
+AS $function$
+DECLARE v_link_count integer; v_invalid_count integer;
+BEGIN
+  IF OLD.draft_tasks_created_at IS NOT NULL THEN
+    IF NEW.draft_tasks_created_at IS DISTINCT FROM OLD.draft_tasks_created_at
+       OR NEW.draft_tasks_created_by_principal_id IS DISTINCT FROM OLD.draft_tasks_created_by_principal_id
+       OR NEW.draft_tasks_created_count IS DISTINCT FROM OLD.draft_tasks_created_count THEN
+      RAISE EXCEPTION 'approved plan task conversion marker is immutable';
+    END IF;
+    RETURN NEW;
+  END IF;
+
+  IF NEW.draft_tasks_created_at IS NULL
+     AND NEW.draft_tasks_created_by_principal_id IS NULL
+     AND NEW.draft_tasks_created_count IS NULL THEN
+    RETURN NEW;
+  END IF;
+
+  IF OLD.state IS DISTINCT FROM 'approved' OR NEW.state IS DISTINCT FROM 'approved'
+     OR NEW.version <> OLD.version + 1
+     OR NEW.draft_tasks_created_at IS NULL
+     OR NEW.draft_tasks_created_by_principal_id IS NULL
+     OR NEW.draft_tasks_created_count IS NULL
+     OR NEW.draft_tasks_created_count <= 0 THEN
+    RAISE EXCEPTION 'invalid approved plan task conversion marker transition';
+  END IF;
+
+  SELECT count(*)::integer INTO v_link_count
+  FROM public.company_work_plan_task_links
+  WHERE organization_id=NEW.organization_id AND plan_id=NEW.id AND source_plan_version=OLD.version;
+
+  IF v_link_count <> NEW.draft_tasks_created_count THEN
+    RAISE EXCEPTION 'draft task conversion count does not match immutable provenance links';
+  END IF;
+
+  SELECT count(*)::integer INTO v_invalid_count
+  FROM public.company_work_plan_task_links l
+  JOIN public.tasks t ON t.organization_id=l.organization_id AND t.id=l.task_id
+  WHERE l.organization_id=NEW.organization_id AND l.plan_id=NEW.id
+    AND (t.state <> 'draft' OR t.assignee_principal_id IS NOT NULL
+      OR t.accountable_owner_principal_id IS NULL
+      OR t.scope_resource_type <> 'company_work_plan' OR t.scope_resource_id <> NEW.id::text);
+
+  IF v_invalid_count <> 0 THEN
+    RAISE EXCEPTION 'plan conversion tasks must be unassigned accountable draft tasks';
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.company_os_guard_work_plan_task_conversion() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.company_os_guard_work_plan_task_conversion() TO company_os_runtime;
+CREATE TRIGGER company_os_guard_work_plan_task_conversion
+BEFORE UPDATE OF draft_tasks_created_at,draft_tasks_created_by_principal_id,draft_tasks_created_count,version,state
+ON public.company_work_plans
+FOR EACH ROW EXECUTE FUNCTION public.company_os_guard_work_plan_task_conversion();
+
 COMMENT ON TABLE public.company_work_plan_task_links IS
 'Append-only provenance mapping from each approved plan work item to its unassigned draft task, preserving manager accountability, suggested specialist, capability, deliverable, evidence requirement and risk gate.';
 COMMENT ON TABLE public.company_work_plan_task_dependencies IS

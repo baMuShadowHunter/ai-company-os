@@ -10,6 +10,8 @@ INSERT INTO public.organization_roles(id,organization_id,role_key,display_name,r
 VALUES('89000000-0000-4000-8000-000000000008','10000000-0000-4000-8000-000000000001','founder-ceo','Founder & CEO','executive',true,'active');
 INSERT INTO public.organization_role_permissions(organization_id,role_id,permission_key)
 VALUES('10000000-0000-4000-8000-000000000001','89000000-0000-4000-8000-000000000008','workflow.plan.decide');
+INSERT INTO public.organization_role_permissions(organization_id,role_id,permission_key)
+VALUES('10000000-0000-4000-8000-000000000001','89000000-0000-4000-8000-000000000008','workflow.plan.tasks.create');
 INSERT INTO public.principal_role_assignments(id,organization_id,principal_id,role_id,status,valid_from,assigned_by_kind)
 VALUES('86000000-0000-4000-8000-000000000006','10000000-0000-4000-8000-000000000001','88000000-0000-4000-8000-000000000008','89000000-0000-4000-8000-000000000008','active',now(),'system');
 COMMIT;

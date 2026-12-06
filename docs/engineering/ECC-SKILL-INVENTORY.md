@@ -11,9 +11,9 @@ This is a complete entry-point inventory for the inspected upstream snapshot, no
 
 ## Individual review progress
 
-**114 / 328 skill definitions individually reviewed; 214 remain.** The count includes the targeted definition reviews documented in Batches 1–15. It does not mean supporting references, scripts, tests, dependencies, licenses, installer paths, hooks or platform adapters have all been audited. Category counts below remain name-based triage only.
+**122 / 328 skill definitions individually reviewed; 206 remain.** The count includes the targeted definition reviews documented in Batches 1–16. It does not mean supporting references, scripts, tests, dependencies, licenses, installer paths, hooks or platform adapters have all been audited. Category counts below remain name-based triage only.
 
-Latest detailed reviews: [Batch 14](ECC-SKILL-DEEP-REVIEW-BATCH-14.md) and [Batch 15](ECC-SKILL-DEEP-REVIEW-BATCH-15.md).
+Latest detailed reviews: [Batch 15](ECC-SKILL-DEEP-REVIEW-BATCH-15.md) and [Batch 16](ECC-SKILL-DEEP-REVIEW-BATCH-16.md).
 
 ## How ECC's skill mechanism works (verified from the reference audit)
 
@@ -147,3 +147,7 @@ Reviewed eight additional definitions: `agent-payment-x402`, `agent-sort`, `ai-f
 
 ## Deep-review batch 15 — 2026-12-06
 Reviewed eight additional definitions: `benchmark-optimization-loop`, `brand-discovery`, `brand-voice`, `blueprint`, `brownfield-retrospective`, `bun-runtime`, `canary-watch`, and `carrier-relationship-management`. Cumulative individual definition review: **114/328**; **214 remain**. Strongly reusable concepts include bounded benchmark optimization and evidence-led brownfield audits; community-origin blueprint guidance was adapted selectively, while freight/logistics content remains out of scope. Full findings: [ECC-SKILL-DEEP-REVIEW-BATCH-15.md](./ECC-SKILL-DEEP-REVIEW-BATCH-15.md). No upstream code or dependencies were executed/imported.
+
+
+## Deep-review batch 16 — 2026-12-06
+Reviewed eight additional definitions: `code-tour`, `codebase-onboarding`, `codehealth-mcp`, `clickhouse-io`, `click-path-audit`, `coding-standards`, `config-gc`, and `config-health`. Cumulative individual definition review: **122/328**; **206 remain**. Adaptable ideas include evidence-led onboarding, state-transition UI audits, visible unknown/coverage reporting, and approval-backed reversible cleanup. Third-party CodeScene MCP, ClickHouse and Claude-only config hooks were not enabled. Full findings: [ECC-SKILL-DEEP-REVIEW-BATCH-16.md](./ECC-SKILL-DEEP-REVIEW-BATCH-16.md).

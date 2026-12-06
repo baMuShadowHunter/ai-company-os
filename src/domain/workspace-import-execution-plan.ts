@@ -7,6 +7,7 @@ export interface WorkspaceImportExecutionPlan {
   readonly approvalRequestId: string;
   readonly approvalVersion: number;
   readonly approvalPayloadHash: string;
+  readonly executingPrincipalId: string;
   readonly mappingContractVersion: string;
   readonly projects: readonly ProjectImportPlan[];
   readonly tasks: readonly TaskImportPlan[];
@@ -20,6 +21,7 @@ export interface ProjectImportPlan {
   readonly key: string | null;
   readonly name: string | null;
   readonly ownerPrincipalId: string | null;
+  readonly createdByPrincipalId: string | null;
   readonly status: "active" | "archived" | null;
   readonly ledgerEvidence: Readonly<Record<string, unknown>>;
 }
@@ -33,6 +35,8 @@ export interface TaskImportPlan {
   readonly title: string | null;
   readonly description: string | null;
   readonly accountableOwnerPrincipalId: string | null;
+  readonly state: "draft" | null;
+  readonly createdByPrincipalId: string | null;
   readonly acceptanceCriteria: readonly { readonly id: string; readonly description: string }[];
   readonly ledgerEvidence: Readonly<Record<string, unknown>>;
 }

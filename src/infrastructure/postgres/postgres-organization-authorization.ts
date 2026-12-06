@@ -44,6 +44,7 @@ export class PostgresOrganizationAuthorization {
             WHERE a.organization_id=$1::uuid AND a.principal_id=$2::uuid
               AND rp.permission_key=$3 AND a.status='active' AND a.revoked_at IS NULL
               AND a.valid_from<=CURRENT_TIMESTAMP AND (a.valid_until IS NULL OR a.valid_until>CURRENT_TIMESTAMP)
+              AND ($3::text <> 'workflow.plan.decide' OR r.role_level='executive')
               AND public.company_os_is_active_tenant_principal(a.organization_id,a.principal_id)
           )
           OR (

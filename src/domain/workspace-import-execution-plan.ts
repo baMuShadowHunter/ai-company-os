@@ -142,6 +142,8 @@ export function buildWorkspaceImportExecutionPlan(input: {
         title = requiredText(source.title, "task title", 200);
         if (typeof source.description !== "string" || source.description.length > 20000) throw new WorkspaceImportPlanError(`Task ${sourceRecordId} description exceeds the cloud schema limit.`);
         description = source.description;
+        state = "draft";
+        createdByPrincipalId = actorPrincipalId;
         const owners = snapshot.principalMappings.resolved.taskAccountableOwnerPrincipalIds as Record<string, unknown>;
         accountableOwnerPrincipalId = owners[sourceRecordId] == null ? null : requiredText(owners[sourceRecordId], "reviewed task accountable owner principal", 128);
         const rawCriteria = source.acceptanceCriteria;

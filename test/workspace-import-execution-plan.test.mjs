@@ -77,6 +77,8 @@ test("plans project-before-task creation and maps only cloud-supported fields", 
   assert.notEqual(plan.projects[0].idempotencyKey, plan.tasks[0].idempotencyKey);
   assert.deepEqual(plan.tasks[0].projectReference, { kind: "created", sourceProjectId: "local-project-1" });
   assert.equal(plan.tasks[0].accountableOwnerPrincipalId, actorId);
+  assert.equal(plan.tasks[0].state, "draft");
+  assert.equal(plan.tasks[0].createdByPrincipalId, actorId);
   assert.equal(plan.tasks[0].description, "Create the landing page");
 });
 

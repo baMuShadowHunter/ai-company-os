@@ -314,3 +314,18 @@ Key findings:
 - Imported instincts need provenance and quarantine; confidence supplied by imported data is not calibrated evidence.
 
 No script, test, package, hook, Claude CLI, URL or account was executed. These are static findings, not reproduced exploits. Supporting-code and dependency/runtime review remains open.
+
+
+## Supporting-code audit — Batch 3: instinct CLI mutation and recovery
+
+Static review is recorded in [ECC-SUPPORTING-CODE-AUDIT-BATCH-3.md](./ECC-SUPPORTING-CODE-AUDIT-BATCH-3.md). The reviewed surface covers project merge/delete/GC, import/export, promotion, evolution output, pruning, registry writes and targeted tests.
+
+Key findings:
+- Project merge is a multi-step non-transactional migration; interruption/retry can plausibly duplicate observations or leave partial/orphaned data.
+- Import writes directly to a second-granularity timestamp filename, creating collision and partial-write risks.
+- Promotion writes global state before best-effort source cleanup, so success can leave duplicate scope state.
+- Export/evolution artifacts lack consistent atomic-write guarantees and must remain quarantined candidates.
+- Cross-project repetition and supplied confidence are not sufficient for global knowledge promotion.
+- Pending-item prune has no demonstrated per-file compare-before-delete/lease against concurrent refresh.
+
+These are static source-flow findings, not reproduced failures. The inspected tests include happy-path and dry-run coverage but do not demonstrate the listed failure-injection/recovery cases. No upstream code or tests were executed.

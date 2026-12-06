@@ -5,6 +5,8 @@ import { PostgresWorkspaceImportExecutionRepository } from "../src/infrastructur
 
 const sourceUrl = new URL("../src/infrastructure/postgres/workspace-import-execution-repository.ts", import.meta.url);
 const planUrl = new URL("../src/domain/workspace-import-execution-plan.ts", import.meta.url);
+const membershipLockUrl = new URL("../supabase/migrations/20261206000500_company_runtime_membership_read.sql", import.meta.url);
+const principalLockUrl = new URL("../supabase/migrations/20261206000600_lock_active_tenant_principals.sql", import.meta.url);
 
 test("workspace import execution is one ordered tenant transaction with approval, identity, grant, target and ledger locks", async () => {
   const source = await readFile(sourceUrl, "utf8");
@@ -24,7 +26,14 @@ test("workspace import execution is one ordered tenant transaction with approval
   assert.ok(ordered.every((index) => index >= 0));
   assert.deepEqual(ordered, [...ordered].sort((a, b) => a - b));
   assert.match(source, /company_os_lock_active_tenant_principals/);
-  assert.match(source, /company_os_lock_active_tenant_memberships/);
+  const [membershipLock, principalLock] = await Promise.all([
+    readFile(membershipLockUrl, "utf8"),
+    readFile(principalLockUrl, "utf8"),
+  ]);
+  assert.match(membershipLock, /SECURITY DEFINER/);
+  assert.match(membershipLock, /ORDER BY membership\.principal_id FOR SHARE/);
+  assert.match(principalLock, /company_os_lock_active_tenant_memberships/);
+  assert.match(principalLock, /ORDER BY principal\.id FOR SHARE/);
   assert.match(source, /ORDER BY id FOR UPDATE/);
   assert.match(source, /INSERT INTO public\.task_acceptance_criteria/);
   assert.match(source, /INSERT INTO public\.workspace_import_ledger/);

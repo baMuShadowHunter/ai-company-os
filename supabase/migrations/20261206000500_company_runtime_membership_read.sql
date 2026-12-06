@@ -30,4 +30,4 @@ GRANT SELECT ON TABLE public.principal_memberships TO company_os_runtime;
 REVOKE UPDATE, DELETE ON TABLE public.principal_memberships FROM company_os_runtime;
 
 COMMENT ON TABLE public.principal_memberships IS
-  'Canonical tenant membership registry. company_os_runtime has SELECT only under company_os_runtime_tenant_scope RLS; membership writes remain controlled by the identity provisioning boundary.';
+  'Canonical tenant membership registry. company_os_runtime reads are constrained by company_os_runtime_tenant_scope RLS; this migration grants no membership UPDATE or DELETE rights and leaves the existing identity-provisioning INSERT boundary unchanged.';

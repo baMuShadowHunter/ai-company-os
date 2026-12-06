@@ -11,9 +11,9 @@ This is a complete entry-point inventory for the inspected upstream snapshot, no
 
 ## Individual review progress
 
-**226 / 328 skill definitions individually reviewed; 102 remain.** The count includes the targeted definition reviews documented in Batches 1–29. It does not mean supporting references, scripts, tests, dependencies, licenses, installer paths, hooks or platform adapters have all been audited. Category counts below remain name-based triage only.
+**234 / 328 skill definitions individually reviewed; 94 remain.** The count includes the targeted definition reviews documented in Batches 1–30. It does not mean supporting references, scripts, tests, dependencies, licenses, installer paths, hooks or platform adapters have all been audited. Category counts below remain name-based triage only.
 
-Latest detailed reviews: [Batch 28](ECC-SKILL-DEEP-REVIEW-BATCH-28.md) and [Batch 29](ECC-SKILL-DEEP-REVIEW-BATCH-29.md).
+Latest detailed reviews: [Batch 29](ECC-SKILL-DEEP-REVIEW-BATCH-29.md) and [Batch 30](ECC-SKILL-DEEP-REVIEW-BATCH-30.md).
 
 ## How ECC's skill mechanism works (verified from the reference audit)
 
@@ -203,3 +203,7 @@ Reviewed eight additional definitions: `manim-video`, `master-agreement-generato
 
 ## Deep-review batch 29 — 2026-12-06
 Reviewed eight additional definitions: `mybatis-patterns`, `mysql-patterns`, `nanoclaw-repl`, `nasiko-control-plane`, `nestjs-patterns`, `netmiko-ssh-automation`, `network-bgp-diagnostics`, and `network-config-validation`. Cumulative individual definition review: **226/328**; **102 remain**. Key findings: server-derived tenant/actor identity and explicit empty-filter semantics are critical; avoid parallel session runtimes; pinned CLI installation still requires separate consent and provenance validation; network SSH/BGP/config validation is out of current product scope and cannot rely on regex as a semantic parser. Full findings: [ECC-SKILL-DEEP-REVIEW-BATCH-29.md](./ECC-SKILL-DEEP-REVIEW-BATCH-29.md).
+
+
+## Deep-review batch 30 — 2026-12-06
+Reviewed eight additional definitions: `network-interface-health`, `nextjs-turbopack`, `nodejs-keccak256`, `nutrient-document-processing`, `nuxt4-patterns`, `openclaw-persona-forge`, `opensource-pipeline`, and `osint-investigation`. Cumulative individual definition review: **234/328**; **94 remain**. Key findings: public repository publication and third-party document processing require explicit governance and approval; framework behavior must be version-checked; Keccak and SHA3 are distinct; OSINT methods require strict privacy boundaries and CC BY-SA 4.0 provenance review. Full findings: [ECC-SKILL-DEEP-REVIEW-BATCH-30.md](./ECC-SKILL-DEEP-REVIEW-BATCH-30.md).

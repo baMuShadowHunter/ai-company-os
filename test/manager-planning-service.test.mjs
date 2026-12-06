@@ -37,7 +37,7 @@ const workItems = [{
 }];
 
 function setup(options = {}) {
-  const calls = { auth: [], project: [], manager: [], workforce: [], tasks: [], model: [], saved: [], listed: [], found: [], decisions: [] };
+  const calls = { auth: [], project: [], manager: [], workforce: [], tasks: [], model: [], saved: [], listed: [], found: [], decisions: [], taskConversions: [] };
   const service = new ManagerPlanningService({
     authorization: {
       async isAllowed(input) { calls.auth.push(input); return options.allowed ?? true; },
@@ -75,15 +75,22 @@ function setup(options = {}) {
           id: planId, organizationId: orgId, projectId: "project-1",
           proposedByPrincipalId: "agent-manager-1", managerProfileId: "agent-manager-profile",
           state: "awaiting_ceo_review", version: 2, decision: null,
-          highRiskApprovalRequired: false, plan: { id: planId, goal: "Deliver a release", proposingManagerProfileId: "agent-manager-profile", workItems: [] },
+          highRiskApprovalRequired: false, draftTasksCreatedAt: null, draftTasksCreatedByPrincipalId: null, draftTasksCreatedCount: null, plan: { id: planId, goal: "Deliver a release", proposingManagerProfileId: "agent-manager-profile", workItems: [] },
           createdAt: "2026-12-04T10:00:00.000Z",
         });
       },
       async decide(input) {
         calls.decisions.push(input);
         if (options.decisionError) throw options.decisionError;
-        const current = options.currentPlan ?? { id: input.planId, organizationId: input.organizationId, projectId: "project-1", proposedByPrincipalId: "agent-manager-1", managerProfileId: "agent-manager-profile", state: "awaiting_ceo_review", version: 2, decision: null, highRiskApprovalRequired: false, plan: { id: input.planId, goal: "Deliver a release", proposingManagerProfileId: "agent-manager-profile", workItems: [] }, createdAt: "2026-12-04T10:00:00.000Z" };
+        const current = options.currentPlan ?? { id: input.planId, organizationId: input.organizationId, projectId: "project-1", proposedByPrincipalId: "agent-manager-1", managerProfileId: "agent-manager-profile", state: "awaiting_ceo_review", version: 2, decision: null, highRiskApprovalRequired: false, draftTasksCreatedAt: null, draftTasksCreatedByPrincipalId: null, draftTasksCreatedCount: null, plan: { id: input.planId, goal: "Deliver a release", proposingManagerProfileId: "agent-manager-profile", workItems: [] }, createdAt: "2026-12-04T10:00:00.000Z" };
         return { ...current, state: input.outcome, version: input.expectedVersion + 1, decision: { outcome: input.outcome, decidedByPrincipalId: input.actorPrincipalId, decidedAt: input.decidedAt, reason: input.reason, findings: input.findings } };
+      },
+      async createDraftTasks(input) {
+        calls.taskConversions.push(input);
+        if (options.taskConversionError) throw options.taskConversionError;
+        const current = options.currentPlan;
+        const plan = { ...current, version: input.expectedVersion + 1, draftTasksCreatedAt: input.createdAt, draftTasksCreatedByPrincipalId: input.actorPrincipalId, draftTasksCreatedCount: workItems.length };
+        return { plan, tasks: [{ id: input.taskIds[0], title: workItems[0].title, state: "draft", accountableOwnerPrincipalId: "manager-owner", assigneePrincipalId: null, acceptanceCriteria: [{ id: "ac-1", description: "API tests pass" }] }], alreadyCreated: false };
       },
     },
     ids: { next: () => "plan-generated-by-server" },

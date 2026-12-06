@@ -68,7 +68,7 @@ function validateWorkItems(plan:ProposedCompanyWorkPlan):readonly ProposedCompan
  for(const item of plan.workItems){
   if(new Set(item.dependencies).size!==item.dependencies.length||item.dependencies.includes(item.id)||item.dependencies.some(id=>!ids.has(id)))throw new CompanyWorkPlanInvalidTaskPlanError("The approved proposal contains missing, duplicate or self-referential task dependencies.");
  }
- const visiting=new Set<string>(),visited=new Set<string>(),byId=new Map(plan.workItems.map(item=>[item.id,item]));
+ const visiting=new Set<string>(),visited=new Set<string>(),byId=new Map<string,ProposedCompanyWorkItem>(plan.workItems.map(item=>[item.id,item] as const));
  const visit=(id:string):boolean=>{
   if(visiting.has(id))return false;if(visited.has(id))return true;
   visiting.add(id);const item=byId.get(id);if(!item)return false;
@@ -159,7 +159,7 @@ export class PostgresCompanyWorkPlanRepository implements CompanyWorkPlanReposit
    const managerIds=[...new Set(workItems.map(item=>item.accountableManagerProfileId))].sort();
    const managers=await client.query<ManagerRow>(`SELECT id,principal_id AS "principalId",role_level AS "roleLevel",status,principal_kind AS "principalKind"
     FROM public.workforce_profiles WHERE organization_id=$1::uuid AND id=ANY($2::uuid[]) ORDER BY id FOR SHARE`,[input.organizationId,managerIds]);
-   const managerByProfile=new Map(managers.rows.map(manager=>[manager.id,manager]));
+   const managerByProfile=new Map<string,ManagerRow>(managers.rows.map(manager=>[manager.id,manager] as const));
    const ownerPrincipalIds:string[]=[];
    for(const profileId of managerIds){
     const manager=managerByProfile.get(profileId);

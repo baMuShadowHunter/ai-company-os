@@ -10,7 +10,9 @@ run_sql() {
 }
 
 run_sql db/proof/001-principal-tenant-proof.sql
+run_sql supabase/migrations/20261206000200_company_runtime_identity_scope.sql
 run_sql db/proof/002-seed.sql
+run_sql db/proof/008-runtime-principal-authorization.sql
 run_sql db/proof/003-assertions.sql
 run_sql db/proof/004-task-project-proof.sql
 run_sql db/proof/005-workforce-profile-proof.sql

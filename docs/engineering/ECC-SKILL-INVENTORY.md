@@ -129,3 +129,7 @@ Reviewed: `team-agent-orchestration`, `browser-qa`, `database-migrations`, `api-
 
 ## Deep-review batch 5 — 2026-12-06
 Reviewed: agent-introspection-debugging, agent-runtime-gateway-smoke-test, postgres-patterns, react-testing, delivery-gate, product-capability, plan-orchestrate, knowledge-ops. Cumulative: 41/328; remaining: 287. Inspected the delivery-gate hook script and plan-orchestrate registry test; not executed. Findings: [ECC-SKILL-DEEP-REVIEW-BATCH-5.md](./ECC-SKILL-DEEP-REVIEW-BATCH-5.md).
+
+
+## Deep-review batch 6 — 2026-12-06
+Reviewed: agentic-os, dev-team, automation-audit-ops, production-audit, module-governance, recursive-decision-ledger, council. Cumulative relevant reviews: 48/328; remaining: 280. The manufacturing-specific quality-nonconformance skill was excluded due to domain mismatch. Findings: [ECC-SKILL-DEEP-REVIEW-BATCH-6.md](./ECC-SKILL-DEEP-REVIEW-BATCH-6.md).

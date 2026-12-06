@@ -361,12 +361,13 @@ test("local Founder planner supports manual task, event and note capture with re
 
   await page.reload();
   await nav.getByRole("button", { name: /Planner & notes/ }).click();
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("company-os.personal-planner.v1") || "{}"));
+  expect(saved.items).toHaveLength(4);
+  await page.locator('[data-planner-date="2026-12-07"]').click();
   await expect(page.getByText("Review the manager workflow", { exact: true })).toBeVisible();
   await expect(page.getByText("Founder planning meeting", { exact: true })).toBeVisible();
   await expect(page.getByText("Send follow-up reminder", { exact: true })).toBeVisible();
   await expect(page.getByText("Idea: connect calendar later", { exact: true })).toBeVisible();
-  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("company-os.personal-planner.v1") || "{}"));
-  expect(saved.items).toHaveLength(4);
 });
 
 test("local Founder planner view has no automated WCAG 2.1 AA violations", async ({ page }) => {

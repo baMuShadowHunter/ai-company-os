@@ -302,3 +302,20 @@ Append a dated entry below for every substantial engineering batch.
 
 - An earlier historical checkpoint says PR #13 "remains a temporary CI-validation PR and must not be merged." That statement is superseded: PR #13 was subsequently closed unmerged. Current state is closed; do not reopen or merge it unless a new, separately authorized reason is recorded.
 - The ECC snapshot correction and deep-review batch in the immediately preceding checkpoint supersede earlier 4,951-entry total. Current verified upstream tree is 6,756 entries at `4adeee6732a12d1540f49a4d50a38ce8c97f9a53`; 328 skill entry points remain unchanged.
+
+
+
+### ECC deep-review batch 2 — 2026-12-06
+
+- Reviewed eight additional skill definitions in depth: `agent-harness-construction`, `agent-security-hardening`, `agentic-engineering`, `continuous-learning-v2`, `operator-approval-loop`, `parallel-execution-optimizer`, `enterprise-agent-ops`, and `agent-eval`. Total deep-reviewed skill bodies now 17/328; 311 remain. This is not an overall repository audit percentage.
+- Inspected verified-work-item architecture, `scripts/work-items.js`, `scripts/lib/work-item-verification.js`, its tests, continuous-learning observer/session hook scripts, the instinct CLI (targeted code sections), continuous-learning spec, and operator approval claim reference.
+- Strong patterns: separate planner/queue/worker/tools/verifier; immutable task/artifact digest binding; bounded deterministic verification attempts; exact-content approval epochs; one-time claims; unknown-outcome reconciliation; project-scoped learning candidates; review before promotion; bounded parallel lanes; runtime kill/pause/rollback and observability requirements.
+- Explicit limitations: ECC verified work-items are opt-in local queue verification and not an authorization boundary; continuous-learning hooks are local harness-specific and do not prove consent or tenant isolation; operator claim reference assumes trusted local DB and external authentication/evidence. No ECC code, dependency or skill text imported.
+- Detailed findings: `docs/engineering/ECC-SKILL-DEEP-REVIEW-BATCH-2.md`.
+
+### Live GitHub verification during this continuation
+
+- Re-read PR #9 metadata: open, draft, unmerged; head `532e59a9fb4d398536f2738e751575b767f1a189`; base `feat/approved-plan-draft-task-conversion`. No PR review submissions or inline review threads were returned by the review-list APIs at this check.
+- Re-read exact-head workflow runs: only run #47638576853 was returned for the PR event; conclusion `success`, completed, exact same head SHA. This is CI evidence, not independent review or deployment acceptance.
+- Re-read open PR stack: #1, #3, #4, #5, #7, #9 and documentation PR #12 are open/draft/unmerged; temporary validation PRs #10, #11, #13 are closed/unmerged; #2, #6, #8 are also closed/unmerged. PR #12's head is the master-record branch at `52510c06a7023cd14de026704658795a6f5915c1`.
+- Corrected earlier inaccurate historical note about PR #13 in the master record. No merge, deployment or live database write performed.

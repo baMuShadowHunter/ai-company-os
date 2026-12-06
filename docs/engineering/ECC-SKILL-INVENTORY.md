@@ -11,9 +11,9 @@ This is a complete entry-point inventory for the inspected upstream snapshot, no
 
 ## Individual review progress
 
-**298 / 328 skill definitions individually reviewed; 30 remain.** The count includes the targeted definition reviews documented in Batches 1–38. It does not mean supporting references, scripts, tests, dependencies, licenses, installer paths, hooks or platform adapters have all been audited. Category counts below remain name-based triage only.
+**306 / 328 skill definitions individually reviewed; 22 remain.** The count includes the targeted definition reviews documented in Batches 1–39. It does not mean supporting references, scripts, tests, dependencies, licenses, installer paths, hooks or platform adapters have all been audited. Category counts below remain name-based triage only.
 
-Latest detailed reviews: [Batch 37](ECC-SKILL-DEEP-REVIEW-BATCH-37.md) and [Batch 38](ECC-SKILL-DEEP-REVIEW-BATCH-38.md).
+Latest detailed reviews: [Batch 38](ECC-SKILL-DEEP-REVIEW-BATCH-38.md) and [Batch 39](ECC-SKILL-DEEP-REVIEW-BATCH-39.md).
 
 ## How ECC's skill mechanism works (verified from the reference audit)
 
@@ -239,3 +239,7 @@ Reviewed eight additional definitions: `ui-demo`, `ui-to-vue`, `uncloud`, `x-api
 
 ## Deep-review batch 38 — 2026-12-06
 Reviewed eight additional definitions: `scientific-db-openalex-database`, `scientific-db-pubmed-database`, `scientific-db-uspto-database`, `scientific-pkg-gget`, `scientific-thinking-scholar-evaluation`, `story-lifecycle`, `taste`, and `taste-application`. Cumulative individual definition review: **298/328**; **30 remain**. Key findings: research workflows need reproducible query/source lineage and must separate retrieval from clinical/legal interpretation; story ledgers must not become a parallel Company OS task authority; filesystem transaction guarantees require script and fault-injection review; and paid media pipelines need explicit cost approval plus artifact-level verification. Full findings: [ECC-SKILL-DEEP-REVIEW-BATCH-38.md](./ECC-SKILL-DEEP-REVIEW-BATCH-38.md).
+
+
+## Deep-review batch 39 — 2026-12-06
+Reviewed eight additional definitions: `prediction-market-oracle-research`, `prediction-market-risk-review`, `prisma-patterns`, `product-lens`, `production-audit`, `production-scheduling`, `python-testing`, and `pytorch-patterns`. Cumulative individual definition review: **306/328**; **22 remain**. Key findings: informational market data must remain separate from trading authority; product-market-fit claims require real customer/retention/revenue evidence; production readiness must be tied to inspected evidence; ORM guidance must match the actual stack; manufacturing thresholds are plant-specific; and ML reproducibility needs dataset/runtime/training-state provenance. Full findings: [ECC-SKILL-DEEP-REVIEW-BATCH-39.md](./ECC-SKILL-DEEP-REVIEW-BATCH-39.md).

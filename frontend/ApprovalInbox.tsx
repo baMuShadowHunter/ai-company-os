@@ -102,6 +102,8 @@ function TaskReadinessEvidence({ payloadSnapshot }: { payloadSnapshot: string })
     <p className="approval-meta">Approving this request moves the task from Draft to Ready in the same database transaction. It does not assign a specialist, admit execution or start work.</p>
   </div>;
 }
+function isExpiredApproval(approval: Approval) { return approval.state === "requested" && Boolean(approval.expiresAt) && Date.parse(approval.expiresAt!) <= Date.now(); }
+
 export function ApprovalInbox({ accessToken, context, executionConfigured }: { accessToken: string; context: ApprovalContext; executionConfigured: boolean }) {
   const [items, setItems] = useState<ApprovalItem[]>([]);
   const [total, setTotal] = useState(0);
@@ -157,7 +159,7 @@ export function ApprovalInbox({ accessToken, context, executionConfigured }: { a
   };
   const decide = async (item: ApprovalItem, outcome: "approved" | "rejected" | "changes_requested") => {
     const approval = item.approval;
-    if (context.principalKind !== "human" || approval.requesterPrincipalId === context.principalId || busyId) return;
+    if (context.principalKind !== "human" || approval.requesterPrincipalId === context.principalId || busyId || isExpiredApproval(approval)) return;
     const reason = outcome !== "approved" ? window.prompt(outcome === "changes_requested" ? "Why are changes required?" : "Why are you rejecting this request?") : null;
     if (outcome !== "approved" && (!reason || !reason.trim())) return;
     const findings = outcome === "changes_requested" ? (window.prompt("List the specific changes required, one per line.") ?? "").split("\n").map(value => value.trim()).filter(Boolean) : [];
@@ -216,10 +218,12 @@ export function ApprovalInbox({ accessToken, context, executionConfigured }: { a
       {items.map(item => {
         const approval = item.approval;
         const isRequester = approval.requesterPrincipalId === context.principalId;
-        const canDecide = context.principalKind === "human" && !isRequester;
+        const expired = isExpiredApproval(approval);
+        const canDecide = context.principalKind === "human" && !isRequester && !expired;
         return <article className="approval-card" key={approval.id}>
           <div className="approval-card-top"><div><strong>{approval.actionType ?? "Approval request"}</strong><span>{approval.target ? approval.target.resourceType + " · " + approval.target.resourceId : "Target not recorded"}</span></div><span className="approval-version">v{approval.version}</span></div>
           <p className="approval-meta">Submitted {new Date(approval.createdAt).toLocaleString()} · Expires {approval.expiresAt ? new Date(approval.expiresAt).toLocaleString() : "not set"}</p>
+          {expired && <p className="approval-warning">This request has expired. It cannot be approved; the requester may submit a fresh task snapshot.</p>}
           <p className="approval-digest">Payload digest: <code>{approval.payloadHash ?? "Not available"}</code></p>
           {item.snapshot ? <details className="approval-evidence"><summary>Inspect immutable action payload</summary><p className="approval-meta">Structured import review is shown below the original approval evidence.</p>{approval.actionType === "company.workspace_import.commit" ? <WorkspaceImportEvidence payloadSnapshot={item.snapshot.payloadSnapshot} /> : approval.actionType === "task.ready" ? <TaskReadinessEvidence payloadSnapshot={item.snapshot.payloadSnapshot} /> : null}<details className="approval-evidence-raw"><summary>View original immutable JSON</summary><pre>{item.snapshot.payloadSnapshot}</pre></details>{item.snapshot.previewHash && <small>Preview digest: {item.snapshot.previewHash}</small>}</details> : <p className="approval-meta">Immutable payload snapshot is not available; do not approve this request.</p>}
           <div className="approval-history-control"><button className="text-button" type="button" onClick={() => void loadHistory(approval.id)} disabled={historyLoadingId === approval.id}>{historyLoadingId === approval.id ? "Loading history…" : histories[approval.id] ? "History loaded" : "Load decision history"}</button></div>

@@ -37,6 +37,8 @@ export class PostgresOrganizationAuthorization {
           EXISTS (
             SELECT 1
             FROM public.principal_role_assignments a
+            JOIN public.organization_roles r
+              ON r.organization_id=a.organization_id AND r.id=a.role_id AND r.status='active'
             JOIN public.organization_role_permissions rp
               ON rp.organization_id=a.organization_id AND rp.role_id=a.role_id
             WHERE a.organization_id=$1::uuid AND a.principal_id=$2::uuid

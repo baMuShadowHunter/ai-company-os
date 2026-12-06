@@ -11,9 +11,9 @@ This is a complete entry-point inventory for the inspected upstream snapshot, no
 
 ## Individual review progress
 
-**162 / 328 skill definitions individually reviewed; 166 remain.** The count includes the targeted definition reviews documented in Batches 1–21. It does not mean supporting references, scripts, tests, dependencies, licenses, installer paths, hooks or platform adapters have all been audited. Category counts below remain name-based triage only.
+**170 / 328 skill definitions individually reviewed; 158 remain.** The count includes the targeted definition reviews documented in Batches 1–22. It does not mean supporting references, scripts, tests, dependencies, licenses, installer paths, hooks or platform adapters have all been audited. Category counts below remain name-based triage only.
 
-Latest detailed reviews: [Batch 20](ECC-SKILL-DEEP-REVIEW-BATCH-20.md) and [Batch 21](ECC-SKILL-DEEP-REVIEW-BATCH-21.md).
+Latest detailed reviews: [Batch 21](ECC-SKILL-DEEP-REVIEW-BATCH-21.md) and [Batch 22](ECC-SKILL-DEEP-REVIEW-BATCH-22.md).
 
 ## How ECC's skill mechanism works (verified from the reference audit)
 
@@ -171,3 +171,7 @@ Reviewed eight additional definitions: `django-tdd`, `django-verification`, `dot
 
 ## Deep-review batch 21 — 2026-12-06
 Reviewed eight additional definitions: `fal-ai-media`, `fastapi-patterns`, `finance-billing-ops`, `flox-environments`, `flutter-dart-code-review`, `foundation-models-on-device`, `frontend-a11y`, and `frontend-slides`. Cumulative individual definition review: **162/328**; **166 remain**. Key adaptations: current-schema/cost checks for media providers, evidence-separated billing truth, supply-chain review for toolchain changes, and behavior-based accessibility validation. Financial/media providers were not connected; off-stack frameworks and environment managers were deferred. Full findings: [ECC-SKILL-DEEP-REVIEW-BATCH-21.md](./ECC-SKILL-DEEP-REVIEW-BATCH-21.md).
+
+
+## Deep-review batch 22 — 2026-12-06
+Reviewed eight additional definitions: `generating-python-installer`, `git-workflow`, `godot-patterns`, `godot-testing`, `golang-patterns`, `golang-testing`, `growth-log`, and `healthcare-cdss-patterns`. Cumulative individual definition review: **170/328**; **158 remain**. Key adaptations: repository-aware Git operations, layered QA, and evidence-based reusable learning candidates. Windows packaging, game-engine and Go tooling remain off-stack; clinical decision support was excluded as high-stakes and outside scope. Full findings: [ECC-SKILL-DEEP-REVIEW-BATCH-22.md](./ECC-SKILL-DEEP-REVIEW-BATCH-22.md).

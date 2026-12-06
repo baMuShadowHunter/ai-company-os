@@ -138,7 +138,7 @@ export function ManagerPlanPanel({ accessToken, context, projects, planningAvail
       setDrafts(current => current.map(item => item.id === draft.id ? result.conversion.plan : item));
       setNotice(result.conversion.alreadyCreated
         ? "This plan was already converted. Existing draft tasks were returned; no duplicates were created."
-        : `Created ${result.conversion.tasks.length} unassigned draft tasks. They remain in Draft; no specialist was assigned and no work was executed.`);
+        : `Created ${result.conversion.tasks.length} unassigned draft ${result.conversion.tasks.length === 1 ? "task" : "tasks"}. They remain in Draft; no specialist was assigned and no work was executed.`);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Draft tasks could not be created atomically.");
       setRefreshKey(value => value + 1);
@@ -201,7 +201,7 @@ export function ManagerPlanPanel({ accessToken, context, projects, planningAvail
             </li>)}
           </ol>
           {draft.draftTasksCreatedAt && <section className="manager-plan-decision" aria-label="Draft task conversion status">
-            <h5>{draft.draftTasksCreatedCount} draft tasks created</h5>
+            <h5>{draft.draftTasksCreatedCount} draft {draft.draftTasksCreatedCount === 1 ? "task" : "tasks"} created</h5>
             <p><strong>Created:</strong> {new Date(draft.draftTasksCreatedAt).toLocaleString()}</p>
             <p><strong>Created by principal:</strong> <code>{draft.draftTasksCreatedByPrincipalId}</code></p>
             <p className="manager-plan-boundary">Tasks were created unassigned in Draft state. No specialist dispatch or execution was started.</p>

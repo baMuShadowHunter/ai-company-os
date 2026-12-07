@@ -4,7 +4,7 @@
 **Pinned ref:** 4adeee6732a12d1540f49a4d50a38ce8c97f9a53
 **Inventory date:** 2026-12-06
 **Source:** Exact top-level agents directory at the pinned ref.
-**Definition review progress:** 64/72 individually reviewed; 8 remain.
+**Definition review progress:** 72/72 individually reviewed; 0 remain.
 **Scope:** Agent prompt definitions only. This is separate from the completed 328/328 skill-definition review.
 
 ## Agent definitions
@@ -70,17 +70,17 @@
 - [x] refactor-cleaner
 - [x] ruby-reviewer
 - [x] rust-build-resolver
-- [ ] rust-reviewer
+- [x] rust-reviewer
 - [x] security-reviewer
-- [ ] seo-specialist
+- [x] seo-specialist
 - [x] silent-failure-hunter
 - [x] spec-miner
-- [ ] swift-build-resolver
-- [ ] swift-reviewer
+- [x] swift-build-resolver
+- [x] swift-reviewer
 - [x] tdd-guide
-- [ ] type-design-analyzer
-- [ ] typescript-reviewer
-- [ ] vue-reviewer
+- [x] type-design-analyzer
+- [x] typescript-reviewer
+- [x] vue-reviewer
 
 ## Review rules
 
@@ -106,3 +106,6 @@ Batch 7 covers healthcare-reviewer, homelab-architect, java-build-resolver, java
 
 
 Batch 8 covers python-reviewer, pytorch-build-resolver, rag-pipeline-reviewer, react-build-resolver, react-reviewer, refactor-cleaner, ruby-reviewer and rust-build-resolver. See [ECC Agent Deep Review Batch 8](./ECC-AGENT-DEEP-REVIEW-BATCH-8.md).
+
+
+Batch 9 completes the remaining definitions: rust-reviewer, seo-specialist, swift-build-resolver, swift-reviewer, type-design-analyzer, typescript-reviewer and vue-reviewer. See [ECC Agent Deep Review Batch 9](./ECC-AGENT-DEEP-REVIEW-BATCH-9.md).

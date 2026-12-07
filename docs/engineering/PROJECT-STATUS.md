@@ -637,3 +637,13 @@ Append a dated entry below for every substantial engineering batch.
 - Open risks: lockfile integrity does not prove publisher/source authenticity; root MIT metadata does not prove per-community-contribution licensing; broad package executable surface requires per-binary permission review; prepack/build output and release provenance require isolated CI verification.
 - No npm install/pack/publish/audit/build, package download, binary, MCP server or script was executed.
 - **Next:** review build:opencode and release CI provenance; classify adapters and their executable/network/data scopes. The overall ECC supporting-code audit is still incomplete.
+
+
+## 2026-12-07 ECC release provenance checkpoint — Batch 9
+
+- Created `docs/engineering/ECC-SUPPORTING-CODE-AUDIT-BATCH-9.md` and indexed it in `ECC-REFERENCE-AUDIT.md`.
+- Reviewed build-opencode, CI/release workflow, exact-SHA/tag release gate, curated IOC scanner, and OpenCode package tests.
+- Strong controls: full-SHA-pinned Actions; read-only CI permissions; dependency install scripts disabled; release commit equals main; signed annotated tag and exact-SHA CI/CodeQL checks; bounded GitHub API verifier; single packed artifact SHA-256 handoff; cross-platform packed lifecycle; npm provenance and post-publish registry integrity comparison.
+- Remaining gaps: signature validity is not an authorized-signer allowlist; tag immutability depends on external repo settings; IOC scan is not a full SBOM/vulnerability/license scan; local prepack deletes dist before rebuilding. Protected branches/tags and organization-level settings are not verified by source inspection.
+- No workflow, build, test, npm pack/publish, scanner, GitHub API request or external service was executed.
+- **Next:** audit remaining adapters and registered hook scripts, inspect install/release tests for exact edge-case coverage, and complete dependency/license/provenance work. Full ECC supporting-code audit remains open.

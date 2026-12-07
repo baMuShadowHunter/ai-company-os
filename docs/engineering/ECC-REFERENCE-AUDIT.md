@@ -402,3 +402,8 @@ Static review is recorded in [ECC-SUPPORTING-CODE-AUDIT-BATCH-11.md](./ECC-SUPPO
 ## Supporting-code audit — Batch 12: memory/MCP test evidence reconciliation
 
 Static test-source review is recorded in [ECC-SUPPORTING-CODE-AUDIT-BATCH-12.md](./ECC-SUPPORTING-CODE-AUDIT-BATCH-12.md). Tests cover create-only duplicate rejection, symlink/junction/path escape, .gitignore fail-closed, secret redaction, traversal/byte limits, MCP JSON-RPC and user-scope policy, Antigravity rejection of arbitrary repo MCP definitions, ECC_DISABLED_MCPS suppression, user-server preservation, MCP exclusion persistence through repair/uninstall, and failure-injected install recovery. This strengthens positive evidence for memory filesystem and install ownership controls. It does not establish host UI affirmative per-server consent; disable-list opt-out is not equivalent. No tests were executed.
+
+
+### MCP default-profile addendum
+
+All seven named install profiles (minimal, opencode, core, developer, security, research, full) include platform-configs, and the module is defaultInstall=true. This makes the adapter activation behavior broadly reachable: Cursor/Kimi can merge root Chrome DevTools MCP; Antigravity synthesizes ECC Memory MCP unless ECC_DISABLED_MCPS disables it. The catalog labels ECC Memory “Not enabled by default”, which conflicts with the Antigravity default-profile path and should be qualified. Broad mcp-servers.json remains a reference catalog, not a bulk active install.

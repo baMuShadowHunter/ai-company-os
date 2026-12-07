@@ -377,3 +377,8 @@ No install/repair/uninstall or test was executed. Static review only.
 ## Supporting-code audit — Batch 7: test evidence reconciliation
 
 Static test-source review is recorded in [ECC-SUPPORTING-CODE-AUDIT-BATCH-7.md](./ECC-SUPPORTING-CODE-AUDIT-BATCH-7.md). Existing tests cover successful epic claim, malformed parser input, hook bootstrap failure branches, Hookify validation, selected installer symlink/activation races and auto-update dry-run. Important distinction: bootstrap tests explicitly encode fail-open behavior for unknown mode/EPIPE; parser tests prove SyntaxError at parser layer but not fail-closed mutating behavior; install tests cover selected static/race cases, not every ordinary write path. Tests were read but not executed.
+
+
+## Supporting-code audit — Batch 8: package and dependency provenance
+
+Static metadata review is recorded in [ECC-SUPPORTING-CODE-AUDIT-BATCH-8.md](./ECC-SUPPORTING-CODE-AUDIT-BATCH-8.md). The pinned package declares five production and thirteen development dependencies; package-lock v3 has 304 non-root entries, all with integrity fields, all resolved from registry.npmjs.org, and none marked hasInstallScript. package.json has prepack → build:opencode and seven exposed binaries. These are reproducibility facts, not a vulnerability or license certification. Root MIT metadata does not replace per-community-artifact license provenance; publisher/source authenticity and runtime permission scope remain separate.

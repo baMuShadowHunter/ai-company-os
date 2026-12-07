@@ -397,3 +397,8 @@ Static review is recorded in [ECC-SUPPORTING-CODE-AUDIT-BATCH-10.md](./ECC-SUPPO
 ## Supporting-code audit — Batch 11: memory vault lifecycle and scope
 
 Static review is recorded in [ECC-SUPPORTING-CODE-AUDIT-BATCH-11.md](./ECC-SUPPORTING-CODE-AUDIT-BATCH-11.md). The memory MCP exposes save/search/read/doctor only; writes are create-only/unreviewed, user scope is disabled by default, and path/no-follow/secret/size bounds are useful controls. Critical interpretation: its “team” scope is stored beneath the nearest local Git project's .ecc/memory/team folder, not a shared multi-user organization store. There is no first-class delete/approve/promote/retention API; search can return partial results with a truncated diagnostic, while direct read fails closed on incomplete scans. No MCP or tests were run.
+
+
+## Supporting-code audit — Batch 12: memory/MCP test evidence reconciliation
+
+Static test-source review is recorded in [ECC-SUPPORTING-CODE-AUDIT-BATCH-12.md](./ECC-SUPPORTING-CODE-AUDIT-BATCH-12.md). Tests cover create-only duplicate rejection, symlink/junction/path escape, .gitignore fail-closed, secret redaction, traversal/byte limits, MCP JSON-RPC and user-scope policy, Antigravity rejection of arbitrary repo MCP definitions, ECC_DISABLED_MCPS suppression, user-server preservation, MCP exclusion persistence through repair/uninstall, and failure-injected install recovery. This strengthens positive evidence for memory filesystem and install ownership controls. It does not establish host UI affirmative per-server consent; disable-list opt-out is not equivalent. No tests were executed.

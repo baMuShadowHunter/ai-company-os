@@ -407,3 +407,8 @@ Static test-source review is recorded in [ECC-SUPPORTING-CODE-AUDIT-BATCH-12.md]
 ### MCP default-profile addendum
 
 All seven named install profiles (minimal, opencode, core, developer, security, research, full) include platform-configs, and the module is defaultInstall=true. This makes the adapter activation behavior broadly reachable: Cursor/Kimi can merge root Chrome DevTools MCP; Antigravity synthesizes ECC Memory MCP unless ECC_DISABLED_MCPS disables it. The catalog labels ECC Memory “Not enabled by default”, which conflicts with the Antigravity default-profile path and should be qualified. Broad mcp-servers.json remains a reference catalog, not a bulk active install.
+
+
+### Codex MCP default activation addendum
+
+The Codex adapter copies `.codex/user-config.example.toml` to user `.codex/config.toml` as a managed operation. That reference contains six active MCP registrations (GitHub, Context7 @latest, Exa via mcp-remote, memory, Playwright @latest, sequential-thinking) plus on-request approval and workspace-write sandbox. Since platform-configs is in all seven profiles, the default platform configuration can activate these entries without per-server consent. The test suite verifies source selection and user-edit preservation but the inspected test does not gate each server separately. See Batch 10 addendum.

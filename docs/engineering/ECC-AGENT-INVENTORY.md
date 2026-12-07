@@ -2,7 +2,7 @@
 
 **Upstream:** https://github.com/affaan-m/ECC
 **Pinned ref:** 4adeee6732a12d1540f49a4d50a38ce8c97f9a53
-**Inventory date:** 2026-12-06
+**Inventory date:** 2026-12-07
 **Source:** Exact top-level agents directory at the pinned ref.
 **Definition review progress:** 72/72 individually reviewed; 0 remain.
 **Scope:** Agent prompt definitions only. This is separate from the completed 328/328 skill-definition review.

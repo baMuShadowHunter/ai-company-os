@@ -372,3 +372,8 @@ Static review is recorded in [ECC-SUPPORTING-CODE-AUDIT-BATCH-6.md](./ECC-SUPPOR
 Key limitation: ordinary copy-file and merge-json paths still use fs.copyFileSync/fs.writeFileSync after path checks; the source explicitly acknowledges that checks narrow but cannot eliminate the final symlink TOCTOU window. Treat this as a residual risk for concurrently writable target directories, not a reproduced exploit. Strong install filesystem checks do not substitute for auto-update source provenance. Local install-state digests establish byte matching, not cryptographic authorization.
 
 No install/repair/uninstall or test was executed. Static review only.
+
+
+## Supporting-code audit — Batch 7: test evidence reconciliation
+
+Static test-source review is recorded in [ECC-SUPPORTING-CODE-AUDIT-BATCH-7.md](./ECC-SUPPORTING-CODE-AUDIT-BATCH-7.md). Existing tests cover successful epic claim, malformed parser input, hook bootstrap failure branches, Hookify validation, selected installer symlink/activation races and auto-update dry-run. Important distinction: bootstrap tests explicitly encode fail-open behavior for unknown mode/EPIPE; parser tests prove SyntaxError at parser layer but not fail-closed mutating behavior; install tests cover selected static/race cases, not every ordinary write path. Tests were read but not executed.

@@ -4,7 +4,7 @@
 **Pinned ref:** 4adeee6732a12d1540f49a4d50a38ce8c97f9a53
 **Inventory date:** 2026-12-06
 **Source:** Exact top-level agents directory at the pinned ref.
-**Definition review progress:** 48/72 individually reviewed; 24 remain.
+**Definition review progress:** 56/72 individually reviewed; 16 remain.
 **Scope:** Agent prompt definitions only. This is separate from the completed 328/328 skill-definition review.
 
 ## Agent definitions
@@ -43,12 +43,12 @@
 - [x] go-reviewer
 - [x] harmonyos-app-resolver
 - [x] harness-optimizer
-- [ ] healthcare-reviewer
-- [ ] homelab-architect
-- [ ] java-build-resolver
-- [ ] java-reviewer
-- [ ] kotlin-build-resolver
-- [ ] kotlin-reviewer
+- [x] healthcare-reviewer
+- [x] homelab-architect
+- [x] java-build-resolver
+- [x] java-reviewer
+- [x] kotlin-build-resolver
+- [x] kotlin-reviewer
 - [x] loop-operator
 - [x] marketing-agent
 - [x] mle-reviewer
@@ -57,9 +57,9 @@
 - [x] network-troubleshooter
 - [x] opensource-forker
 - [x] opensource-packager
-- [ ] opensource-sanitizer
+- [x] opensource-sanitizer
 - [x] performance-optimizer
-- [ ] php-reviewer
+- [x] php-reviewer
 - [x] planner
 - [x] pr-test-analyzer
 - [ ] python-reviewer
@@ -100,3 +100,6 @@ Batch 5 covers loop-operator, marketing-agent, mle-reviewer, network-architect, 
 
 
 Batch 6 covers bengali-reviewer, gan-evaluator, gan-generator, gan-planner, gdscript-reviewer, go-build-resolver, go-reviewer and harmonyos-app-resolver. See [ECC Agent Deep Review Batch 6](./ECC-AGENT-DEEP-REVIEW-BATCH-6.md).
+
+
+Batch 7 covers healthcare-reviewer, homelab-architect, java-build-resolver, java-reviewer, kotlin-build-resolver, kotlin-reviewer, opensource-sanitizer and php-reviewer. See [ECC Agent Deep Review Batch 7](./ECC-AGENT-DEEP-REVIEW-BATCH-7.md).

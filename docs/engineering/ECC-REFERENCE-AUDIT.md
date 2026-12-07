@@ -382,3 +382,8 @@ Static test-source review is recorded in [ECC-SUPPORTING-CODE-AUDIT-BATCH-7.md](
 ## Supporting-code audit — Batch 8: package and dependency provenance
 
 Static metadata review is recorded in [ECC-SUPPORTING-CODE-AUDIT-BATCH-8.md](./ECC-SUPPORTING-CODE-AUDIT-BATCH-8.md). The pinned package declares five production and thirteen development dependencies; package-lock v3 has 304 non-root entries, all with integrity fields, all resolved from registry.npmjs.org, and none marked hasInstallScript. package.json has prepack → build:opencode and seven exposed binaries. These are reproducibility facts, not a vulnerability or license certification. Root MIT metadata does not replace per-community-artifact license provenance; publisher/source authenticity and runtime permission scope remain separate.
+
+
+## Supporting-code audit — Batch 9: build and release provenance
+
+Static workflow review is recorded in [ECC-SUPPORTING-CODE-AUDIT-BATCH-9.md](./ECC-SUPPORTING-CODE-AUDIT-BATCH-9.md). Positive controls include full-SHA-pinned Actions, read-only CI permissions, disabled dependency install scripts, exact-main/signed-annotated-tag and exact-SHA CI/CodeQL checks, bounded GitHub API verifier, one packed artifact hashed and tested across three OSes, npm provenance and post-publish integrity comparison. Limitations: valid GitHub signature is not an authorized-signer allowlist; protected/immutable tag settings are required to prevent movement; curated IOC scan is not an SBOM/vulnerability/license certification; local prepack deletes dist before rebuild. No workflow/build/test/publish was executed.

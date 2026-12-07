@@ -347,3 +347,19 @@ Key findings:
 - Installer contains useful hook-consent, path-containment, no-follow-write and ownership guards; full adapter/hook verification is still open.
 
 No command, script, hook, installer, package or external side effect was executed. Findings are static review observations, not reproduced incidents.
+
+
+## Supporting-code audit — Batch 5: hook registration and runtime semantics
+
+Static review is recorded in [ECC-SUPPORTING-CODE-AUDIT-BATCH-5.md](./ECC-SUPPORTING-CODE-AUDIT-BATCH-5.md). The pinned Claude hooks.json contains 10 PreToolUse, 2 UserPromptSubmit, 1 PreCompact, 2 SessionStart, 2 PostToolUse dispatcher, 2 PostToolUseFailure, 8 Stop and 1 SessionEnd registrations. Additional host registrations were inspected for Codex, Cursor, Antigravity and Qoder.
+
+Key findings:
+- plugin-hook-bootstrap converts resolution/execution failures to exit 0, so PreToolUse hooks cannot be treated as hard authorization controls.
+- SessionEnd can send transcript-derived conversation text (up to 25 turns/7,000 chars) to a Claude subprocess; explicit data-class/provider consent and redaction are required.
+- Hookify local rule errors fail open; use only for optional developer rules, never mandatory security policy.
+- The post-edit quality gate logs failures but does not itself enforce release readiness; fix mode can modify files.
+- Hook profiles/env toggles affect effective protection; config presence does not prove a guard is active.
+- Hooks inherit broad user environment and run with user privileges; input caps/timeouts are not OS isolation.
+- Positive controls include explicit hook capability disclosures, bounded stdin, regex budgets/timeouts, tracked-rule exclusion, no-follow rule reads, config-protection and Antigravity path checks.
+
+No hook or model subprocess was executed. Static findings only; complete host-adapter and registered-script audit remains open.

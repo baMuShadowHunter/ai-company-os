@@ -412,3 +412,8 @@ All seven named install profiles (minimal, opencode, core, developer, security, 
 ### Codex MCP default activation addendum
 
 The Codex adapter copies `.codex/user-config.example.toml` to user `.codex/config.toml` as a managed operation. That reference contains six active MCP registrations (GitHub, Context7 @latest, Exa via mcp-remote, memory, Playwright @latest, sequential-thinking) plus on-request approval and workspace-write sandbox. Since platform-configs is in all seven profiles, the default platform configuration can activate these entries without per-server consent. The test suite verifies source selection and user-edit preservation but the inspected test does not gate each server separately. See Batch 10 addendum.
+
+
+## Supporting-code audit — Batch 13: host agent permission profiles
+
+Static review is recorded in [ECC-SUPPORTING-CODE-AUDIT-BATCH-13.md](./ECC-SUPPORTING-CODE-AUDIT-BATCH-13.md). OpenCode defines 27 agents, default build agent with write/edit/bash, reviewers with read+bash but write/edit false, and security-reviewer with write/edit/bash. MCP tools are set to ask, but no Bash command allowlist/read-only sandbox was found in the inspected config. Codex explorer/reviewer/docs-researcher explicitly set read-only sandbox; yolo profile is no-approval workspace-write but comments say it requires explicit user selection. Recommendation: runtime-enforced read-only reviewer isolation and separate reviewer/remediator identities.

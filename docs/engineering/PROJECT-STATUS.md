@@ -685,3 +685,11 @@ Append a dated entry below for every substantial engineering batch.
 - Updated Supporting-Code Batch 10 and ECC-REFERENCE-AUDIT with this evidence. Cursor/Kimi can merge root Chrome DevTools MCP through default platform configs; Antigravity generates ECC Memory MCP unless ECC_DISABLED_MCPS disables it. Antigravity tests cover both paths, preserve user servers and reject arbitrary repository MCP definitions.
 - Documentation mismatch recorded: MCP catalog describes ecc-memory as “Not enabled by default”, but Antigravity default platform-configs generates it unless disabled. Broad mcp-servers.json remains a reference catalog, not bulk-active configuration.
 - This is opt-out filtering, not a per-server affirmative consent UI. Host UI disclosure still needs verification.
+
+
+## 2026-12-07 Codex MCP adapter reconciliation checkpoint
+
+- Extended Supporting-Code Batch 10 and reference index after inspecting Codex user config and install tests.
+- Codex adapter copies `.codex/user-config.example.toml` to user `.codex/config.toml`; this template contains six active MCP entries (GitHub, Context7 @latest, Exa via mcp-remote, memory, Playwright @latest, sequential-thinking) and sets on-request approval, workspace-write sandbox, live web search and multi-agent enabled.
+- Because platform-configs is included in all seven named profiles, this can activate multiple MCP entries through the default platform configuration without per-server consent. The Codex test confirms the template is copied and user edits preserved; inspected test does not gate each server individually.
+- This is distinct from the broad mcp-servers.json reference catalog, which is not bulk activated. The consent/preview issue concerns the active host config templates and adapter-generated entries.

@@ -96,3 +96,16 @@ The pinned manifests/install-profiles.json defines minimal, opencode, core, deve
 - mcp-configs/mcp-servers.json describes ecc-memory as “Not enabled by default”, while Antigravity's default platform-configs path creates it unless disabled. The catalog wording should be qualified by host adapter behavior to avoid misleading users.
 
 This addendum does not claim the broad mcp-servers.json catalog is activated by default; it is a reference catalog. Only the specific adapter-generated/root config entries described above are active candidates.
+
+
+## Addendum — Codex user configuration also activates multiple MCP entries
+
+Further adapter review found an additional active configuration path:
+
+- platform-configs is included in all seven named install profiles and targets Codex.
+- codex-home adapter requires .codex/user-config.example.toml and copies it to the user's .codex/config.toml as a managed operation.
+- That user reference contains six active [mcp_servers.*] entries: GitHub via npx, Context7 via npx @latest, Exa via mcp-remote, memory via npx, Playwright via npx @latest --extension, and sequential-thinking via npx. It also sets approval_policy=on-request, sandbox_mode=workspace-write, web_search=live and multi_agent=true.
+- The reference comments say to review integrations before choosing to install them, but the default platform-configs profile path copies the file as part of the install. The Codex adapter has no per-server consent map analogous to Grok.
+- tests/lib/install-codex-config-preservation.test.js confirms that the user reference, rather than project .codex/config.toml, is the source copied into user config. It also covers preservation of user edits and migration/recovery; the inspected test does not require individual approval for each of the six MCP entries.
+
+This strengthens the consent finding: default platform configuration can activate multiple external MCP servers in Codex, not just a single browser server in Cursor/Kimi or local memory in Antigravity. Recommended first-party pattern remains passive config staging by default and explicit per-server activation after preview/approval. This does not mean the entire mcp-servers.json catalog is activated.

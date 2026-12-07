@@ -329,3 +329,21 @@ Key findings:
 - Pending-item prune has no demonstrated per-file compare-before-delete/lease against concurrent refresh.
 
 These are static source-flow findings, not reproduced failures. The inspected tests include happy-path and dry-run coverage but do not demonstrate the listed failure-injection/recovery cases. No upstream code or tests were executed.
+
+
+## Supporting-code audit — Batch 4: commands and coordination runtime
+
+Static review is recorded in [ECC-SUPPORTING-CODE-AUDIT-BATCH-4.md](./ECC-SUPPORTING-CODE-AUDIT-BATCH-4.md).
+
+Verified pinned-tree inventory (recursive tree returned 6,756 entries, truncated=false): 99 files under commands/, 3 under .claude/commands/, 22 hook definition/config files under the documented suffix counting rule, and 181 source files matching the hook-path extension pattern. These are path counts, not active-registration counts.
+
+Key findings:
+- Epic claim is explicitly documented in source as a non-atomic read/check/write race that can double-claim.
+- Malformed coordination JSON is caught and replaced with default state by mutating flows; malformed state should fail closed pending explicit recovery.
+- GitHub edit/comment and local SQLite upsert are separate side effects without a distributed transaction or demonstrated idempotent recovery.
+- Auto-update validates package name but then fetches all remotes, pulls and executes the updated installer; package name alone is not cryptographic provenance.
+- Multi-model execution uses an unpinned npx runtime; PM2 generation can install globally, write files and bind a development server to 0.0.0.0; security-scan uses unpinned npx and optional auto-fix.
+- Prune/import/promotion can delete or elevate learned knowledge and need preview, provenance and human approval.
+- Installer contains useful hook-consent, path-containment, no-follow-write and ownership guards; full adapter/hook verification is still open.
+
+No command, script, hook, installer, package or external side effect was executed. Findings are static review observations, not reproduced incidents.

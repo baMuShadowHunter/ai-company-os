@@ -627,3 +627,13 @@ Append a dated entry below for every substantial engineering batch.
 - Confirmed: epic happy-path claim and malformed parser tests exist; bootstrap tests explicitly assert fail-open behavior for unknown mode/EPIPE; installer tests cover selected OpenCode write-boundary and static symlink cases; auto-update dry-run test confirms no pull in that fixture.
 - Important gaps/limits: parser throws but state layer catches and defaults; no concurrent double-claim interleaving was found in inspected tests; bootstrap failure behavior is not a hard deny; static symlink tests do not prove all ordinary writes resist concurrent path swaps; dry-run does not establish source provenance.
 - **Next:** inspect remaining hook scripts and adapters, then review package/dependency provenance and reconcile exact supporting-file inventory. Do not run upstream tests/packages/scripts just to inflate audit completion.
+
+
+## 2026-12-07 ECC package provenance checkpoint — Batch 8
+
+- Created `docs/engineering/ECC-SUPPORTING-CODE-AUDIT-BATCH-8.md` and indexed it in `ECC-REFERENCE-AUDIT.md`.
+- Static package facts: 5 production dependencies, 13 development dependencies; lockfile v3 with 304 non-root entries; all entries have integrity fields; all resolved tarballs use registry.npmjs.org; no dependency hasInstallScript=true; prepack runs build:opencode; seven package binaries are exposed.
+- Positive controls: exact lockfile versions/integrity, canonical registry resolution, no dependency lifecycle scripts, explicit package files allowlist and plugin hook profile configuration.
+- Open risks: lockfile integrity does not prove publisher/source authenticity; root MIT metadata does not prove per-community-contribution licensing; broad package executable surface requires per-binary permission review; prepack/build output and release provenance require isolated CI verification.
+- No npm install/pack/publish/audit/build, package download, binary, MCP server or script was executed.
+- **Next:** review build:opencode and release CI provenance; classify adapters and their executable/network/data scopes. The overall ECC supporting-code audit is still incomplete.

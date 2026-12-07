@@ -4,7 +4,7 @@
 **Pinned ref:** 4adeee6732a12d1540f49a4d50a38ce8c97f9a53
 **Inventory date:** 2026-12-06
 **Source:** Exact top-level agents directory at the pinned ref.
-**Definition review progress:** 40/72 individually reviewed; 32 remain.
+**Definition review progress:** 48/72 individually reviewed; 24 remain.
 **Scope:** Agent prompt definitions only. This is separate from the completed 328/328 skill-definition review.
 
 ## Agent definitions
@@ -12,7 +12,7 @@
 - [x] a11y-architect
 - [x] agent-evaluator
 - [x] architect
-- [ ] bengali-reviewer
+- [x] bengali-reviewer
 - [x] build-error-resolver
 - [x] chief-of-staff
 - [x] code-architect
@@ -35,13 +35,13 @@
 - [x] fastapi-reviewer
 - [x] flutter-reviewer
 - [x] fsharp-reviewer
-- [ ] gan-evaluator
-- [ ] gan-generator
-- [ ] gan-planner
-- [ ] gdscript-reviewer
-- [ ] go-build-resolver
-- [ ] go-reviewer
-- [ ] harmonyos-app-resolver
+- [x] gan-evaluator
+- [x] gan-generator
+- [x] gan-planner
+- [x] gdscript-reviewer
+- [x] go-build-resolver
+- [x] go-reviewer
+- [x] harmonyos-app-resolver
 - [x] harness-optimizer
 - [ ] healthcare-reviewer
 - [ ] homelab-architect
@@ -97,3 +97,6 @@ Batch 1 covers a11y-architect, agent-evaluator, architect, chief-of-staff, code-
 
 
 Batch 5 covers loop-operator, marketing-agent, mle-reviewer, network-architect, network-config-reviewer, network-troubleshooter, opensource-forker and opensource-packager. See [ECC Agent Deep Review Batch 5](./ECC-AGENT-DEEP-REVIEW-BATCH-5.md).
+
+
+Batch 6 covers bengali-reviewer, gan-evaluator, gan-generator, gan-planner, gdscript-reviewer, go-build-resolver, go-reviewer and harmonyos-app-resolver. See [ECC Agent Deep Review Batch 6](./ECC-AGENT-DEEP-REVIEW-BATCH-6.md).

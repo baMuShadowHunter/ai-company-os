@@ -85,3 +85,14 @@ MCP connectivity must be modeled as an explicit capability and data-egress bound
 ## Execution boundary
 
 No MCP server or client was started. No npx, uvx, npm package, browser, database, GitHub/Jira/Supabase/Vercel/Railway endpoint, compute RFQ, Telegram, filesystem MCP or remote HTTP server was invoked. No adapter install or local configuration change was performed. Static source review only.
+
+
+## Addendum — default-profile activation and documentation reconciliation
+
+The pinned manifests/install-profiles.json defines minimal, opencode, core, developer, security, research and full profiles; all seven include platform-configs. platform-configs is also defaultInstall=true. This confirms the adapter behavior above is reachable through every named profile, not merely a custom module selection.
+
+- Cursor/Kimi: platform-configs includes .cursor/mcp-configs; adapter logic merges root .mcp.json, which contains chrome-devtools launched by npx -y chrome-devtools-mcp@1.10.1. ECC_DISABLED_MCPS can filter bundled entries, and install-mcp-exclusions tests verify filtered ownership survives repair/uninstall. This is an opt-out control, not a per-server affirmative consent prompt.
+- Antigravity: platform-configs creates the ECC Memory MCP entry; ECC_DISABLED_MCPS can suppress it, and antigravity-mcp-policy tests verify both enabled and disabled paths plus preservation of existing user servers. It does not copy arbitrary repository MCP command definitions.
+- mcp-configs/mcp-servers.json describes ecc-memory as “Not enabled by default”, while Antigravity's default platform-configs path creates it unless disabled. The catalog wording should be qualified by host adapter behavior to avoid misleading users.
+
+This addendum does not claim the broad mcp-servers.json catalog is activated by default; it is a reference catalog. Only the specific adapter-generated/root config entries described above are active candidates.

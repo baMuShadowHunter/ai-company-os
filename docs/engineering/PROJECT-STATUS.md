@@ -618,3 +618,12 @@ Append a dated entry below for every substantial engineering batch.
 - Local install-state digest matching is an ownership receipt, not cryptographic authorization. Installer filesystem safeguards do not establish auto-update source authenticity.
 - No install/repair/uninstall, filesystem mutation, lock, hook, package or test was executed.
 - **Next:** inspect installer/adapter tests and host-specific adapter parity; review dependency/package provenance and unreviewed commands/hooks. The broader supporting-code audit remains incomplete.
+
+
+## 2026-12-07 ECC test-evidence reconciliation checkpoint — Batch 7
+
+- Created `docs/engineering/ECC-SUPPORTING-CODE-AUDIT-BATCH-7.md` and indexed it in `ECC-REFERENCE-AUDIT.md`.
+- Read selected coordination, bootstrap, Hookify, installer and auto-update tests without executing them.
+- Confirmed: epic happy-path claim and malformed parser tests exist; bootstrap tests explicitly assert fail-open behavior for unknown mode/EPIPE; installer tests cover selected OpenCode write-boundary and static symlink cases; auto-update dry-run test confirms no pull in that fixture.
+- Important gaps/limits: parser throws but state layer catches and defaults; no concurrent double-claim interleaving was found in inspected tests; bootstrap failure behavior is not a hard deny; static symlink tests do not prove all ordinary writes resist concurrent path swaps; dry-run does not establish source provenance.
+- **Next:** inspect remaining hook scripts and adapters, then review package/dependency provenance and reconcile exact supporting-file inventory. Do not run upstream tests/packages/scripts just to inflate audit completion.

@@ -4,7 +4,7 @@
 **Pinned ref:** 4adeee6732a12d1540f49a4d50a38ce8c97f9a53
 **Inventory date:** 2026-12-06
 **Source:** Exact top-level agents directory at the pinned ref.
-**Definition review progress:** 56/72 individually reviewed; 16 remain.
+**Definition review progress:** 64/72 individually reviewed; 8 remain.
 **Scope:** Agent prompt definitions only. This is separate from the completed 328/328 skill-definition review.
 
 ## Agent definitions
@@ -62,14 +62,14 @@
 - [x] php-reviewer
 - [x] planner
 - [x] pr-test-analyzer
-- [ ] python-reviewer
-- [ ] pytorch-build-resolver
-- [ ] rag-pipeline-reviewer
-- [ ] react-build-resolver
-- [ ] react-reviewer
-- [ ] refactor-cleaner
-- [ ] ruby-reviewer
-- [ ] rust-build-resolver
+- [x] python-reviewer
+- [x] pytorch-build-resolver
+- [x] rag-pipeline-reviewer
+- [x] react-build-resolver
+- [x] react-reviewer
+- [x] refactor-cleaner
+- [x] ruby-reviewer
+- [x] rust-build-resolver
 - [ ] rust-reviewer
 - [x] security-reviewer
 - [ ] seo-specialist
@@ -103,3 +103,6 @@ Batch 6 covers bengali-reviewer, gan-evaluator, gan-generator, gan-planner, gdsc
 
 
 Batch 7 covers healthcare-reviewer, homelab-architect, java-build-resolver, java-reviewer, kotlin-build-resolver, kotlin-reviewer, opensource-sanitizer and php-reviewer. See [ECC Agent Deep Review Batch 7](./ECC-AGENT-DEEP-REVIEW-BATCH-7.md).
+
+
+Batch 8 covers python-reviewer, pytorch-build-resolver, rag-pipeline-reviewer, react-build-resolver, react-reviewer, refactor-cleaner, ruby-reviewer and rust-build-resolver. See [ECC Agent Deep Review Batch 8](./ECC-AGENT-DEEP-REVIEW-BATCH-8.md).

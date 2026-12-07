@@ -677,3 +677,11 @@ Append a dated entry below for every substantial engineering batch.
 - Clarification: Antigravity does not blindly copy arbitrary repo MCP commands; it synthesizes only ECC Memory. ECC_DISABLED_MCPS is an opt-out filter, not the same as per-server affirmative consent. Host UI disclosure remains unverified.
 - No tests, MCP server, installer, filesystem operation, package or network endpoint was executed.
 - **Next:** continue remaining adapter/hook script audit and review memory test concurrency/retention limits. Supporting-code audit remains incomplete.
+
+
+## 2026-12-07 ECC MCP default-profile reconciliation checkpoint
+
+- Reopened install-profiles.json and confirmed all seven named profiles (minimal, opencode, core, developer, security, research, full) include platform-configs; the module is also defaultInstall=true.
+- Updated Supporting-Code Batch 10 and ECC-REFERENCE-AUDIT with this evidence. Cursor/Kimi can merge root Chrome DevTools MCP through default platform configs; Antigravity generates ECC Memory MCP unless ECC_DISABLED_MCPS disables it. Antigravity tests cover both paths, preserve user servers and reject arbitrary repository MCP definitions.
+- Documentation mismatch recorded: MCP catalog describes ecc-memory as “Not enabled by default”, but Antigravity default platform-configs generates it unless disabled. Broad mcp-servers.json remains a reference catalog, not bulk-active configuration.
+- This is opt-out filtering, not a per-server affirmative consent UI. Host UI disclosure still needs verification.

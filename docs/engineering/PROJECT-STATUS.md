@@ -667,3 +667,13 @@ Append a dated entry below for every substantial engineering batch.
 - Critical interpretation: “team” memory is a local folder under the nearest Git project's `.ecc/memory/team`, not shared organization storage or multi-user tenancy. The service exposes no first-class delete/edit/approve/promote/retention lifecycle. Search can return partial results with a truncated diagnostic; direct read fails closed on incomplete scans.
 - No MCP server, memory operation, test, model request or network endpoint was executed.
 - **Next:** inspect memory vault test coverage, all remaining MCP adapter paths and data retention/deletion model; continue supporting-code inventory. ECC supporting-code audit remains incomplete.
+
+
+## 2026-12-07 ECC memory/MCP test evidence checkpoint — Batch 12
+
+- Created `docs/engineering/ECC-SUPPORTING-CODE-AUDIT-BATCH-12.md` and indexed it in `ECC-REFERENCE-AUDIT.md`.
+- Read memory-vault, memory-MCP, Antigravity MCP policy, MCP exclusion/config/inventory and read-completeness test sources; did not execute tests.
+- Positive evidence: create-only duplicate rejection; symlink/junction and trusted-root refusal; unsafe .gitignore fail-closed; secret redaction; bounded traversal/bytes; JSON-RPC and user-scope policy; Antigravity filters arbitrary repo MCP definitions and supports ECC_DISABLED_MCPS; user MCP entries preserved; MCP exclusions survive repair/uninstall; injected partial-install recovery tests.
+- Clarification: Antigravity does not blindly copy arbitrary repo MCP commands; it synthesizes only ECC Memory. ECC_DISABLED_MCPS is an opt-out filter, not the same as per-server affirmative consent. Host UI disclosure remains unverified.
+- No tests, MCP server, installer, filesystem operation, package or network endpoint was executed.
+- **Next:** continue remaining adapter/hook script audit and review memory test concurrency/retention limits. Supporting-code audit remains incomplete.

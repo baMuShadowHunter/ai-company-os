@@ -595,3 +595,15 @@ Append a dated entry below for every substantial engineering batch.
 - Positive installer controls observed include explicit hook capability consent groups, path containment/no-follow writes and ownership guards. They are not yet a complete security proof; adapter and hook registration/runtime audit remains open.
 - No command, script, hook, installer, package, GitHub mutation, PM2 service or test was executed.
 - **Next:** inspect hook registration and event semantics by host, then trace install adapters and ownership/rollback behavior. Complete remaining command reviews and dependency/provenance audit before implementation.
+
+
+## 2026-12-07 ECC hook audit checkpoint — Batch 5
+
+- Created `docs/engineering/ECC-SUPPORTING-CODE-AUDIT-BATCH-5.md` and indexed it in `ECC-REFERENCE-AUDIT.md`.
+- Reviewed canonical Claude hook registrations and host-specific Codex, Cursor, Antigravity and Qoder configurations plus selected dispatchers/bootstrap, Hookify, config protection, governance capture and session summary modules.
+- Key finding: plugin-hook-bootstrap returns exit 0 on hook resolution/execution failure. Therefore hook-based PreToolUse checks are defense-in-depth, not a hard authorization boundary. Mandatory policy must live in the server/tool runtime.
+- SessionEnd may send transcript-derived text (up to 25 turns / 7,000 chars) to a Claude subprocess. Treat this as external data processing requiring explicit data-class/provider consent and redaction.
+- Hookify config errors fail open and post-edit quality-gate failures are advisory rather than a release gate. Profiles and environment toggles change effective protection.
+- Positive controls: explicit hook capability disclosures, bounded stdin, regex evaluation limits/timeouts, tracked-rule exclusion, no-follow rule reads, config-protection and Antigravity workspace/path checks.
+- No hook, model subprocess, package, shell command or test was executed. Static audit only.
+- **Next:** continue auditing registered hook scripts and host adapter parity, then trace install manifests through adapter plans, writes, uninstall and repair. Supporting-code audit remains incomplete.

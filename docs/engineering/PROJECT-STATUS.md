@@ -693,3 +693,13 @@ Append a dated entry below for every substantial engineering batch.
 - Codex adapter copies `.codex/user-config.example.toml` to user `.codex/config.toml`; this template contains six active MCP entries (GitHub, Context7 @latest, Exa via mcp-remote, memory, Playwright @latest, sequential-thinking) and sets on-request approval, workspace-write sandbox, live web search and multi-agent enabled.
 - Because platform-configs is included in all seven named profiles, this can activate multiple MCP entries through the default platform configuration without per-server consent. The Codex test confirms the template is copied and user edits preserved; inspected test does not gate each server individually.
 - This is distinct from the broad mcp-servers.json reference catalog, which is not bulk activated. The consent/preview issue concerns the active host config templates and adapter-generated entries.
+
+
+## 2026-12-07 ECC host agent permission audit checkpoint — Batch 13
+
+- Created `docs/engineering/ECC-SUPPORTING-CODE-AUDIT-BATCH-13.md` and indexed it in `ECC-REFERENCE-AUDIT.md`.
+- OpenCode config defines 27 agents; default build agent has write/edit/bash; code/language reviewers have read+bash but write/edit false; security-reviewer has write/edit/bash. MCP tools are ask, but no Bash command allowlist/read-only sandbox was found in inspected config.
+- Codex explorer/reviewer/docs-researcher explicitly set sandbox_mode=read-only; yolo profile is approval_policy=never + workspace-write but requires explicit profile selection per comments.
+- First-party decision: a reviewer with Bash is not read-only unless OS/runtime isolation constrains shell. Separate security review from remediation; bind QA/review to immutable artifact hash and independent identity.
+- No OpenCode/Codex agent, shell, MCP, package, browser or test was executed.
+- **Next:** complete adapter permission parity and remaining registered hook scripts; then reconcile all supporting-code findings into a first-party execution capability matrix.

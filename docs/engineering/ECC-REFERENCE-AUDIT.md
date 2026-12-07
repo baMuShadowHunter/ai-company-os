@@ -363,3 +363,12 @@ Key findings:
 - Positive controls include explicit hook capability disclosures, bounded stdin, regex budgets/timeouts, tracked-rule exclusion, no-follow rule reads, config-protection and Antigravity path checks.
 
 No hook or model subprocess was executed. Static findings only; complete host-adapter and registered-script audit remains open.
+
+
+## Supporting-code audit — Batch 6: installer, ownership and recovery
+
+Static review is recorded in [ECC-SUPPORTING-CODE-AUDIT-BATCH-6.md](./ECC-SUPPORTING-CODE-AUDIT-BATCH-6.md). The install target registry declares 19 adapters. Planning/application uses typed operations, explicit hook consent, trusted roots, ownership receipts, content digests, target-specific locks, user-file preservation and dry-run support.
+
+Key limitation: ordinary copy-file and merge-json paths still use fs.copyFileSync/fs.writeFileSync after path checks; the source explicitly acknowledges that checks narrow but cannot eliminate the final symlink TOCTOU window. Treat this as a residual risk for concurrently writable target directories, not a reproduced exploit. Strong install filesystem checks do not substitute for auto-update source provenance. Local install-state digests establish byte matching, not cryptographic authorization.
+
+No install/repair/uninstall or test was executed. Static review only.

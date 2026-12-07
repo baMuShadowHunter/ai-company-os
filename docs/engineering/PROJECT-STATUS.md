@@ -647,3 +647,14 @@ Append a dated entry below for every substantial engineering batch.
 - Remaining gaps: signature validity is not an authorized-signer allowlist; tag immutability depends on external repo settings; IOC scan is not a full SBOM/vulnerability/license scan; local prepack deletes dist before rebuilding. Protected branches/tags and organization-level settings are not verified by source inspection.
 - No workflow, build, test, npm pack/publish, scanner, GitHub API request or external service was executed.
 - **Next:** audit remaining adapters and registered hook scripts, inspect install/release tests for exact edge-case coverage, and complete dependency/license/provenance work. Full ECC supporting-code audit remains open.
+
+
+## 2026-12-07 ECC MCP adapter audit checkpoint — Batch 10
+
+- Created `docs/engineering/ECC-SUPPORTING-CODE-AUDIT-BATCH-10.md` and indexed it in `ECC-REFERENCE-AUDIT.md`.
+- Reviewed root `.mcp.json`, `mcp-configs/mcp-servers.json`, Antigravity memory MCP generation/runtime and selected Cursor, Kimi, Grok and Antigravity adapters.
+- Finding: platform-configs is defaultInstall=true. Cursor/Kimi merge the root Chrome DevTools MCP into host config; Antigravity creates an ECC Memory MCP server. These paths do not apply the per-server consent map seen in Grok. Active MCP configuration should be separate from passive platform files and require exact per-server consent.
+- Catalog contains powerful external side-effect servers (GitHub/Jira writes, Supabase DB operations, deployment, filesystem, browser, compute and file-transfer capabilities); a connected server must not grant every agent blanket access.
+- Positive memory controls: bounded JSON schemas, create-only writes, secret checks, unreviewed candidate semantics, trusted-root/no-follow access and user scope disabled by default. Retention and tenant isolation remain open.
+- No MCP server, npx/uvx package, browser, database, external endpoint or adapter install was executed.
+- **Next:** audit all remaining adapters for active server config and platform permission parity; inspect memory vault retention/deletion and concurrency. Continue supporting-code inventory.

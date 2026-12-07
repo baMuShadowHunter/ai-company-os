@@ -658,3 +658,12 @@ Append a dated entry below for every substantial engineering batch.
 - Positive memory controls: bounded JSON schemas, create-only writes, secret checks, unreviewed candidate semantics, trusted-root/no-follow access and user scope disabled by default. Retention and tenant isolation remain open.
 - No MCP server, npx/uvx package, browser, database, external endpoint or adapter install was executed.
 - **Next:** audit all remaining adapters for active server config and platform permission parity; inspect memory vault retention/deletion and concurrency. Continue supporting-code inventory.
+
+
+## 2026-12-07 ECC memory vault audit checkpoint — Batch 11
+
+- Created `docs/engineering/ECC-SUPPORTING-CODE-AUDIT-BATCH-11.md` and indexed it in `ECC-REFERENCE-AUDIT.md`.
+- Reviewed memory-mcp.mjs, memory-vault.js and memory-vault-format.js. Four MCP tools only: save/search/read/doctor. Strong controls include strict bounded schemas, create-only/unreviewed writes, secret-pattern checks, harness/target filtering, user scope disabled by default, trusted-root/no-follow access and bounded scans.
+- Critical interpretation: “team” memory is a local folder under the nearest Git project's `.ecc/memory/team`, not shared organization storage or multi-user tenancy. The service exposes no first-class delete/edit/approve/promote/retention lifecycle. Search can return partial results with a truncated diagnostic; direct read fails closed on incomplete scans.
+- No MCP server, memory operation, test, model request or network endpoint was executed.
+- **Next:** inspect memory vault test coverage, all remaining MCP adapter paths and data retention/deletion model; continue supporting-code inventory. ECC supporting-code audit remains incomplete.

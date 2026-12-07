@@ -387,3 +387,8 @@ Static metadata review is recorded in [ECC-SUPPORTING-CODE-AUDIT-BATCH-8.md](./E
 ## Supporting-code audit — Batch 9: build and release provenance
 
 Static workflow review is recorded in [ECC-SUPPORTING-CODE-AUDIT-BATCH-9.md](./ECC-SUPPORTING-CODE-AUDIT-BATCH-9.md). Positive controls include full-SHA-pinned Actions, read-only CI permissions, disabled dependency install scripts, exact-main/signed-annotated-tag and exact-SHA CI/CodeQL checks, bounded GitHub API verifier, one packed artifact hashed and tested across three OSes, npm provenance and post-publish integrity comparison. Limitations: valid GitHub signature is not an authorized-signer allowlist; protected/immutable tag settings are required to prevent movement; curated IOC scan is not an SBOM/vulnerability/license certification; local prepack deletes dist before rebuild. No workflow/build/test/publish was executed.
+
+
+## Supporting-code audit — Batch 10: MCP catalog and adapter activation
+
+Static review is recorded in [ECC-SUPPORTING-CODE-AUDIT-BATCH-10.md](./ECC-SUPPORTING-CODE-AUDIT-BATCH-10.md). Root .mcp.json has Chrome DevTools MCP via npx; mcp-servers.json is a broad reference catalog. Cursor/Kimi adapters merge root MCP config through default platform-configs; Antigravity synthesizes an ECC Memory MCP server. These paths lack the per-server consent map present in Grok. The memory server itself has bounded schemas, create-only writes, secret checks, trusted-root/no-follow access and user scope disabled by default. Recommendation: no active MCP servers by default; explicit per-server consent and permission scopes.

@@ -575,3 +575,13 @@ Append a dated entry below for every substantial engineering batch.
 - Final-batch implications: Swift/Vue/TypeScript rules must be version-aware; RAG needs production-path and tenant/topic evaluation; SEO needs real crawl/analytics evidence; type-design scoring needs concrete invariant evidence; build/test/refactor commands require isolation and separate dependency/delete authorization.
 - No agent was executed, no build/test/training/scan/browser action was run, and no upstream code or dependency was imported.
 - **Next:** reconcile all 72 agent findings into a first-party role/capability model; then audit ECC commands, hooks, adapters, supporting scripts and dependency provenance. Do not treat 328/328 + 72/72 definition review as full ECC security/runtime audit completion.
+
+
+## 2026-12-07 ECC agent portfolio synthesis checkpoint
+
+- Created `docs/architecture/ecc-agent-portfolio-synthesis.md` as a **proposed, not implemented** first-party role/capability model based on all 72 reviewed agent definitions.
+- Key design decision: do not reproduce 72 upstream prompts as 72 permanent employees. Use accountable role families, task-scoped specialist capabilities, separate server-authorized permission profiles, work contracts, evidence, independent QA and human approval for high-risk/external actions.
+- Rejected prompt-only permission boundaries, agent self-approval, unbounded loops, automatic dependency/script installs, automatic cleanup/deletion, regex sanitization as release certification and blind adoption of framework-specific rules.
+- Reconciliation remains required against TaskExecutionRun, ExecutionAttempt, WorkerInstance, authorization services and existing migrations/tests. The synthesis does not authorize schema changes or execution runtime implementation.
+- **Verified inventory totals:** 72 agent definitions total, 72 checked, 0 unchecked; skill definitions remain 328/328. The agent inventory was recounted from its actual checkbox list and its headline reconciled.
+- **Next:** supporting-code audit of command/hook/adapter inventories and high-impact scripts, then map the role/capability proposal to actual existing domain contracts before implementation.

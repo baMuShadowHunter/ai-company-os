@@ -585,3 +585,13 @@ Append a dated entry below for every substantial engineering batch.
 - Reconciliation remains required against TaskExecutionRun, ExecutionAttempt, WorkerInstance, authorization services and existing migrations/tests. The synthesis does not authorize schema changes or execution runtime implementation.
 - **Verified inventory totals:** 72 agent definitions total, 72 checked, 0 unchecked; skill definitions remain 328/328. The agent inventory was recounted from its actual checkbox list and its headline reconciled.
 - **Next:** supporting-code audit of command/hook/adapter inventories and high-impact scripts, then map the role/capability proposal to actual existing domain contracts before implementation.
+
+
+## 2026-12-07 ECC command/supporting-code audit checkpoint — Batch 4
+
+- Created `docs/engineering/ECC-SUPPORTING-CODE-AUDIT-BATCH-4.md` and indexed it in `ECC-REFERENCE-AUDIT.md`.
+- Recounted pinned ECC tree (6,756 entries, truncated=false): 99 command files under `commands/`, 3 under `.claude/commands/`, 22 hook definition/config files under the exact suffix rule, and 181 hook-path source files under the exact extension rule. Presence does not prove runtime registration/activation.
+- Static findings include the documented epic double-claim race; malformed coordination JSON falling back to defaults before mutating writes; non-atomic GitHub/SQLite action sequences; auto-update executing newly pulled installer code after a weak package-name check; unpinned npx runtime/scanner execution; PM2 global install/project writes/network binding; and destructive/elevating learning commands.
+- Positive installer controls observed include explicit hook capability consent groups, path containment/no-follow writes and ownership guards. They are not yet a complete security proof; adapter and hook registration/runtime audit remains open.
+- No command, script, hook, installer, package, GitHub mutation, PM2 service or test was executed.
+- **Next:** inspect hook registration and event semantics by host, then trace install adapters and ownership/rollback behavior. Complete remaining command reviews and dependency/provenance audit before implementation.

@@ -392,3 +392,8 @@ Static workflow review is recorded in [ECC-SUPPORTING-CODE-AUDIT-BATCH-9.md](./E
 ## Supporting-code audit — Batch 10: MCP catalog and adapter activation
 
 Static review is recorded in [ECC-SUPPORTING-CODE-AUDIT-BATCH-10.md](./ECC-SUPPORTING-CODE-AUDIT-BATCH-10.md). Root .mcp.json has Chrome DevTools MCP via npx; mcp-servers.json is a broad reference catalog. Cursor/Kimi adapters merge root MCP config through default platform-configs; Antigravity synthesizes an ECC Memory MCP server. These paths lack the per-server consent map present in Grok. The memory server itself has bounded schemas, create-only writes, secret checks, trusted-root/no-follow access and user scope disabled by default. Recommendation: no active MCP servers by default; explicit per-server consent and permission scopes.
+
+
+## Supporting-code audit — Batch 11: memory vault lifecycle and scope
+
+Static review is recorded in [ECC-SUPPORTING-CODE-AUDIT-BATCH-11.md](./ECC-SUPPORTING-CODE-AUDIT-BATCH-11.md). The memory MCP exposes save/search/read/doctor only; writes are create-only/unreviewed, user scope is disabled by default, and path/no-follow/secret/size bounds are useful controls. Critical interpretation: its “team” scope is stored beneath the nearest local Git project's .ecc/memory/team folder, not a shared multi-user organization store. There is no first-class delete/approve/promote/retention API; search can return partial results with a truncated diagnostic, while direct read fails closed on incomplete scans. No MCP or tests were run.

@@ -607,3 +607,14 @@ Append a dated entry below for every substantial engineering batch.
 - Positive controls: explicit hook capability disclosures, bounded stdin, regex evaluation limits/timeouts, tracked-rule exclusion, no-follow rule reads, config-protection and Antigravity workspace/path checks.
 - No hook, model subprocess, package, shell command or test was executed. Static audit only.
 - **Next:** continue auditing registered hook scripts and host adapter parity, then trace install manifests through adapter plans, writes, uninstall and repair. Supporting-code audit remains incomplete.
+
+
+## 2026-12-07 ECC installer/adapter audit checkpoint — Batch 6
+
+- Created `docs/engineering/ECC-SUPPORTING-CODE-AUDIT-BATCH-6.md` and indexed it in `ECC-REFERENCE-AUDIT.md`.
+- Reviewed the 19-target adapter registry, manifest planning, installer apply flow, trusted-root checks, guarded filesystem helpers, ownership guard, hook consent, stale/excluded-path reconciliation, Claude settings locks, OpenCode locks, repair/doctor/uninstall entry points and legacy migration helpers.
+- Positive controls: explicit hook decision; trusted-root/symlink checks; skip/refuse user-owned files; content-digest ownership; bridge-state checkpoint for applicable migrations; locked/atomic Claude settings updates; OpenCode locks; dry-run repair/uninstall.
+- Residual risk: ordinary copy-file and merge-json paths use fs.copyFileSync/fs.writeFileSync after path checks. Source explicitly notes checks cannot eliminate final symlink TOCTOU window. Treat as a residual risk for concurrently writable target directories, not a reproduced exploit.
+- Local install-state digest matching is an ownership receipt, not cryptographic authorization. Installer filesystem safeguards do not establish auto-update source authenticity.
+- No install/repair/uninstall, filesystem mutation, lock, hook, package or test was executed.
+- **Next:** inspect installer/adapter tests and host-specific adapter parity; review dependency/package provenance and unreviewed commands/hooks. The broader supporting-code audit remains incomplete.

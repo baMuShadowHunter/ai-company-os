@@ -1,7 +1,7 @@
 # Atomic workspace import executor contract v0.1
 
 - Date: 2026-12-06
-- Status: Implemented on the feature branch; CI #428 passed. Live Supabase deployment and production service-principal provisioning remain gated
+- Status: Implemented on the feature branch; CI #428 passed. PostgreSQL-clock expiry hardening added 2026-12-08 and awaits fresh exact-head CI. Live Supabase deployment and production service-principal provisioning remain gated
 - Branch: `feat/import-principal-approval-binding`
 - Scope: one tenant-scoped PostgreSQL transaction for the exact human-approved workspace import
 
@@ -30,7 +30,7 @@ The executor must load the approval and immutable snapshot from PostgreSQL insid
 ## Transaction protocol
 
 1. Start `withTenantTransaction(pool, context.organizationId, ...)`. Use one client only; do not call project/task repositories, open nested transactions or perform network calls in the callback.
-2. Lock the exact `approval_requests` row by organization and request ID using `FOR UPDATE`. Require state `approved`, the expected version, action `company.workspace_import.commit`, the exact organization/workspace target and a future expiry according to PostgreSQL transaction time.
+2. Lock the exact `approval_requests` row by organization and request ID using `FOR UPDATE`. Require state `approved`, the expected version, action `company.workspace_import.commit`, the exact organization/workspace target and a future expiry according to PostgreSQL `clock_timestamp()`; the final consume UPDATE must recheck `expires_at > clock_timestamp()` after writes and immediately before recording consumption.
 3. Load the immutable `approval_payload_snapshots` row for that approval. Recompute and verify the canonical snapshot, action/target/hash, preview hash, mapping contract, source fingerprints and reviewed decisions using the existing domain verifier. Require the approval row and snapshot columns to agree.
 4. The application boundary re-checks the human `workspace_import.execute` permission and requires a verified human principal. Inside the transaction, lock and verify the configured service principal, its exact `approval.consume` resource grant, and every distinct mapped owner principal required by create actions. Use `company_os_lock_active_tenant_principals(organization_id, principal_ids)`, which calls `company_os_lock_active_tenant_memberships` to take sorted membership `FOR SHARE` locks and then sorted principal registry locks. Membership predicates include `status='active'`, `valid_from <= CURRENT_TIMESTAMP`, and `valid_until IS NULL OR valid_until > CURRENT_TIMESTAMP`. Do not rely on preview-time membership.
 5. Reconcile ledger rows for the approval/source workspace before attempting writes. An existing complete set with matching source fingerprints, mapping version, preview hash, approval hash, idempotency keys, outcomes and target IDs is a replay result. Any partial, conflicting or mismatched set is a hard conflict; do not repair by overwriting immutable evidence.
@@ -94,3 +94,10 @@ CI #428 passed type-check, frontend build, domain/API tests, browser interaction
 ### Runtime membership locking
 
 Membership checks must call `company_os_lock_active_tenant_principals(organization_id, principal_ids)`. This narrowly scoped `SECURITY DEFINER` function verifies the transaction-local `app.organization_id`, calls `company_os_lock_active_tenant_memberships` to lock active membership rows in stable principal-ID order, then locks principal registry rows and confirms active status. The outer function returns a boolean; the inner function returns only matched membership IDs. The `company_os_runtime` role retains read-only membership privileges; do not grant it `UPDATE` merely to make `FOR SHARE` work.
+
+
+### PostgreSQL clock expiry hardening — 2026-12-08
+
+The executor now obtains both its initial verification timestamp and final consumption timestamp from PostgreSQL `clock_timestamp()` inside the same tenant transaction. It no longer relies on the Node.js process clock for the import execution decision. The approval consume UPDATE independently requires `expires_at > clock_timestamp()`; if the request expires while the target/ledger work is being prepared, the UPDATE returns no row and the transaction rolls back every target, criterion, ledger and approval change.
+
+A PostgreSQL integration case creates an approval whose controlled request/decision timestamps are valid but whose expiry is already in the past according to the database clock. Execution must reject it and leave the approval at its original version with zero target and ledger rows. The success case also asserts the recorded `consumed_at` precedes `expires_at`. This change requires a fresh full CI run on the updated PR head; the earlier CI #428 does not cover it.

@@ -409,16 +409,21 @@ test("local Founder planner view has no automated WCAG 2.1 AA violations", async
 });
 
 
-test("planner rejects invalid dates, invalid time ranges and duplicate IDs without overwriting the saved backup", async ({ page }) => {
+test("planner rejects invalid dates, time ranges, timestamps and duplicate IDs without overwriting the saved backup", async ({ page }) => {
   await page.goto("http://127.0.0.1:4317/");
   const base = {
     id: "planner-entry", title: "Imported planner entry", kind: "task", date: "",
     startTime: "", endTime: "", details: "Backup validation fixture.", status: "open", priority: "medium",
+    createdAt: "2026-12-07T09:00:00.000Z", updatedAt: "2026-12-07T09:00:00.000Z",
   };
   const invalidBackups = [
     { items: [{ ...base, date: "2026-02-30" }] },
     { items: [{ ...base, startTime: "14:00", endTime: "13:59" }] },
     { items: [{ ...base, startTime: "", endTime: "13:00" }] },
+    { items: [{ ...base, updatedAt: "not-a-timestamp" }] },
+    { items: [{ ...base, updatedAt: undefined }] },
+    { items: [{ ...base, title: "x".repeat(181) }] },
+    { items: [{ ...base, details: "x".repeat(12001) }] },
     { items: [{ ...base }, { ...base, title: "Duplicate ID" }] },
   ];
 

@@ -1120,3 +1120,36 @@ No production changes, deployments, installs, external API requests, MCP calls, 
 6. Keep PR #9 and PR #14 draft until independent security/code review; no implementation PR merge or deployment without separate CEO authorization.
 
 No production changes, deployments, OAuth connects, external API requests, MCP calls, database mutations or Git remote writes were performed. The Company OS remains a documentation-backed build effort, not a connected production MVP.
+
+## 2026-12-08 continuation checkpoint — SocialClaw provenance and publishing authority Batch 27
+
+### Verified documentation state
+
+- Documentation branch: `docs/engineering-master-record`; PR #12 remains open, draft and unmerged against `dev`.
+- Batch 27 report committed: `docs/engineering/ECC-SUPPORTING-CODE-AUDIT-BATCH-27.md` (report commit `326bdae65d3d7dc69fc67b6864211bde1fe51356`).
+- Canonical `ECC-REFERENCE-AUDIT.md` indexed Batch 27 (index commit `5eea6b7f7fec43f620a349500c3c75674ee6e8e0`).
+- No upstream ECC product/source files were changed. No external SocialClaw account, API or publishing action was performed.
+
+### Audit progress and decisions
+
+- ECC skills: **328/328** individually reviewed at the pinned upstream revision.
+- ECC agents: **72/72** individually reviewed at the pinned upstream revision.
+- Supporting-code audit remains ongoing; dedicated reports and canonical index entries now cover Batches 1–27.
+- Batch 27 traced ECC's pinned SocialClaw CLI package v0.1.12 to source commit `ndesv21/socialclaw@ff571089c48801450f1f7c5e8b1c045cc4889154`. GitHub reports that commit unsigned and no v0.1.12 tag/release exists. Socket's page displays `ndesv21` as publisher, but no exact npm tarball integrity, registry signature or provenance attestation was verified.
+- v0.1.12 source declares MIT, Node >=20 and no runtime dependencies; its package-lock contains only the root package and its test script only performs syntax checking.
+- Credential destination mismatch: CLI `SC_BASE_URL`/ `--base-url` redirects the base URL while the shared API helper sends the workspace bearer key to that URL. ECC skill says outbound requests go to `getsocialclaw.com` only; custom endpoint use is not allowlisted in the reviewed CLI source.
+- Local credential protection: CLI writes the API key to `~/.socialclaw/config.json` without explicitly setting private file/directory modes; actual exposure depends on OS/umask/home ACLs. API key, Telegram bot token and Discord webhook values may be passed in argv; the ECC skill already warns about the workspace-key process/history exposure, but does not cover all three.
+- Approval distinction: ECC's skill-level schedule preview/explicit approval/reapproval is a valuable operating rule, but the v0.1.12 CLI itself permits direct apply/publish/retry/delete/disconnect/upload/account actions without a local approval receipt.
+- Version/surface distinction: v0.1.12 is a CLI package and does not include the later MCP server implementation; current official SocialClaw MCP docs say local setup requires v0.1.14 or later.
+- Current official SocialClaw privacy/terms reviewed on 2026-12-08 describe connected account tokens, posts, media, AI/MCP data handling, retention and customer responsibility for agent/automation activity. These are current service policies and must not be treated as historical policy for the May 2026 package version.
+- No npm package download, integrity/signature/provenance verification, install, login, API request, OAuth, upload, post, retry, delete or account mutation occurred.
+
+### Next work
+
+1. Continue remaining third-party integration deep reviews: verify exact npm registry evidence for SocialClaw v0.1.12 when a trustworthy artifact/registry response is available; do not infer source identity from a package version alone.
+2. Review Jira REST/MCP credential-to-host binding and actual available write/approval controls, beyond the policy-level summary in Batch 24.
+3. Review Google Workspace host tools by exact operation and destructive/share permissions; distinguish read, draft/edit, move/archive, delete and share.
+4. Consolidate external integration records by tenant/account, credential origin/destination, read/write tool set, outbound data, retention, billing, explicit approvals and audit receipts.
+5. Keep PR #9 and PR #14 draft until independent security/code review; no implementation PR merge or deployment without separate CEO approval.
+
+No production changes, deployments, external API requests, OAuth connections, MCP calls, social posts, account mutations or Git remote writes were performed. The Company OS remains a documentation-backed build effort, not a connected production MVP.

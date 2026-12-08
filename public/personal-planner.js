@@ -24,15 +24,50 @@ const todayKey=()=>localKey(new Date());
 function localKey(d){return[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");}
 function parseDate(k){const[y,m,d]=k.split("-").map(Number);return new Date(y,m-1,d,12);}
 function uid(){return globalThis.crypto?.randomUUID?.()??"planner-"+Date.now()+"-"+Math.random().toString(16).slice(2);}
-function validItem(x){return x&&typeof x==="object"&&!Array.isArray(x)&&typeof x.id==="string"&&!!x.id&&typeof x.title==="string"&&!!x.title.trim()&&["task","event","reminder","note"].includes(x.kind)&&(x.date===""||/^\d{4}-\d{2}-\d{2}$/.test(x.date))&&(x.startTime===""||/^([01]\d|2[0-3]):[0-5]\d$/.test(x.startTime))&&(x.endTime===""||/^([01]\d|2[0-3]):[0-5]\d$/.test(x.endTime))&&["open","done"].includes(x.status)&&["urgent","high","medium","low"].includes(x.priority)&&typeof x.details==="string";}
+function validDateKey(value){
+ if(value==="")return true;
+ const match=typeof value==="string"?/^(\d{4})-(\d{2})-(\d{2})$/.exec(value):null;
+ if(!match)return false;
+ const year=Number(match[1]),month=Number(match[2]),day=Number(match[3]);
+ if(year<1||month<1||month>12)return false;
+ const leap=year%4===0&&(year%100!==0||year%400===0);
+ const days=[31,leap?29:28,31,30,31,30,31,31,30,31,30,31];
+ return day>=1&&day<=days[month-1];
+}
+function validTimeRange(start,end){
+ const timePattern=/^([01]\d|2[0-3]):[0-5]\d$/;
+ if(start!==""&&!timePattern.test(start))return false;
+ if(end!==""&&!timePattern.test(end))return false;
+ if(end!==""&&start==="")return false;
+ return !(start!==""&&end!==""&&end<=start);
+}
+function validItem(x){
+ return x&&typeof x==="object"&&!Array.isArray(x)&&typeof x.id==="string"&&!!x.id.trim()&&
+  typeof x.title==="string"&&!!x.title.trim()&&["task","event","reminder","note"].includes(x.kind)&&
+  validDateKey(x.date)&&validTimeRange(x.startTime,x.endTime)&&
+  ["open","done"].includes(x.status)&&["urgent","high","medium","low"].includes(x.priority)&&
+  typeof x.details==="string";
+}
+function validItems(list){
+ return Array.isArray(list)&&list.every(x=>validItem({...x,priority:x?.priority??"medium"}))&&
+  new Set(list.map(x=>x.id)).size===list.length;
+}
 function node(tag,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;}
 function button(text,action,cls="btn small"){const e=node("button",text,cls);e.type="button";e.dataset.plannerAction=action;return e;}
 function control(tag,name,value,type){const e=document.createElement(tag);e.className="field";e.name=name;if(tag==="input")e.type=type||"text";if(value!==undefined)e.value=value;return e;}
 function field(label,el,full=false){const w=node("div",undefined,"planner-field"+(full?" full":""));const l=node("label",label);if(el.id)l.htmlFor=el.id;w.append(l,el);return w;}
 let items=null,selectedDate=todayKey(),month=parseDate(selectedDate),editingId="";
-try{const raw=localStorage.getItem(KEY);if(raw===null)items=[];else{const parsed=JSON.parse(raw);if(parsed?.format!=="company-os-planner"||parsed.version!==VERSION||!Array.isArray(parsed.items)||!parsed.items.every(x=>validItem({...x,priority:x?.priority??"medium"})))throw new Error("Saved planner data has an unsupported or invalid structure.");items=parsed.items.map(x=>({...x,priority:x.priority??"medium"}));}}
+try{const raw=localStorage.getItem(KEY);if(raw===null)items=[];else{const parsed=JSON.parse(raw);if(parsed?.format!=="company-os-planner"||parsed.version!==VERSION||!validItems(parsed.items))throw new Error("Saved planner data has an unsupported or invalid structure.");items=parsed.items.map(x=>({...x,priority:x.priority??"medium"}));}}
 catch(error){const notice=node("div","Planner data could not be read safely and has not been overwritten. Export is unavailable until the saved data is recovered. "+(error?.message||""),"notice");notice.setAttribute("role","alert");root.append(notice);}
-function persist(){try{localStorage.setItem(KEY,JSON.stringify({format:"company-os-planner",version:VERSION,updatedAt:new Date().toISOString(),items}));render();return true;}catch(error){alert("Planner changes could not be saved in this browser. "+(error?.message||""));return false;}}
+function persist(nextItems,afterCommit,failureMessage="Planner changes could not be saved in this browser."){
+ if(!validItems(nextItems)){alert("Planner changes were not saved because the entry list contains invalid or duplicate records.");return false;}
+ try{localStorage.setItem(KEY,JSON.stringify({format:"company-os-planner",version:VERSION,updatedAt:new Date().toISOString(),items:nextItems}));}
+ catch(error){alert(failureMessage+" "+(error?.message||""));return false;}
+ items=nextItems;
+ if(typeof afterCommit==="function")afterCommit();
+ render();
+ return true;
+}
 const priorityRank={urgent:0,high:1,medium:2,low:3};
 function itemsForDate(date){return items.filter(x=>x.date===date).sort((a,b)=>(a.startTime||"99:99").localeCompare(b.startTime||"99:99")||priorityRank[a.priority]-priorityRank[b.priority]||a.title.localeCompare(b.title));}
 function renderForm(){
@@ -51,7 +86,9 @@ function renderForm(){
  const save=node("button",editingId?"Save changes":"Add to planner","btn primary");save.type="submit";actions.append(save);grid.append(actions);form.append(head,grid);
  form.addEventListener("submit",e=>{e.preventDefault();const v=Object.fromEntries(new FormData(form).entries()),st=String(v.startTime||""),en=String(v.endTime||"");if(st&&en&&en<st){alert("End time must be the same as or later than start time.");return;}
  const record={id:editingId||uid(),title:String(v.title).trim(),kind:String(v.kind),priority:String(v.priority||"medium"),date:String(v.date||""),startTime:st,endTime:en,details:String(v.details||"").trim(),status:String(v.status||"open"),createdAt:old?.createdAt||new Date().toISOString(),updatedAt:new Date().toISOString()};
- if(!validItem(record)){alert("Check the entry details and try again.");return;}items=editingId?items.map(x=>x.id===editingId?record:x):[record,...items];if(record.date){selectedDate=record.date;month=parseDate(selectedDate);}editingId="";persist();});
+ if(!validItem(record)){alert("Check the entry details and try again.");return;}
+ const nextItems=editingId?items.map(x=>x.id===editingId?record:x):[record,...items];
+ persist(nextItems,()=>{if(record.date){selectedDate=record.date;month=parseDate(selectedDate);}editingId="";});});
  return form;
 }
 function renderEntry(item){
@@ -93,8 +130,8 @@ root.addEventListener("click",e=>{
  else if(a==="go-today"){selectedDate=todayKey();month=parseDate(selectedDate);}
  else if(a==="cancel-edit")editingId="";
  else if(a.startsWith("edit:"))editingId=a.slice(5);
- else if(a.startsWith("complete:")||a.startsWith("reopen:")){const[verb,id]=a.split(":");items=items.map(x=>x.id===id?{...x,status:verb==="complete"?"done":"open",updatedAt:new Date().toISOString()}:x);persist();return;}
- else if(a.startsWith("delete:")){const id=a.slice(7);if(confirm("Delete this planner entry? Export a backup first if you may need it.")){items=items.filter(x=>x.id!==id);if(editingId===id)editingId="";persist();}return;}
+ else if(a.startsWith("complete:")||a.startsWith("reopen:")){const[verb,id]=a.split(":");const nextItems=items.map(x=>x.id===id?{...x,status:verb==="complete"?"done":"open",updatedAt:new Date().toISOString()}:x);persist(nextItems);return;}
+ else if(a.startsWith("delete:")){const id=a.slice(7);if(confirm("Delete this planner entry? Export a backup first if you may need it.")){const nextItems=items.filter(x=>x.id!==id);persist(nextItems,()=>{if(editingId===id)editingId="";});}return;}
  render();if(a.startsWith("edit:"))document.getElementById("plannerTitle")?.focus();
 });
 document.getElementById("plannerExportBtn")?.addEventListener("click",()=>{
@@ -104,10 +141,11 @@ document.getElementById("plannerExportBtn")?.addEventListener("click",()=>{
 const importButton=document.getElementById("plannerImportBtn"),importFile=document.getElementById("plannerImportFile");importButton?.addEventListener("click",()=>importFile?.click());
 importFile?.addEventListener("change",async e=>{
  const file=e.target.files?.[0];if(!file)return;try{const data=JSON.parse(await file.text());
- if(data?.format!=="company-os-planner"||data.version!==VERSION||!Array.isArray(data.items)||!data.items.every(x=>validItem({...x,priority:x?.priority??"medium"})))throw new Error("This is not a valid Personal Planner backup.");
+ if(data?.format!=="company-os-planner"||data.version!==VERSION||!validItems(data.items))throw new Error("This is not a valid Personal Planner backup. Check dates, time ranges and duplicate record IDs.");
  if(!confirm("Replace planner entries in this browser with "+data.items.length+" imported entries? Export the current planner first if needed."))return;
- const previous=items;items=data.items.map(x=>({...x,priority:x.priority??"medium"}));try{localStorage.setItem(KEY,JSON.stringify({format:"company-os-planner",version:VERSION,updatedAt:new Date().toISOString(),items}));}catch(err){items=previous;throw new Error("Import was not saved; existing planner data remains unchanged. "+(err?.message||""));}
- editingId="";render();alert("Planner backup imported.");
+ const importedItems=data.items.map(x=>({...x,priority:x.priority??"medium"}));
+ if(!persist(importedItems,()=>{editingId="";},"Import was not saved; existing planner data remains unchanged."))return;
+ alert("Planner backup imported.");
  }catch(err){alert(err?.message||"Planner backup could not be imported.");}finally{e.target.value="";}
 });
 export function initPersonalPlanner(){render();}

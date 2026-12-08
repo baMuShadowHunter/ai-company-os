@@ -2,12 +2,12 @@
 
 > **Purpose:** Durable, evidence-based handoff for every ChatGPT/engineering session. Read this file before repository work; update it after every meaningful implementation batch, CI result, architecture decision, or handoff.
 >
-> **Last verified against GitHub:** 2026-12-06 (UTC), after approval inbox pagination correction; latest full-head CI #47638025801 passed
+> **Last verified against GitHub:** 2026-12-08 (UTC), after exact-head CI verification of PR #9 (#47638576853) and follow-up PR #14 (#47998927691); both passed; independent reviews remain pending
 > **Tracking branch:** `docs/engineering-master-record` (proposed via PR; based on `dev`)
 > **Product owner:** Founder & CEO
 > **Repository:** https://github.com/baMuShadowHunter/ai-company-os
 > **Current integration branch:** `dev` — `efc4b04dd495950a49e55895a3bf7dae8008c967`
-> **Default branch:** `main` — `e8a78930ffed79917500b2696680278989f8fffb`
+> **Default branch:** `main` — `478f1452f121252d2519d3e7aa63d0b8bd2fee5e
 
 ## 1. Operating rules — mandatory for every session
 
@@ -703,3 +703,41 @@ Append a dated entry below for every substantial engineering batch.
 - First-party decision: a reviewer with Bash is not read-only unless OS/runtime isolation constrains shell. Separate security review from remediation; bind QA/review to immutable artifact hash and independent identity.
 - No OpenCode/Codex agent, shell, MCP, package, browser or test was executed.
 - **Next:** complete adapter permission parity and remaining registered hook scripts; then reconcile all supporting-code findings into a first-party execution capability matrix.
+
+
+## 2026-12-08 continuation checkpoint — task-readiness consistency and ECC hook audit
+
+### Live repository refs
+
+Verified directly against GitHub on 2026-12-08 (UTC):
+
+- Repository: `baMuShadowHunter/ai-company-os`
+- Default branch `main`: `478f1452f121252d2519d3e7aa63d0b8bd2fee5e`
+- Integration branch `dev`: `efc4b04dd495950a49e55895a3bf7dae8008c967`
+- Documentation branch `docs/engineering-master-record`: advanced with the Batch 14 report and this checkpoint.
+
+### Implementation and CI
+
+- **PR #9 — high-risk task readiness approval:** open, draft, unmerged; head `532e59a9fb4d398536f2738e751575b767f1a189`, based on PR #7's branch. Full configured CI run [#47638576853](https://github.com/baMuShadowHunter/ai-company-os/actions/runs/47638576853) passed on that exact head. Independent reviews: zero. Do not merge until independent security/code review and dependency reconciliation are complete.
+- **PR #14 — serialize task edits with readiness requests:** open, draft, unmerged; head `781a652f2aef1e80cb3f9852495267e341fab0c9`, based on PR #9. Full configured CI run [#47998927691](https://github.com/baMuShadowHunter/ai-company-os/actions/runs/47998927691) passed on that exact head. The change serializes task edits and request creation using a shared task-scoped advisory lock; it re-reads and verifies the exact task, criteria, owner membership and approved-plan provenance inside the request transaction; and it adds a PostgreSQL concurrent edit/request regression. Membership and task locks are acquired in consistent order to avoid lock inversion. Independent reviews: zero.
+- **PR #15 — temporary CI-only validation:** closed, unmerged after recording the exact-head PR #14 workflow result.
+- **PR #12 — engineering master record:** remains open, draft and unmerged; documentation-only branch. It contains this status checkpoint and the Batch 14 evidence report after the latest documentation update.
+
+The PR #9 and #14 green runs are configured isolated CI evidence. Neither is independent review, target-environment acceptance, production verification or authorization to merge. No PR was merged; no production database write, live migration, cloud-sync enablement or deployment was performed.
+
+### ECC audit continuation
+
+- ECC skill definitions: 328/328 individually reviewed.
+- ECC agent definitions: 72/72 individually reviewed.
+- Supporting-code audit: ongoing. Batch 14 is `docs/engineering/ECC-SUPPORTING-CODE-AUDIT-BATCH-14.md`.
+- Batch 14 covers the prompt-only nature of Context Gate, GateGuard's documented state-persistence fail-open and optional denial cap, wrapper exception semantics, and host-specific hook registration differences.
+- These are static source/configuration/test observations, not reproduced exploits. No upstream hook, script, package, host runtime or test was executed.
+
+### Next sequence
+
+1. Obtain independent security/code review for PR #9 and PR #14, especially task/approval lock ordering, stale-snapshot rejection, transaction rollback and authorization revalidation.
+2. Reconcile the stacked PR #1 → #5 → #7 → #9 → #14 dependency chain. Do not merge any implementation PR without separate CEO approval.
+3. Continue ECC supporting-code audit Batch 15: remaining registered hooks, adapter capability/permission parity and related failure-injection test evidence.
+4. Continue dependency/license/contributor provenance checks and reconcile verified adoption requirements into the first-party Company OS capability, authorization and execution matrix.
+
+All work above remains non-production. The Company OS is not yet a connected working MVP or a production-ready autonomous company.

@@ -38,7 +38,12 @@ CREATE TABLE public.personal_planner_documents (
   updated_at timestamptz NOT NULL DEFAULT clock_timestamp(),
   PRIMARY KEY (organization_id, principal_id),
   CONSTRAINT personal_planner_items_array
-    CHECK (jsonb_typeof(items) = 'array' AND jsonb_array_length(items) <= 2000),
+    CHECK (
+      CASE WHEN jsonb_typeof(items) = 'array'
+        THEN jsonb_array_length(items) <= 2000
+        ELSE false
+      END
+    ),
   CONSTRAINT personal_planner_owner_membership_fk
     FOREIGN KEY (organization_id, principal_id)
     REFERENCES public.principal_memberships(organization_id, principal_id)

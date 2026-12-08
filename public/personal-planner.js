@@ -41,12 +41,15 @@ function validTimeRange(start,end){
  if(end!==""&&start==="")return false;
  return !(start!==""&&end!==""&&end<=start);
 }
+function validTimestamp(value){return typeof value==="string"&&Number.isFinite(Date.parse(value));}
 function validItem(x){
  return x&&typeof x==="object"&&!Array.isArray(x)&&typeof x.id==="string"&&!!x.id.trim()&&
-  typeof x.title==="string"&&!!x.title.trim()&&["task","event","reminder","note"].includes(x.kind)&&
-  validDateKey(x.date)&&validTimeRange(x.startTime,x.endTime)&&
-  ["open","done"].includes(x.status)&&["urgent","high","medium","low"].includes(x.priority)&&
-  typeof x.details==="string";
+  typeof x.title==="string"&&!!x.title.trim()&&x.title.length<=180&&
+  ["task","event","reminder","note"].includes(x.kind)&&validDateKey(x.date)&&
+  validTimeRange(x.startTime,x.endTime)&&["open","done"].includes(x.status)&&
+  ["urgent","high","medium","low"].includes(x.priority)&&
+  typeof x.details==="string"&&x.details.length<=12000&&
+  validTimestamp(x.createdAt)&&validTimestamp(x.updatedAt);
 }
 function validItems(list){
  return Array.isArray(list)&&list.every(x=>validItem({...x,priority:x?.priority??"medium"}))&&

@@ -398,6 +398,8 @@ test("planner assigns a safe default priority to entries saved before priority s
   await page.getByRole("button", { name: "Save changes" }).click();
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("company-os.personal-planner.v1") || "{}"));
   expect(saved.items[0].priority).toBe("medium");
+  expect(Number.isFinite(Date.parse(saved.items[0].createdAt))).toBe(true);
+  expect(Number.isFinite(Date.parse(saved.items[0].updatedAt))).toBe(true);
 });
 
 test("local Founder planner view has no automated WCAG 2.1 AA violations", async ({ page }) => {
@@ -421,8 +423,8 @@ test("planner rejects invalid dates, time ranges, timestamps and duplicate IDs w
     { items: [{ ...base, date: "2026-02-30" }] },
     { items: [{ ...base, startTime: "14:00", endTime: "13:59" }] },
     { items: [{ ...base, startTime: "", endTime: "13:00" }] },
+    { items: [{ ...base, createdAt: "not-a-timestamp" }] },
     { items: [{ ...base, updatedAt: "not-a-timestamp" }] },
-    { items: [{ ...base, updatedAt: undefined }] },
     { items: [{ ...base, title: "x".repeat(181) }] },
     { items: [{ ...base, details: "x".repeat(12001) }] },
     { items: [{ ...base }, { ...base, title: "Duplicate ID" }] },

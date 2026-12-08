@@ -1086,3 +1086,37 @@ No production changes, deployments, external API requests, provider mutations, l
 5. Keep PR #9 and PR #14 draft until independent security/code review; no implementation PR merge or deployment without separate CEO authorization.
 
 No production changes, deployments, installs, external API requests, MCP calls, live migrations or Git remote writes were performed. The Company OS remains a documentation-backed build effort, not a connected production MVP.
+
+## 2026-12-08 continuation checkpoint — hosted MCP account scope and retention Batch 26
+
+### Verified documentation state
+
+- Documentation branch: `docs/engineering-master-record`; PR #12 remains open, draft and unmerged against `dev`.
+- Batch 26 report added: `docs/engineering/ECC-SUPPORTING-CODE-AUDIT-BATCH-26.md` (report commit `a1ea14f0c0b0a6f3e98cb4d4b315581d369e2f68`).
+- Canonical `ECC-REFERENCE-AUDIT.md` updated for Batch 26 (index commit `de5786b0845ac4a44b0dfd96efb9fcae14a87fd2`).
+- No upstream ECC source or Company OS product code was changed.
+
+### Audit progress and decisions
+
+- ECC skills: **328/328** individually reviewed at the pinned upstream revision.
+- ECC agents: **72/72** individually reviewed at the pinned upstream revision.
+- Supporting-code audit remains ongoing; Batches 16–26 have dedicated reports and canonical index entries.
+- Vercel root MCP connection uses OAuth and selected team grants, but current tool catalogue includes create/cancel/production deployments, project/domain updates, environment-variable create/edit/decrypt, firewall and security changes. This must be treated as a privileged deployment/admin integration and scoped to intended team/project.
+- Cloudflare's current official API MCP can execute against more than 2,500 endpoints after OAuth scope grant. ECC's three product-specific URLs for Workers Builds/Bindings/Observability are not listed in the current Cloudflare catalog; their status/tool scope is unverified.
+- ClickHouse Cloud MCP is a positive control: disabled by default, OAuth inherits user-level service permissions, and provider states all tools are read-only. Query result confidentiality still matters.
+- Parallel's hosted search/fetch/decision/research operations send query/URL data externally; authenticated research is billed. Tool selection can limit a connection to search/fetch.
+- ArcMira exposes separate read and write tool paths; writes include monitor/tracker creation/update and premium transcript actions use credits. ECC's bearer-key example does not express a per-tool allowlist.
+- Memxus is durable third-party memory; its public policy says saved memory content/metadata are retained until deletion and embeddings are processed by OpenAI. This needs organizational approval and retention/subprocessor governance before use as Company OS memory.
+- The above are hosted catalog entries, not claims that all are active by default. Previous Batches 10 and 25 cover the relevant adapter/user-config activation distinctions.
+- Static review only. No OAuth, API request, database query, deployment, firewall edit, monitor, paid action or memory write occurred.
+
+### Next work
+
+1. Continue the remaining hosted/local MCP entries that have not been source-verified, especially Browser Use's current MCP mode, Confluence, Exa, token optimizer and legacy Cloudflare endpoints.
+2. Check remote browser authority, user profile/cookie access, file upload/read scope, domain constraints and telemetry; distinguish a local MCP process from a cloud browser service.
+3. Verify package publishers, exact resolved versions, lock/integrity and provenance for the remaining local npx/uvx servers.
+4. Consolidate the integration registry: catalog/configured/installed/running/authenticated/authorized states; account/tenant, endpoint, tools, read/write class, outbound data, retention, billing and approval.
+5. Reconcile remote MCP findings with first-party design: separate read/write profiles, least-privilege scopes, payload preview/redaction, per-action approval and auditable receipts.
+6. Keep PR #9 and PR #14 draft until independent security/code review; no implementation PR merge or deployment without separate CEO authorization.
+
+No production changes, deployments, OAuth connects, external API requests, MCP calls, database mutations or Git remote writes were performed. The Company OS remains a documentation-backed build effort, not a connected production MVP.

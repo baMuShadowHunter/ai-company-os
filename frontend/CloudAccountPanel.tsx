@@ -32,7 +32,7 @@ async function fetchCompleteCloudInventory<T>(resource:"projects"|"tasks",header
  if(items.length!==expectedTotal)throw new Error(`The cloud ${resource} inventory is incomplete (${items.length} of ${expectedTotal}). No records were changed.`);
  return{items,total:expectedTotal??0};
 }
-export function CloudAccountPanel({onClose,localWorkspace}:{onClose:()=>void;localWorkspace:WorkspaceState}){
+export function CloudAccountPanel({onClose,localWorkspace,open,onContextChange}:{onClose:()=>void;localWorkspace:WorkspaceState;open:boolean;onContextChange:(value:{accessToken:string;organizationId:string}|null)=>void}){
  const[config,setConfig]=useState<PublicClientConfig|null>(null),[configLoading,setConfigLoading]=useState(true),[client,setClient]=useState<SupabaseClient|null>(null),[session,setSession]=useState<Session|null>(null);
  const[organizations,setOrganizations]=useState<Organization[]>([]),[selectedOrganizationId,setSelectedOrganizationId]=useState(""),[verifiedContext,setVerifiedContext]=useState<OrganizationContext|null>(null);
  const[cloudData,setCloudData]=useState<CloudSnapshot|null>(null),[cloudDataLoading,setCloudDataLoading]=useState(false),[cloudDataError,setCloudDataError]=useState(""),[refreshKey,setRefreshKey]=useState(0);
@@ -68,6 +68,7 @@ export function CloudAccountPanel({onClose,localWorkspace}:{onClose:()=>void;loc
   return()=>{active=false;};
  },[session,verifiedContext,refreshKey]);
  const migrationPreview=useMemo(()=>cloudData?buildMigrationPreview(localWorkspace,{projects:cloudData.projects,tasks:cloudData.tasks},cloudData.snapshotAt):null,[localWorkspace,cloudData]);
+ useEffect(()=>{onContextChange(session&&verifiedContext?{accessToken:session.access_token,organizationId:verifiedContext.organizationId}:null);},[session,verifiedContext,onContextChange]);
  const signIn=async(event:FormEvent<HTMLFormElement>)=>{
   event.preventDefault();if(!client)return;setBusy(true);setMessage("");setMessageKind("info");
   try{const{error}=await client.auth.signInWithPassword({email:email.trim(),password});
@@ -84,9 +85,9 @@ export function CloudAccountPanel({onClose,localWorkspace}:{onClose:()=>void;loc
   }catch{setMessage("The Supabase sign-out service could not be reached. Your session may still be active.");setMessageKind("error");}
   finally{setBusy(false);}
  };
- return <section className="panel auth-panel" aria-labelledby="cloud-account-title">
-  <div className="panel-heading"><div><span className="eyebrow">ACCOUNT CONNECTION</span><h2 id="cloud-account-title">Cloud account</h2><p>Sign-in verifies your identity; it does not synchronize your workspace.</p></div><button className="button secondary compact" type="button" onClick={onClose} aria-label="Close cloud account panel">Close</button></div>
-  <p className="auth-boundary">Your projects, tasks, decisions and backups remain in this browser. Nothing is uploaded, merged or replaced by signing in.</p>
+ return <section hidden={!open} className="panel auth-panel" aria-labelledby="cloud-account-title">
+  <div className="panel-heading"><div><span className="eyebrow">ACCOUNT CONNECTION</span><h2 id="cloud-account-title">Cloud account</h2><p>Sign-in verifies your identity. Company projects/tasks stay local; your separate Personal Planner can sync to your account.</p></div><button className="button secondary compact" type="button" onClick={onClose} aria-label="Close cloud account panel">Close</button></div>
+  <p className="auth-boundary">Signing in does not upload company projects, tasks, decisions or backups. Personal Planner sync is a separate feature; browser-local entries are imported only after you review and approve them.</p>
   {configLoading&&<p role="status">Checking sign-in configuration…</p>}
   {!configLoading&&config?.authConfigured===false&&<p className="auth-message" role="status">Supabase sign-in is not configured. Add SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY to .env, then restart the API server.</p>}
   {!configLoading&&config===null&&<p className="auth-message error" role="alert">{message||"The Company OS API is not reachable."}</p>}

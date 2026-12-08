@@ -552,3 +552,19 @@ Key findings:
 - Positive controls: npm v3.7.4 has registry-reported verified SLSA provenance; its publish workflow uses OIDC/Trusted Publishing and frozen pnpm install, tests/build; CCG records an expected wrapper version and has separate backend argument builders. These controls do not close the separate binary or permission issues.
 
 The report distinguishes ECC documentation claims from behavior in the exact external tagged source. No npx install, binary download, signature verification, wrapper launch, model call or repository mutation was performed. The supporting-code audit remains incomplete.
+
+## Supporting-code audit — Batch 22: cross-provider review consent, sensitive payload redaction and push approval
+
+Static review is recorded in [ECC-SUPPORTING-CODE-AUDIT-BATCH-22.md](./ECC-SUPPORTING-CODE-AUDIT-BATCH-22.md), against pinned ECC commit `4adeee6732a12d1540f49a4d50a38ce8c97f9a53`.
+
+Key findings:
+
+- Astra's underlying CLI correctly refuses Codex calls without `--consent-to-openai` or explicit `ECC_ASTRA_CONSENT=1`. But `commands/astra-review.md` treats command invocation as consent and itself adds `--consent-to-openai`; its frontmatter does not mark the command user-invocation-only. The command does not separately confirm the selected provider, file list or exact payload before sending.
+- Astra sends staged/unstaged/untracked diffs or full explicit file contents into the review prompt without a pre-egress secret scan/redaction step. The path collector has strong repository containment and symlink protections, and the payload has a 200 KB cap; these controls do not detect or redact secrets. The prompt's "no secrets" rubric is post-egress review, not prevention.
+- Santa Loop chooses an external reviewer according to available local CLIs and sends the full review context; it does not obtain explicit per-provider/payload approval before sending. Its frontmatter also lacks a user-invocation-only restriction.
+- Santa Loop's Codex invocation includes `--sandbox read-only`; Gemini and Antigravity paths do not show equivalent verified permission enforcement. The command's own notes acknowledge that Gemini/Antigravity permissions depend on installed runtime and that CCG wrapper presence does not prove read-only behavior.
+- Santa Loop's successful dual-review path automatically runs `git push -u origin HEAD` after both reviewers pass; no separate final user confirmation is documented between the NICE verdict and remote write. A quality verdict does not automatically authorize publication.
+
+Positive controls: Astra's low-level consent guard, Codex read-only sandbox, web/MCP disabling, environment allowlist, workspace-write/no-network fix mode, atomic private report writes, and path/symlink containment; Santa Loop's two-reviewer quality gate, secure temporary prompt handling and escalation path that explicitly does not push.
+
+Tests were read but not executed. No sensitive content was collected or transmitted; no external reviewer was invoked; no fix, commit or push was performed. The overall supporting-code audit remains incomplete.

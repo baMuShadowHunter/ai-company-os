@@ -113,12 +113,13 @@ test("real PostgreSQL: atomic create, dependent task/criteria, concurrent replay
   const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 8 });
   const now = Date.now();
   const clock = () => new Date(now + 5_000).toISOString();
-  const repository = new PostgresWorkspaceImportExecutionRepository(pool, clock);
+  const repository = new PostgresWorkspaceImportExecutionRepository(pool);
   const fixtures = [
     createFixture({ suffix: "atomic", approvalRequestId: "a1000000-0000-4000-8000-000000000001", now }),
     createFixture({ suffix: "rollback", approvalRequestId: "a2000000-0000-4000-8000-000000000002", now }),
     createFixture({ suffix: "membership", approvalRequestId: "a3000000-0000-4000-8000-000000000003", now }),
     createFixture({ suffix: "principal-status", approvalRequestId: "a4000000-0000-4000-8000-000000000004", now }),
+    (() => { const fixture = createFixture({ suffix: "expired", approvalRequestId: "a5000000-0000-4000-8000-000000000005", now }); fixture.expiresAt = new Date(now - 1_000).toISOString(); return fixture; })(),
   ];
   try {
     await pool.query(
@@ -126,6 +127,34 @@ test("real PostgreSQL: atomic create, dependent task/criteria, concurrent replay
       [executorId],
     );
     for (const fixture of fixtures) await insertApprovedFixture(pool, fixture);
+
+    // The approval decision fixture uses a controlled service clock. Execution
+    // must independently reject it once PostgreSQL reports that it has expired.
+    await assert.rejects(
+      repository.execute(command(fixtures[4])),
+      /approved decision, payload digest, policy version or expiry is invalid/i,
+    );
+    const expiredLedger = await pool.query(
+      "SELECT id FROM public.workspace_import_ledger WHERE organization_id=$1 AND approval_request_id=$2",
+      [organizationId, fixtures[4].approvalRequestId],
+    );
+    const expiredApproval = await pool.query(
+      "SELECT state,version FROM public.approval_requests WHERE organization_id=$1 AND id=$2",
+      [organizationId, fixtures[4].approvalRequestId],
+    );
+    const expiredProjects = await pool.query(
+      "SELECT id FROM public.projects WHERE organization_id=$1 AND key='project-expired'",
+      [organizationId],
+    );
+    const expiredTasks = await pool.query(
+      "SELECT id FROM public.tasks WHERE organization_id=$1 AND title='Task expired'",
+      [organizationId],
+    );
+    assert.equal(expiredLedger.rowCount, 0);
+    assert.equal(expiredApproval.rows[0].state, "approved");
+    assert.equal(expiredApproval.rows[0].version, 2);
+    assert.equal(expiredProjects.rowCount, 0);
+    assert.equal(expiredTasks.rowCount, 0);
 
     const visibleMemberships = await withTenantTransaction(pool, organizationId, (client) =>
       client.query("SELECT organization_id,principal_id FROM public.principal_memberships ORDER BY principal_id"),
@@ -179,7 +208,7 @@ test("real PostgreSQL: atomic create, dependent task/criteria, concurrent replay
       [organizationId, fixtures[0].approvalRequestId],
     );
     const approval = await pool.query(
-      "SELECT state,version,consumed_by_principal_id FROM public.approval_requests WHERE organization_id=$1 AND id=$2",
+      "SELECT state,version,consumed_by_principal_id,consumed_at,expires_at,consumed_at < expires_at AS consumed_before_expiry FROM public.approval_requests WHERE organization_id=$1 AND id=$2",
       [organizationId, fixtures[0].approvalRequestId],
     );
     const events = await pool.query(
@@ -200,6 +229,7 @@ test("real PostgreSQL: atomic create, dependent task/criteria, concurrent replay
     assert.equal(approval.rows[0].state, "consumed");
     assert.equal(approval.rows[0].version, 3);
     assert.equal(approval.rows[0].consumed_by_principal_id, executorId);
+    assert.equal(approval.rows[0].consumed_before_expiry, true);
     assert.equal(events.rowCount, 1);
     assert.equal(events.rows[0].from_state, "approved");
     assert.equal(events.rows[0].to_state, "consumed");

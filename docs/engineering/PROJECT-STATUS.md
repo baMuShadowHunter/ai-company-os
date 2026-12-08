@@ -1382,3 +1382,41 @@ The separate Planner backup remains distinct from the main workspace backup; Goo
 - Planner scope remains browser/device-local with a dedicated backup; no Google/cloud sync, recurring schedules, background notifications, inclusion in the main workspace backup, live account operation or deployment is claimed.
 
 No production or external side effect was performed by this checkpoint.
+
+
+## 2026-12-08 Personal Planner cloud-sync checkpoint
+
+### Product decision and implementation
+
+- Founder requirement: Personal Planner tasks, notes, events/reminders and schedule must be shared through a server-side database so the same account can review and update the same Planner from laptop and mobile.
+- Implementation branch: `feat/cloud-personal-planner-sync`; canonical draft PR #22 is stacked on PR #4, which itself depends on PR #3. PR #22 has no submitted independent review. Temporary validation PR #23 was closed unmerged.
+- Proposed architecture decision: `docs/architecture/decisions/0019-private-cloud-backed-personal-planner.md`.
+- Adds one versioned PostgreSQL JSONB document per verified organization/principal. RLS is enabled and forced, requiring both transaction-local `app.organization_id` and `app.principal_id`. Table privileges are restricted to `company_os_runtime`; API/anonymous roles receive no direct access.
+- Adds application validation and Founder RBAC permissions, authenticated GET/PUT endpoints, and PostgreSQL compare-and-swap document versions. A stale device receives a conflict and reloads the latest cloud version rather than silently replacing it.
+- React `/app/` has a responsive Personal Planner for tasks, events, reminders and notes. Existing local string IDs and missing legacy timestamps are preserved. Local-to-cloud import requires explicit review/confirmation, adds only IDs not already present in cloud, and does not delete the local browser copy.
+- The legacy Planner at `/` remains device-local and now links to the signed-in `/app/` workspace. Project/task/decision records in the company workspace remain outside this Personal Planner sync.
+
+### Exact-head verification
+
+- Full configured GitHub Actions run [#48054852616 (#523)](https://github.com/baMuShadowHunter/ai-company-os/actions/runs/48054852616) passed on implementation head `4e7dedb44c82b814efc501654fedaab097838533`.
+- Passed: dependency audit, TypeScript checks, React build, domain/HTTP API tests, Chromium browser interaction and accessibility, PostgreSQL principal/tenant proofs, work-management migration proof, new Personal Planner migration proof (owner-level and cross-tenant isolation, forced RLS and grants), approval/import-ledger migration proof, WorkerInstance proof, authorization transaction proof and transaction-helper tests.
+- The latest PR head includes documentation-only follow-up commits for ADR 0019 and the Supabase setup guide; the code implementation was the exact head tested by run #523.
+- The temporary validation PR #23 is closed unmerged. Canonical PR #22 remains open/draft and stacked on PR #4. No independent review has been submitted on #22.
+
+### Live environment and deployment boundary
+
+- The live AICompany Supabase project is active, but it still has only the first eight identity/RBAC migrations. Live inspection confirms `personal_planner_documents` is absent; the pending work-management `projects`/`tasks` tables are also absent. The new migration is not applied to production.
+- The restricted `company_os_backend` role exists as `LOGIN NOINHERIT NOBYPASSRLS`, with membership in `company_identity_reader` and `company_os_runtime`. A password is configured, but it was not retrieved or exposed. The correct restricted `DATABASE_URL` must be provided as a private deployment secret.
+- The HTTP server still rejects non-loopback host bindings. Public/mobile use therefore requires a deployment decision and a secure HTTPS/reverse-proxy configuration; no hosting target has been configured.
+- The existing live `public.permission_catalog` table still has no RLS policies and its existing security advisory remains unresolved. This Planner change does not alter that table's RLS.
+- No production migration, deployment, external account change or local Planner upload was performed.
+
+### Remaining gates
+
+1. Independent review and CEO review of PRs #3, #4 and #22; merge only in the intended dependency order.
+2. Explicit production migration approval and application of the reviewed Planner migration to AICompany.
+3. Configure the private restricted `DATABASE_URL` and public Supabase URL/publishable key in the eventual hosting environment.
+4. Design and test public API binding behind HTTPS/proxy controls, then verify real-account laptop/mobile use.
+5. Resolve the separate `permission_catalog` RLS advisory before broader production exposure.
+
+Not included in this slice: recurring schedules, background notification delivery, offline write queues, real-time push updates, automatic Google Calendar sync or cross-timezone conversion.

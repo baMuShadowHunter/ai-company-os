@@ -615,3 +615,20 @@ Key findings:
 Positive controls: catalog entries are explicitly copy-only; root Chrome DevTools is package-pinned; Codex template says install/run is a separate choice; GitHub, Supabase and Firecrawl each provide narrower capability options; previous Batches 10–12 cover activation and memory isolation.
 
 No MCP package was installed, no external API invoked, no credential supplied and no GitHub/Supabase/Firecrawl/Confluence data mutated. The supporting-code audit remains incomplete.
+
+## Supporting-code audit — Batch 26: hosted MCP account scope, remote writes and durable data retention
+
+Static review is recorded in [ECC-SUPPORTING-CODE-AUDIT-BATCH-26.md](./ECC-SUPPORTING-CODE-AUDIT-BATCH-26.md), against pinned ECC commit `4adeee6732a12d1540f49a4d50a38ce8c97f9a53`.
+
+Key findings:
+
+- **Vercel:** the root hosted MCP connection uses OAuth and the user grants selected team access. The current tool catalogue includes create/cancel/deploy operations, project/domain changes, firewall updates, and create/edit/decrypt environment-variable operations. This is a privileged build/production integration, not a read-only monitor. Bind team and project scope, and require human confirmation for deployments, secrets and security changes.
+- **Cloudflare:** the three ECC-specific Workers Builds/Bindings/Observability URLs are not listed in the current official product-specific MCP catalogue; their live status and exact tool set remain unverified. Cloudflare's current API MCP at `https://mcp.cloudflare.com/mcp` provides a Code Mode `execute` tool over 2,500+ API endpoints after OAuth scope grant. Its power is broad; use a narrow OAuth grant and explicit resource-bound approval for writes.
+- **ClickHouse:** the hosted Cloud MCP is disabled until enabled by an account owner, uses OAuth/user permissions, and is read-only by design. This is a useful positive control, but SELECT results may still contain sensitive data that leaves the local environment.
+- **Parallel:** hosted search/fetch/decision/research transmits queries and requested URLs to the service; authenticated research is billed. Its current endpoint supports tool selection, so search/fetch-only access can be narrower than the entire surface.
+- **ArcMira:** the server provides separate read and write execution tools; the write set includes monitor/tracker POST/PATCH operations. Premium transcript actions use plan credits. ECC's bearer-key entry does not express a per-tool allowlist.
+- **Memxus:** this is a durable third-party memory service. Its published privacy policy describes retaining saved memories until deletion and sending content for OpenAI embeddings. It needs organizational data approval, retention/deletion and subprocessor review before use as Company OS memory.
+
+Positive controls: provider-specific OAuth, ClickHouse read-only server design, Parallel tool filtering, ArcMira read/write separation and idempotency for writes. Catalog entries are not themselves proof of activation; the existing host-configuration status is captured in prior Batches 10 and 25.
+
+No OAuth, API request, query, project/deployment/firewall mutation, monitor creation, paid action or memory write was performed. The supporting-code audit remains incomplete.

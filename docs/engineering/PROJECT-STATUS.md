@@ -1153,3 +1153,37 @@ No production changes, deployments, OAuth connects, external API requests, MCP c
 5. Keep PR #9 and PR #14 draft until independent security/code review; no implementation PR merge or deployment without separate CEO approval.
 
 No production changes, deployments, external API requests, OAuth connections, MCP calls, social posts, account mutations or Git remote writes were performed. The Company OS remains a documentation-backed build effort, not a connected production MVP.
+
+## 2026-12-08 continuation checkpoint — Jira MCP authority and provenance Batch 28
+
+### Verified documentation state
+
+- Documentation branch: `docs/engineering-master-record`; PR #12 remains open, draft and unmerged against `dev`.
+- Batch 28 report committed: `docs/engineering/ECC-SUPPORTING-CODE-AUDIT-BATCH-28.md` (report commit `4111c84a755c8767dd83b7ca7f7e22254d145f33`).
+- Canonical `ECC-REFERENCE-AUDIT.md` indexed Batch 28 (index commit `24fd07b9331cfdd282f5da7d10e5e27861c9b6ec`).
+- No upstream ECC or Jira package source was modified. No Jira API or tenant operation was performed.
+
+### Audit progress and decisions
+
+- ECC skills: **328/328** individually reviewed at the pinned upstream revision.
+- ECC agents: **72/72** individually reviewed at the pinned upstream revision.
+- Supporting-code audit remains ongoing; dedicated reports and index entries now cover Batches 1–28.
+- ECC's Jira MCP template pins `mcp-atlassian==0.21.0`, but does not set `READ_ONLY_MODE`, `TOOLSETS`, `ENABLED_TOOLS` or `JIRA_PROJECTS_FILTER`.
+- Upstream v0.21.0 source defaults: `READ_ONLY_MODE=false`; unset `ENABLED_TOOLS` includes all tool names; unset/empty `TOOLSETS` enables all 21 toolsets (explicitly verified by its unit tests). Static source extraction found 49 Jira tool registrations (29 read, 20 write). Every write tool has a `check_write_access` decorator, but the guard only blocks when read-only mode is enabled.
+- The “default” toolset subset is six total toolsets (four Jira, two Confluence), but it is not the unset environment behavior in v0.21.0. The ECC template omits a project filter, so it adds no project-level limit beyond the Jira principal's own permissions.
+- v0.21.0 Git tag points to a GitHub-signed commit `c450a161ec630dd57f44a2b15d977debae19eba5`. PyPI records 2026-03-02, artifact SHA-256 values, but no source/wheel provenance attestation and no Trusted Publishing. The upstream repository's `uv.lock` is not used by ECC's `uvx mcp-atlassian==0.21.0` invocation.
+- Upstream has since released v0.24.8. Later release notes describe security hardening for particular HTTP/header/project-filter scenarios; these have not been labeled as definitely exploitable in the current ECC stdio template.
+- ECC's Jira comment command still lacks an exact-text preview-and-approval step before external POST; transition menu display alone is not the user's confirmation.
+- The SocialClaw v0.1.12 provenance and authority issues remain recorded in Batch 27.
+
+Static review only: no package install, MCP server start, runtime environment inspection, Jira connection, API call, issue read/write, comment or transition was performed.
+
+### Next work
+
+1. Move on to the next external-provider surface in the current audit backlog: review the actual Google Workspace host/connector permissions and identify which read, edit, share, move/archive and delete capabilities are in fact available, rather than inferring from the skill alone.
+2. Continue email host/provider authority and outbound-send gates where connector capabilities are declared.
+3. Reconcile Discord announcement automation with release approval, idempotency receipts and failure/retry handling; keep it separate from generic agent messaging.
+4. Consolidate external integrations into a permission register by tenant/account, credential origin/destination, exact operations, read/write scope, outbound data, retention, billing and approval receipt.
+5. Keep PR #9 and PR #14 draft until independent security/code review; no implementation PR merge or deployment without separate CEO approval.
+
+No production changes, deployment, OAuth connection, external API request, Jira/Google/Discord mutation or social post occurred. The Company OS remains a documentation-backed build effort, not a connected production MVP.

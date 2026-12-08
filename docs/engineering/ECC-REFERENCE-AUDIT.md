@@ -632,3 +632,22 @@ Key findings:
 Positive controls: provider-specific OAuth, ClickHouse read-only server design, Parallel tool filtering, ArcMira read/write separation and idempotency for writes. Catalog entries are not themselves proof of activation; the existing host-configuration status is captured in prior Batches 10 and 25.
 
 No OAuth, API request, query, project/deployment/firewall mutation, monitor creation, paid action or memory write was performed. The supporting-code audit remains incomplete.
+
+## Supporting-code audit — Batch 27: SocialClaw v0.1.12 provenance, credential handling and publishing authority
+
+Static review is recorded in [ECC-SUPPORTING-CODE-AUDIT-BATCH-27.md](./ECC-SUPPORTING-CODE-AUDIT-BATCH-27.md), against pinned ECC commit `4adeee6732a12d1540f49a4d50a38ce8c97f9a53` and SocialClaw source commit `ff571089c48801450f1f7c5e8b1c045cc4889154`.
+
+Key findings:
+
+- The exact source revision declaring SocialClaw v0.1.12 is identified. GitHub marks the source commit unsigned; no v0.1.12 tag/release exists. Socket displays `ndesv21` as the npm publisher, but the exact registry tarball integrity, registry signature and provenance attestation were not independently verified.
+- The v0.1.12 package declares MIT, Node >=20, no runtime dependencies and a root-only lockfile. Its only test script is syntax checking. This is a compact dependency surface but thin behavioral evidence.
+- The CLI accepts `SC_BASE_URL` and `--base-url`, stores the selected base URL with the key, and sends the workspace bearer key to that origin. ECC's skill says outbound requests go only to `getsocialclaw.com`; that statement is not enforced against the source's explicit URL override.
+- The CLI writes `~/.socialclaw/config.json` without explicitly setting restrictive file/directory permissions. Effective access depends on OS, umask and home-directory ACLs. The local config's security is separate from the current service policy's statement that server-side workspace keys are encrypted at rest.
+- ECC warns about `--api-key` argv/history exposure, but Telegram `--bot-token` and Discord `--webhook-url` also enter through argv. Prefer secure prompts/stdin/credential stores.
+- The ECC schedule preview/approval/reapproval workflow is a useful human control, but the third-party CLI itself can invoke apply, publish-draft, retry, cancel, delete, disconnect, asset and account-action operations without enforcing that approval sequence.
+- v0.1.12 is a CLI bundle, not the later MCP server. Current official SocialClaw MCP documentation requires v0.1.14 or later for local stdio setup and exposes a broader hosted tool surface.
+- The current official Privacy Policy and Terms describe account identifiers/tokens, media, schedules, provider and AI processing, operational storage and retention, and assign responsibility for workspace activity by agents/automation to the customer. These are current policies reviewed on 2026-12-08, not historical v0.1.12 terms.
+
+Positive controls: exact install version pin, no runtime npm dependencies, explicit MIT license, source revision discoverable, validate/preview/reapprove policy in ECC skill, untrusted fetched content, and current service-side validate/idempotency/delivery inspection features.
+
+No npm install/download, tarball integrity/signature/provenance verification, CLI run, API request, OAuth, account action, upload, publish, retry, delete or external mutation occurred. Current external policy pages are not retroactively attributed to the May 2026 package source. The supporting-code audit remains incomplete.

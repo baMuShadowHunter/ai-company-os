@@ -1347,3 +1347,16 @@ No implementation PR was merged and no production or external side effect was pe
 - The Planner is intentionally still browser/device-local, with its own backup file. It is not included in the main Founder workspace backup, and it has no Google/cloud sync, recurring schedules, background notifications or cross-device persistence. Do not imply otherwise.
 
 No external account, cloud storage, production database or deployment was used by this change.
+
+
+## 2026-12-08 Personal Planner integrity — final exact-head CI
+
+- PR #4 remains correctly stacked on PR #3: `feat/personal-planner-priorities` → `feat/personal-planner-daily-workboard-ci`; base SHA is PR #3 head `d57489a3d5d461cb0410061507027f09f63fbfe0`.
+- Final PR #4 head: `55bea47eadcb5fca9f593d1d6387efbff22716cf`.
+- The Planner now validates actual Gregorian date keys, start/end time ranges, duplicate record IDs, title/details limits and supplied ISO timestamps at persisted-data boundaries. Older records whose timestamps are absent remain explicitly unknown instead of being assigned a fabricated date; notes sort using available update time, creation time and title. Editing an older entry writes new real timestamps.
+- Every Planner mutation persists a candidate collection to localStorage before changing in-memory state. Failed storage writes leave the existing state untouched.
+- Browser tests cover invalid calendar/time/timestamp records, duplicate IDs, oversize content, preservation of malformed backups, two legacy notes without timestamps and a failed-storage write followed by a successful retry.
+- Full configured CI passed on the exact final head in [run #48043813418](https://github.com/baMuShadowHunter/ai-company-os/actions/runs/48043813418). TypeScript, React build, domain/API, browser/accessibility, PostgreSQL tenant/principal, work-management and approval/import schema, WorkerInstance, authorization and transaction-helper stages all passed. The conditional commit-generated-lockfile-to-dev step was skipped for the PR event; artifact preservation passed.
+- Temporary validation PR #21 is closed unmerged. PR #4 stays open/draft and remains based on PR #3; no merge or production action occurred.
+
+The separate Planner backup remains distinct from the main workspace backup; Google/cloud sync, recurrence, background notifications and cross-device persistence remain unimplemented.

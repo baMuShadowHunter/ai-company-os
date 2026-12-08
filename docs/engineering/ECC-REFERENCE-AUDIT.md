@@ -432,3 +432,20 @@ Key findings and decisions:
 - First-party adoption: use prompt hooks for coaching and continuity only; enforce authorization, cancellation, budgets and failure-unknown handling in the Company OS control plane/runtime; track integration capabilities per host.
 
 No hooks, scripts, tests, packages or host runtimes were executed. These are static findings, not reproduced incidents. The ECC supporting-code audit remains incomplete.
+
+
+## Supporting-code audit — Batch 15: hook policy, dispatch and observability
+
+Static review is recorded in [ECC-SUPPORTING-CODE-AUDIT-BATCH-15.md](./ECC-SUPPORTING-CODE-AUDIT-BATCH-15.md), against pinned ECC commit `4adeee6732a12d1540f49a4d50a38ce8c97f9a53`.
+
+Key findings and decisions:
+
+- The Bash composite dispatcher catches a thrown sub-hook exception, logs it and continues. The dedicated BlockNoVerify analyser blocks known unsupported shell cases, but unexpected errors can be re-thrown into that aggregator. The inspected dispatcher tests cover normal denials and GateGuard precedence but do not inject a sub-hook exception. This is a static resilience gap, not a reproduced bypass.
+- Governance Capture's `approval_requested` signal is an audit event printed to stderr with a command fingerprint; the hook returns its original input and does not pause execution, persist a CEO decision or authorize an action. Telemetry is not approval.
+- Hookify can issue PreToolUse denials for valid local block rules and has bounded evaluation. Its tests intentionally expect malformed YAML, invalid regexes and unsupported operators to fail open at the local-rule layer; tracked rules are ignored by default and all local rules are disabled if Git tracking status cannot be verified. It is optional policy overlay, not central authorization.
+- MCP Health Check blocks a failed preflight by default, unless explicit `ECC_MCP_HEALTH_FAIL_OPEN` is configured. PostToolUseFailure handling is recovery after the action and remains non-blocking. HTTP 401/404 can mean a reachable OAuth-protected / POST-only endpoint, not an authorized principal. Workspace-local server configs require opt-in to probe.
+- Config Protection is a useful positive-control local guard (truncation, lstat errors, dangling symlink and per-entry MultiEdit handling), but still requires host invocation and cannot replace server-side policy.
+
+First-party adoption: Company OS mandatory policy evaluation must return explicit allow/deny/unknown; required evaluator errors must not become implicit allow. Governance telemetry, integration reachability, identity and action authorization remain separate state machines. Local hook/skill policies can supplement but never grant permission.
+
+No tests were executed; all findings are static source/configuration/test observations. No bypass, exception, MCP fault or persistence failure was reproduced. The wider supporting-code audit remains incomplete.

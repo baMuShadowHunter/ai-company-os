@@ -1,16 +1,14 @@
 # AI Company OS — implementation progress and delivery roadmap v1
 
-> **Verified update — 2026-12-05:** The authenticated approval lifecycle is now wired end to end through draft creation, paginated CEO inbox reads, version-checked decisions and append-only event history. The React Cloud Account panel shows immutable action snapshots and a human-only approve/reject workflow; recording approval does not execute an action. The durable workspace import ledger migration is applied in isolated PostgreSQL proof alongside work-management and approval schemas. A read-only tenant-scoped ledger repository and authenticated reconciliation endpoint compute source fingerprints server-side and distinguish new/replay/conflict outcomes. CI run #323 passed on commit `a266b8efe826f3a952e9255e4772f815560e1933`. Live Supabase migration application, import target writer, same-transaction target+ledger commit, commit-time target-version revalidation and local/cloud writes remain unverified/disabled.
+> **Verified update — 2026-12-08:** Repository-wide review now distinguishes the current `dev` product baseline from unmerged feature branches. The `dev` branch at `efc4b04dd495950a49e55895a3bf7dae8008c967` contains 291 tracked files, including the React Founder workspace, authenticated project/task API slices, Supabase identity foundations, PostgreSQL repositories/migrations and isolated proofs. The local Founder workspace remains browser-local; the authenticated cloud inventory is read-only. PRs #1/#5/#7/#9/#14 add the import/plan/approval chain on stacked, unmerged branches. Exact-head CI for PR #9 (#47638576853) and PR #14 (#47998927691) passed, but all open PRs remain draft with zero submitted reviews. No end-to-end AI worker, evidence/independent-review workflow, connected Knowledge Factory or production deployment is established.
 
-- Snapshot date: 2026-12-05
-- Branch: `dev`
+- Snapshot date: 2026-12-08
+- Active engineering baseline: `dev` — `efc4b04dd495950a49e55895a3bf7dae8008c967`
+- Default branch: `main` — `478f1452f121252d2519d3e7aa63d0b8bd2fee5e`
 - Product owner: Founder / CEO
 - Product mode: owner-operated personal Company OS
-- Status: living delivery baseline; update this document when implementation evidence changes
-
-> **Verified update — 2026-12-05:** The React Cloud Account panel reads complete paginated project/task inventories (50-item pages, up to 5,000 records per collection), validates page offsets and reported totals, and fails closed on incomplete/oversized inventory. It then displays a read-only migration preview with local/cloud counts, project-key candidate classifications, duplicate/ambiguous identity flags, unsupported local statuses, task identity-review/blocking states, and the original local project status. No local or cloud writes occur. CI run #282 passed on commit `2fd19df0901a575fa42d15103d75d9ac03430aee`; run #281 exposed an outdated test fixture that incorrectly treated the supported `paused` status as unsupported, corrected in #282. The inventory is not transactionally consistent and does not capture per-record versions. Live Supabase runtime configuration, commit-time version checks and migration writes remain unverified/disabled.
-
-> **Workspace data-safety update — 2026-12-04:** The local browser workspace now reads persisted data through a separately tested storage adapter. Malformed JSON, invalid collection shapes and browser storage read failures enter a recovery state instead of silently loading empty collections. Normal writes and normal backup export are blocked while recovery is active; the original raw value can be exported where readable, a known-good JSON backup can be imported, or the owner can explicitly reset that browser workspace. Automated tests cover new, valid, malformed, invalid-shape and storage-unavailable cases. The UI remains localStorage-only; this change does not add cloud sync or agent execution.
+- Status: living delivery baseline; proposals, merged code, unmerged PRs, isolated CI proofs and production operation must be reported separately
+- Canonical project-wide handoff: [Engineering Master Record](../engineering/PROJECT-STATUS.md) on the documentation PR branch
 
 ## React frontend migration — first slice
 
@@ -33,32 +31,36 @@
 
 ## 1. Executive status
 
-**The product direction and several important foundations are documented and tested. The complete AI Company OS is not yet built.**
+**The product direction and important local, backend and database foundations are implemented, but the complete AI Company OS is not yet a connected, end-to-end MVP.**
 
-The repository currently contains three different maturity levels which must not be confused:
+The repository contains three different maturity levels which must not be conflated:
 
-1. **Local founder workspace:** a usable browser-local prototype for projects, tasks, workforce profiles, planning briefs, decisions and exports. It is not connected to the backend and stores data in browser local storage.
-2. **Backend/domain foundations:** several deterministic TypeScript domain modules, identity-context and project application prototypes, PostgreSQL transaction/authorization/tenant proofs, and automated tests. These are bounded components, not a complete secured production application.
-3. **Product architecture and research:** detailed product, security, Knowledge Factory, orchestration, runtime and workflow contracts. Proposed designs are not implemented capabilities.
+1. **Working local product surface:** a Founder workspace for projects, tasks, workforce profiles, Today/overview, planning, decisions and backups. The workspace's canonical data is still stored in browser local storage.
+2. **Backend and database foundations:** authenticated project/task API slices, Supabase identity-context verification, domain/application services, PostgreSQL repositories/migrations, and isolated tenant/authorization/browser proofs exist. These are meaningful foundations, not proof of production operation or a complete policy-controlled application.
+3. **Architecture and research:** execution runtime, orchestration, Knowledge Factory, long-term memory, connector and organizational operating-model designs are documented. Proposed contracts are not implemented capabilities.
 
-No AI employee currently plans, delegates or executes work autonomously inside the product. The role profiles are not connected to model-backed workers. There is no production authentication/session provider, complete authorization service, end-to-end task API, execution broker, Knowledge Factory, live app connector or production deployment.
+No AI employee currently completes the full product loop by receiving a CEO goal, planning with authorized company context, delegating to an assigned specialist, executing through a bounded worker, submitting verifiable artifacts, receiving independent QA and reporting the result to the CEO. The work is not yet an end-to-end autonomous company workflow.
 
 ## 2. Verified repository baseline
 
 | Item | Verified state |
 |---|---|
 | Repository | `baMuShadowHunter/ai-company-os` |
-| Active work branch | `dev` |
-| Snapshot commit | `286e36274d7e111f21b5cea77768c170b92e7a4f` |
-| `main` | Separate and unchanged at `e8a78930ffed79917500b2696680278989f8fffbf` |
-| Latest GitHub Actions run for snapshot | Run #197 (`47279545771`) — completed successfully for `286e362` |
-| CI scope | Type-check, API/domain checks and configured PostgreSQL proofs in that workflow |
-| Frontend persistence | Browser local storage only |
-| Backend persistence | Project and task application/repository prototypes with PostgreSQL integration proofs; no authenticated project/task HTTP API or production migration system |
-| AI execution | Not implemented |
-| Knowledge Factory | Architecture/research only; not implemented |
+| Default branch | `main` — `478f1452f121252d2519d3e7aa63d0b8bd2fee5e` |
+| Active engineering branch | `dev` — `efc4b04dd495950a49e55895a3bf7dae8008c967` |
+| `dev` tree | 291 tracked files; recursive tree was not truncated |
+| Current stack | React 19, TypeScript 5.9, Vite, Node.js 26+, Fastify 5, Supabase PostgreSQL 17, Supabase Auth |
+| Frontend persistence | Browser local storage for the Founder workspace; cloud inventory is a separate read-only view |
+| Backend/API | Authenticated project/task create, get, transition and collection-listing slices are documented in the current `dev` README |
+| AI execution | Not implemented end to end |
+| Knowledge Factory | Architecture/research only; no connected ingestion/retrieval service |
+| Production operation | No production deployment or live migration/write established |
 
-CI success means the checks in that workflow passed for the exact commit. It does not mean the whole product is production-ready.
+The default-branch README is stale: it still describes the repository as initially empty and says implementation choices are not finalized. The substantive codebase and active operating instructions are on `dev`. GitHub also reports `dev` as unprotected with no required status-check contexts. The live PR register and merge dependencies are maintained in the [Engineering Master Record](../engineering/PROJECT-STATUS.md).
+
+Eight PRs are currently open, all draft/unmerged and with zero submitted review records: #1, #3, #4, #5, #7, #9, #12 and #14. PR #9's configured CI run #47638576853 and PR #14's configured CI run #47998927691 passed on their exact heads. These are isolated CI results, not independent review, production acceptance or authorization to merge. PR #13 and #15 were temporary CI-only PRs and are closed unmerged.
+
+CI success means only that the configured checks passed for the exact commit. It does not mean the full product is production-ready.
 
 ## 3. What is implemented today
 
@@ -101,7 +103,7 @@ CI success means the checks in that workflow passed for the exact commit. It doe
 - PostgreSQL tenant transaction helper and proofs for principal/tenant relationships, identity membership lookup, WorkerInstance alternative model and authorization transactions.
 - Strict TypeScript and automated unit/integration proof workflows.
 
-**Limit:** project/task services and repositories are prototypes, not authenticated HTTP routes and are not connected to the local workspace. The authorization engine is injected, not implemented as a production policy service. Review submission/decisions are deliberately gated until evidence verification and an ordinary reviewer-decision permission are defined. Audit/outbox persistence and production migrations are not implemented. The local workspace's project/task status vocabularies are not yet mapped to the backend domain state machines.
+**Limit:** authenticated project/task API slices now exist, but the local Founder workspace still uses browser-local storage as its canonical store and the cloud panel is read-only. Live Supabase sign-in and database reads have not been verified in the recorded evidence. The authorization evaluator is not yet a complete production policy service across every action. Durable audit/outbox integration, full UI/API state mapping, the production task lifecycle and live target-environment acceptance remain incomplete. Review submission/decisions are intentionally gated until evidence registration/verification and independent-review authorization are implemented.
 
 ### 3.4 Research and architecture
 
@@ -148,28 +150,27 @@ Exit criteria:
 
 ### Phase 1 — Secure control-plane foundation
 
-**Status: partial.**
+**Status: partially implemented; the API/identity foundation exists, while live verification and complete control-plane integration remain open.**
 
 Remaining work:
-- Select and implement a real authentication/session provider and account recovery boundary.
-- Complete server-side organization membership and authorization policy evaluation.
-- Complete production database migrations and tenant-safe schema for the selected slice.
-- Build transaction boundaries that atomically persist aggregate state, audit events and outbox records.
-- Treat project/task application services and repositories as existing prototypes; harden their contracts where required.
-- Expose versioned project/task HTTP routes with schemas, stable errors and authenticated request context.
-- Define and test explicit mappings between the browser-local project/task status vocabulary and backend domain states before connecting the UI.
-- Add authorization-denial, cross-tenant, concurrency and rollback tests.
+- Verify real Supabase sign-in, session refresh/revocation, membership and restricted database access in a controlled staging environment.
+- Complete a server-side authorization evaluator for every project/task/workforce/approval command; identity verification and a seeded CEO permission are not a complete policy system.
+- Define and test explicit mappings between the browser-local project/task status vocabulary and backend domain states before synchronizing records.
+- Complete transaction boundaries that atomically persist aggregate state, audit events and outbox records.
+- Exercise the authenticated project/task create/read/update/transition/listing routes against a configured staging database, including authorization-denial, cross-tenant, concurrency and rollback cases.
+- Connect the Founder UI to the API only after data ownership, migration, conflict and recovery behavior are defined; keep the current cloud snapshot read-only until then.
+- Preserve the workspace-import preview/approval/ledger boundary; live executor provisioning and target writes require separate review and explicit approval.
 
 Exit gate:
-- A real signed-in owner can create/read/update a project and create/read/update a task through the API.
+- A real signed-in owner can create/read/update a project and task through the API in staging.
 - Tenant context is derived from verified server-side identity/membership, not trusted request input.
-- Unauthorized and cross-tenant access is denied.
+- Unauthorized and cross-tenant access is denied across all relevant operations.
 - Task/project changes, history and outbox records are durable and transactionally consistent.
-- The UI uses the API rather than browser local storage as its canonical store.
+- The UI's canonical persistence path and recovery behavior are explicit and tested; no local records are silently overwritten or automatically synchronized.
 
 ### Phase 2 — Work lifecycle, evidence and review
 
-**Status: task domain, application service and PostgreSQL repository prototypes exist; evidence/review and end-to-end integration remain incomplete.**
+**Status: task domain/application/PostgreSQL foundations exist. CEO plan decisions, approved-plan-to-Draft conversion and separate high-risk readiness approval are implemented on open stacked PR branches (#5/#7/#9/#14), but these branches are not merged; evidence/review and complete end-to-end integration remain incomplete.**
 
 Remaining work:
 - Align the task contract across UI and backend: expected deliverable, acceptance criteria, evidence policy, owner, scope and dependencies.
@@ -289,20 +290,24 @@ Only after the core platform is trustworthy:
 
 ## 6. What we should build next
 
-The next engineering milestone is **Phase 1: the persisted task application slice**, not more decorative dashboard UI and not a model/agent integration yet.
+The next milestone is **one supervised, evidence-backed work loop**, not another standalone dashboard feature, a broad connector marketplace or a premature autonomous runtime.
 
 Recommended sequence:
-1. Reconcile the existing task domain with the UI task contract and settle the minimal task schema.
-2. Define repository/unit-of-work ports and PostgreSQL task persistence.
-3. Implement task application use cases that authenticate context, authorize commands, perform version-checked transitions and persist audit/outbox records atomically.
-4. Add HTTP routes and integration tests for create, read, revise, assign, start, block, submit, review and completion.
-5. Connect the local workspace to the API only after the API security boundary is real.
 
-The existing pure Task and TaskExecutionRun state machines should be reused and strengthened; do not replace them with model-generated workflow state.
+1. **Review and integrate the existing foundation safely.** Obtain independent review for the stacked PR #1 → #5 → #7 → #9 → #14 chain and separately review PR #3/#4. Reconcile parent/child branch dependencies and exact CI evidence. Do not merge on the strength of green CI alone.
+2. **Select one real pilot workflow.** The MVP baseline requires the Founder to select the first pilot before locking manager/specialist execution details. Do not assume a coding, Payil, school-operations or other pilot without an explicit decision.
+3. **Complete the human-operated work lifecycle for that pilot.** Align the task contract across the UI and API; implement or verify assignment and accountability; persist evidence/artifacts with hashes and provenance; enforce independent reviewer eligibility; and support changes-requested/rework, cancellation and truthful completion reports.
+4. **Prove the full control-plane journey in staging.** A real signed-in owner must create a project/task, review the manager plan, approve only the intended action, assign a qualified person, inspect submitted evidence and receive an independent review result without local/cloud data ambiguity.
+5. **Only then implement one bounded worker path.** Resolve attempt-scoped WorkerInstance credential issuance/delivery first; implement atomic claim, lease, generation fencing, outbox/dispatcher, isolated runtime and capability broker; add stale-worker, revocation, duplicate, interruption and uncertain-side-effect recovery proofs.
+6. **Start Knowledge Factory with one narrow, authorized source.** Validate canonical source identity/version, ACL, freshness, deletion/tombstone, provenance and citations before adding broad ingestion or vector retrieval. Volatile operational facts must continue to come from their authoritative source.
+7. **Keep ECC/provider audit subordinate to the product roadmap.** Convert evidence-backed learnings into first-party permission, execution, memory, retention and integration requirements; do not use audit batch count as a product completion metric.
+
+The existing Task, TaskExecutionRun and ExecutionAttempt state machines should remain the source of business/workflow truth. The orchestration graph may coordinate model steps, but it must not own task permissions, approval state, evidence acceptance or external action authority.
 
 ## 7. Open product decisions to resolve before enabling autonomous execution
 
-These are genuine design questions already surfaced by the domain work:
+These are genuine design questions already surfaced by the domain work. The first pilot workflow and its success criteria are still unselected:
+- Which pilot workflow, users, source systems and success criteria will define the first supervised work loop?
 - Which principal types can be accountable owners: human only, AI manager, or team?
 - Which principal types may independently review which classes of work?
 - How are manual/non-agent tasks distinguished from AI-executed tasks?

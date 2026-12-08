@@ -485,3 +485,20 @@ Key findings and reconciliations:
 Positive controls: exact upstream revision pins; file-level license metadata and local text; attribution preserved in the primary skill after the separate notice was removed; mirrored MIT notices; adaptation/dependency policy; official-distribution warning in the security policy.
 
 All findings are static repository/history/manifest observations. No package build, `npm pack`, SBOM, dependency license scanner, or legal review was performed. The full supporting-code audit remains incomplete.
+
+## Supporting-code audit — Batch 18: dependency locks, third-party licenses and release provenance
+
+Static review is recorded in [ECC-SUPPORTING-CODE-AUDIT-BATCH-18.md](./ECC-SUPPORTING-CODE-AUDIT-BATCH-18.md), against pinned ECC commit `4adeee6732a12d1540f49a4d50a38ce8c97f9a53`.
+
+Key findings and evidence:
+
+- Root `package-lock.json` has 304 dependency paths. Three lock rows have no license field, but all are development-only and were reconciled against their exact upstream releases: `entities@4.5.0` BSD-2-Clause; `mdurl@2.0.0` MIT with a Joyent/Node.js URL-parser notice; `punycode.js@2.3.1` MIT. These are metadata omissions, not evidence that the packages are unlicensed. The npm lock otherwise records MIT, Apache-2.0, ISC, BSD, BlueOak, PSF, Python-2.0, Unlicense and one compound license expression.
+- `.opencode/package-lock.json` has a separate 12-dependency lock and every dependency path has a license field. Root Yarn lock has 296 resolution descriptors and checksums for all external dependency descriptors, but does not carry license fields.
+- `ecc2/Cargo.lock` pins 331 crate entries and registry checksums, but has no license fields. Default Rust features bundle OpenSSL source 3.6.2 through `git2/vendored-openssl`; `rusqlite` enables bundled SQLite. OpenSSL 3.x uses Apache-2.0. The final Rust artifact's embedded notices and complete crate license inventory remain unverified.
+- Python dependency manifests have no committed resolved lockfile. Root/provider, skill-comply and TasteForge dependencies use ranges or unpinned requirements; the taste workflows install those requirements and build a wheel. Functional CI is not a dependency-license report.
+- npm release automation has strong integrity/provenance gates: exact candidate tarball SHA-256, packed-install lifecycle, npm publish provenance and post-publish registry integrity verification; a separate SLSA provenance workflow is present. CI also runs npm signature/high-severity production audit and supply-chain IOC/advisory checks. No actual SBOM/CycloneDX/SPDX dependency-license pipeline was found in the inspected workflows.
+- PI Core is a separate MIT-labeled generated subset of 138 skills and does not include `osint-investigation`; this mitigates that one mixed-license concern for this subset, but not for the root npm package.
+
+Positive controls: committed version/checksum locks, exact upstream license provenance for the three absent npm metadata fields, action/registry integrity controls, exact packed npm artifact verification and SLSA provenance. No installs, builds, `npm pack`, `cargo build`, Python wheel builds, SBOM generation or legal review were executed.
+
+Open work: resolve and assess all Cargo crate licenses and bundled-source notices; lock and scan release Python environments; inspect exact release package contents and emit file-aware license/SBOM notices. Supporting-code audit remains incomplete.

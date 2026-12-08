@@ -1217,3 +1217,52 @@ Static review only: no package install, MCP server start, runtime environment in
 5. Keep PR #9 and PR #14 draft until independent security/code review; no implementation PR merge or deployment without separate CEO approval.
 
 No production changes, deployment, OAuth connection, external API request, Jira/Google/Discord mutation or social post occurred. The Company OS remains a documentation-backed build effort, not a connected production MVP.
+
+
+## 2026-12-08 project-wide repository and roadmap reconciliation
+
+### Verified repository state
+
+- Re-read the current `dev` README, recursive tree, product roadmap, CEO workspace UX blueprint/wireframes, MVP vertical-slice baseline, execution/authorization/Knowledge Factory contracts, relevant ADRs, implementation modules and current PR descriptions/patches.
+- `dev` remains at `efc4b04dd495950a49e55895a3bf7dae8008c967`; its recursive tree contains 291 tracked files and was not truncated.
+- `main` remains the default branch at `478f1452f121252d2519d3e7aa63d0b8bd2fee5e`. Its README still contains an initial-empty-repository statement and does not reflect the actual development codebase.
+- GitHub reports `dev` is not protected and has no required status-check contexts. This was recorded as a branch-governance issue; no settings were changed.
+- Live PR search returned eight open PRs (#1, #3, #4, #5, #7, #9, #12, #14), all draft and unmerged. Submitted review lists are empty for all eight. PR #13 and #15 are closed, unmerged validation-only PRs.
+
+### Exact implementation validation evidence
+
+- PR #9 exact head `532e59a9fb4d398536f2738e751575b767f1a189`: workflow run [#47638576853](https://github.com/baMuShadowHunter/ai-company-os/actions/runs/47638576853) completed successfully. Dependency audit, type-check, React build, domain/API, browser/accessibility and all configured PostgreSQL proofs passed. The conditional generated-lockfile commit step was skipped for this pull-request event; lockfile preservation completed.
+- PR #14 exact head `781a652f2aef1e80cb3f9852495267e341fab0c9`: workflow run [#47998927691](https://github.com/baMuShadowHunter/ai-company-os/actions/runs/47998927691) completed successfully across the same configured validation stages. The PostgreSQL race regression asserts that concurrent task-edit and readiness-request operations cannot both succeed against a stale snapshot.
+- Static inspection of PR #14's four-file patch confirmed the shared task advisory lock, transaction-time revalidation of membership/task/acceptance criteria/approved-plan provenance, and edit rejection while a readiness request is pending. This was a narrow source review, not independent security approval; no review submission exists.
+- Green isolated CI is not production acceptance or permission to merge. The implementation chain remains `#1 → #5 → #7 → #9 → #14`.
+
+### Product-wide status reconciliation
+
+- Founder workspace: useful local browser prototype; the React slice is at `/app/`, legacy UI at `/`; localStorage remains canonical for the local workspace.
+- Cloud: authenticated project/task API slices, Supabase identity foundations and a separate authenticated read-only inventory exist. Live Supabase sign-in/database operation and cloud sync/write flows remain unverified or unimplemented.
+- Manager/planning lifecycle: plan validation/persistence foundations exist. CEO decision, approved-plan-to-Draft conversion, high-risk readiness approval and concurrency protection are on open, unmerged PR branches.
+- Personal Planner: PR #3/#4 remain separate, open/unmerged local-first additions; no Google sync or cross-device persistence is implied.
+- Assignment, durable worker execution and independent evidence review are not complete end to end. Task review submission remains intentionally gated pending evidence verification and independent-review authorization.
+- Execution attempt/run/WorkerInstance domain models and isolated proof exist, but the execution contract still says no atomic claim repository/SQL transaction is implemented; credential issuer/delivery, dispatcher/outbox, isolated runtime, broker and recovery are open.
+- Knowledge Factory remains proposed architecture/research: hybrid historical sync plus authoritative live reads. No connector-backed ingestion and ACL-aware retrieval product is implemented.
+- First pilot workflow and its success criteria remain unselected. The MVP baseline explicitly says not to lock manager/specialist execution details before the Founder chooses the pilot.
+- ECC remains a supporting research stream: 328/328 skill definitions and 72/72 agent definitions reviewed; supporting-code audit through Batch 28, still ongoing. It is not the whole product roadmap.
+
+### Documentation changes made in this checkpoint
+
+- Replaced the stale front sections of this master record with a project-wide state, exact PR/CI evidence, current dependency graph, feature maturity register and next engineering sequence. Master-record update commit: `22c9b981685734563a4952d55676f5277384cd4e`.
+- Aligned `docs/product/implementation-progress-and-delivery-roadmap-v1.md` with the current `dev` API/identity baseline, unmerged plan/approval work, actual Phase 1 gaps and the supervised-work-loop priority. Roadmap update commit: `c3a8026d0c0462422ac27d9e9960381676719f76`.
+- Updated PR #12's description so the proposed documentation change describes project-wide status and ECC audit through Batch 28 rather than only Batches 14–15.
+- The current docs branch is advanced through PR #12. This is documentation-only; no product source, production data, credentials, provider account, migration, cloud sync or deployment was changed.
+
+### Next work — supersedes older ECC-only next-step lists for overall prioritization
+
+1. Obtain independent review of the full `#1 → #5 → #7 → #9 → #14` chain, and separately review `#3/#4`; reconcile dependencies before any CEO-approved merge.
+2. Resolve repository governance: propose protected-branch/ruleset requirements for `dev` and an accurate default-branch landing page. Do not change settings or branches without CEO authorization.
+3. Obtain explicit Founder selection of one first supervised pilot and acceptance criteria.
+4. Complete assignment, artifact/evidence registration, independent review, rework and a staging end-to-end report for that pilot.
+5. Resolve WorkerInstance credential issuance/delivery before implementing atomic claim, lease/fencing, outbox/dispatcher, broker and isolated runtime.
+6. Prototype Knowledge Factory against one authorized source, proving source provenance, ACL, freshness, deletion and citations.
+7. Continue ECC/provider integration review as a secondary stream and translate only verified findings into first-party requirements.
+
+No implementation PR was merged, no branch setting changed, no live migration/write occurred, and no production or external provider action was performed.

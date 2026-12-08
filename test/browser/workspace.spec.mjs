@@ -190,7 +190,7 @@ test("cloud account remains optional when Supabase Auth is not configured",async
  await page.getByRole("button",{name:"Connect account"}).click();
  await expect(page.getByRole("heading",{name:"Cloud account"})).toBeVisible();
  await expect(page.getByText(/Supabase sign-in is not configured/)).toBeVisible();
- await expect(page.getByText(/Nothing is uploaded, merged or replaced/)).toBeVisible();
+ await expect(page.getByText(/Signing in does not upload company projects/)).toBeVisible();
  await expect(page.getByRole("heading",{name:"Overview"})).toBeVisible();
 });
 test("Supabase sign-in verifies organization without uploading browser-local records",async({page})=>{

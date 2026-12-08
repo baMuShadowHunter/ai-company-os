@@ -109,14 +109,19 @@ test("Planner stale-write responses expose the current cloud version without rep
   }
 });
 
-test("Planner API rejects malformed entries and unknown document fields at the HTTP boundary", async () => {
+test("Planner API rejects malformed entries and ignores caller-supplied tenant identity", async () => {
   let writes = 0;
+  let received: { expectedVersion: number; items: unknown[] } | null = null;
   const app = buildApiApp({
     async checkReadiness() { return true; },
     organizationContext: identity(),
     personalPlanner: {
       async read() { throw new Error("unused"); },
-      async replace() { writes += 1; return { ok: true, document: { items: [], version: 1, updatedAt: null } }; },
+      async replace(_context, expectedVersion, items) {
+        writes += 1;
+        received = { expectedVersion, items };
+        return { ok: true, document: { items, version: 1, updatedAt: null } };
+      },
     },
   });
   try {
@@ -129,8 +134,9 @@ test("Planner API rejects malformed entries and unknown document fields at the H
       method: "PUT", url: "/api/v1/personal-planner", headers: authHeaders,
       payload: { expectedVersion: 0, items: [item], organizationId },
     });
-    assert.equal(unknown.statusCode, 400);
-    assert.equal(writes, 0);
+    assert.equal(unknown.statusCode, 200);
+    assert.equal(writes, 1);
+    assert.deepEqual(received, { expectedVersion: 0, items: [item] });
   } finally {
     await app.close();
   }

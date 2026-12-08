@@ -449,3 +449,21 @@ Key findings and decisions:
 First-party adoption: Company OS mandatory policy evaluation must return explicit allow/deny/unknown; required evaluator errors must not become implicit allow. Governance telemetry, integration reachability, identity and action authorization remain separate state machines. Local hook/skill policies can supplement but never grant permission.
 
 No tests were executed; all findings are static source/configuration/test observations. No bypass, exception, MCP fault or persistence failure was reproduced. The wider supporting-code audit remains incomplete.
+
+
+## Supporting-code audit — Batch 16: session lifecycle, background learning and retention
+
+Static review is recorded in [ECC-SUPPORTING-CODE-AUDIT-BATCH-16.md](./ECC-SUPPORTING-CODE-AUDIT-BATCH-16.md), against pinned ECC commit `4adeee6732a12d1540f49a4d50a38ce8c97f9a53`.
+
+Key findings and decisions:
+
+- The script named `session-end.js` is registered on Stop and incrementally stores bounded transcript-derived session summaries. A conditional `claude -p` path can send up to 25 recent turns / 7,000 characters through the user's Claude CLI authentication when the context budget is low or the configured message interval is reached. Mechanical local summaries remain the fallback. This is a data-processing boundary and should be disclosed, scoped and redacted.
+- The asynchronous desktop notification path displays the first 100 characters of the last assistant response on supported macOS/WSL notification surfaces. The inspected run path has no separate per-hook consent check; native notifications may appear on shared/locked displays. Add explicit preview/notification consent.
+- When enabled, the background observer uses a model to create project instincts after repeated patterns; SessionStart can later inject up to six high-confidence instinct actions into context. There is no human review gate in that write-to-injection path. Treat observations and model-proposed instincts as untrusted until reviewed; confidence is not correctness.
+- Observer shutdown checks PID liveness then sends SIGTERM, but does not bind the PID to a start time or verified process identity. PID reuse could signal an unrelated same-user process. The inspected lifecycle tests avoid signaling a live process and stub the shutdown path; no PID-reuse test was found in those files. Static risk only; no signal was sent.
+- Cost snapshot pruning is bounded (default 30 days / 512 snapshots), but the inspected writer appends to `costs.jsonl` and the pruning routine removes only snapshot files. The raw append log has no retention policy established by the inspected path.
+- Host event coverage differs: Codex/Qoder manifests register SessionStart only; Antigravity has a distinct PreToolUse bridge in the checked-in manifest and a separate generator with additional event handlers; Cursor has a broader but different custom event adapter; Claude exposes the widest event set. Record capabilities per host/event and verify installed outputs rather than assuming parity.
+
+Positive controls include bounded summaries, historical-only prior-session injection, configurable session retention, a consent-gated v1 Stop nudge with session lease and one-time private marker, atomic/private cost snapshots, and Antigravity's fail-closed pre-tool bridge. These controls do not establish uniform cross-host behavior or retention of every underlying log.
+
+All findings are static source/configuration/test observations. Tests were read but not executed; no disclosure incident, PID-reuse signal, observer extraction or retention failure was reproduced. The overall supporting-code audit remains incomplete.

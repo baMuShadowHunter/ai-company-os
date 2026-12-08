@@ -38,6 +38,9 @@ test("workspace import execution is one ordered tenant transaction with approval
   assert.match(source, /INSERT INTO public\.task_acceptance_criteria/);
   assert.match(source, /INSERT INTO public\.workspace_import_ledger/);
   assert.match(source, /UPDATE public\.approval_requests/);
+  assert.match(source, /SELECT clock_timestamp\\(\\) AS "databaseNow"/);
+  assert.match(source, /AND expires_at > clock_timestamp\\(\\)/);
+  assert.doesNotMatch(source, /this\\.clock\\(\\)/);
   assert.match(source, /CommitOutcomeUnknownError/);
   assert.match(source, /readOnly: true/);
 });

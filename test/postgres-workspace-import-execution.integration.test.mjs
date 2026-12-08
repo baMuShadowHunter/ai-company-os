@@ -128,6 +128,11 @@ test("real PostgreSQL: atomic create, dependent task/criteria, concurrent replay
     );
     for (const fixture of fixtures) await insertApprovedFixture(pool, fixture);
 
+    const command = (fixture) => ({
+      organizationId, approvalRequestId: fixture.approvalRequestId,
+      expectedApprovalVersion: 2, executorPrincipalId: executorId,
+    });
+
     // The approval decision fixture uses a controlled service clock. Execution
     // must independently reject it once PostgreSQL reports that it has expired.
     await assert.rejects(

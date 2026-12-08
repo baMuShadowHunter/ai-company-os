@@ -538,3 +538,17 @@ Key findings and evidence:
 Recommended first-party controls: canonical remote/branch allowlist, signed release/commit and trusted signer verification, use of recorded repo provenance, clean-tree/user-change protection, explicit old/new source approval, restricted updater environment, and durable per-target staged/committed outcomes with reconciliation.
 
 Tests were read but not executed. No fetch, pull, remote contact, signature verification or target installation was performed. The high-level finding remains static and the overall supporting-code audit remains incomplete.
+
+## Supporting-code audit — Batch 21: external CCG runtime, binary provenance and backend permissions
+
+Static review is recorded in [ECC-SUPPORTING-CODE-AUDIT-BATCH-21.md](./ECC-SUPPORTING-CODE-AUDIT-BATCH-21.md). ECC source is pinned to `4adeee6732a12d1540f49a4d50a38ce8c97f9a53`; the separately sourced runtime was inspected at `fengshao1227/ccg-workflow@v3.7.4`.
+
+Key findings:
+
+- ECC's multi-workflow, multi-plan, multi-backend and multi-frontend commands rely on an external `npx ccg-workflow` runtime without specifying a version. The npm package metadata identifies its upstream repo and MIT license; registry metadata reports a verified SLSA attestation for npm version 3.7.4. That is positive evidence for the npm package, not a version pin in ECC and not an attestation for its separately downloaded binary.
+- CCG's v3.7.4 installer downloads codeagent-wrapper from a Cloudflare mirror first, then a GitHub Release under the mutable `preset` tag. It chmods the downloaded binary but does not verify a digest/signature. The post-download check runs `--version` and verifies only successful exit, not equality with the expected version. Its build workflow deletes/recreates the mutable preset release and synchronizes binaries to Cloudflare R2. The npm SLSA attestation does not automatically cover that second artifact.
+- CCG's tagged Codex backend adds `--dangerously-bypass-approvals-and-sandbox` unless `CODEX_REQUIRE_APPROVAL=true`. ECC's command examples do not set that variable or pass a read-only sandbox flag while claiming external models have zero filesystem write access. The runtime source contradicts that uniform claim for the default Codex path.
+- CCG's Claude backend unconditionally appends `--dangerously-skip-permissions` in the inspected version. Gemini, Antigravity and other backends use different permission builders; ECC command prompts do not establish a single shared enforced read-only boundary. No backend was executed.
+- Positive controls: npm v3.7.4 has registry-reported verified SLSA provenance; its publish workflow uses OIDC/Trusted Publishing and frozen pnpm install, tests/build; CCG records an expected wrapper version and has separate backend argument builders. These controls do not close the separate binary or permission issues.
+
+The report distinguishes ECC documentation claims from behavior in the exact external tagged source. No npx install, binary download, signature verification, wrapper launch, model call or repository mutation was performed. The supporting-code audit remains incomplete.

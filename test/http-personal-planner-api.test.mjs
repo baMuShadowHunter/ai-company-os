@@ -111,7 +111,7 @@ test("Planner stale-write responses expose the current cloud version without rep
 
 test("Planner API rejects malformed entries and ignores caller-supplied tenant identity", async () => {
   let writes = 0;
-  let received: { expectedVersion: number; items: unknown[] } | null = null;
+  let received = null;
   const app = buildApiApp({
     async checkReadiness() { return true; },
     organizationContext: identity(),

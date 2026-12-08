@@ -582,3 +582,20 @@ Key findings and evidence:
 - Read-only basket data, RFQ submission, device authentication and live node qualification are distinct capabilities and must retain separate scopes/approval states.
 
 Tests were read but not executed. No login, API request, RFQ, external model, node qualification, booking or credential transmission was performed. The report distinguishes local bridge enforcement from unverified canonical backend controls. Supporting-code audit remains incomplete.
+
+## Supporting-code audit — Batch 24: Jira, mail, Workspace, social publishing and Discord announcement boundaries
+
+Static review is recorded in [ECC-SUPPORTING-CODE-AUDIT-BATCH-24.md](./ECC-SUPPORTING-CODE-AUDIT-BATCH-24.md), against pinned ECC commit `4adeee6732a12d1540f49a4d50a38ce8c97f9a53`.
+
+Key findings:
+
+- Jira's MCP package is pinned to `mcp-atlassian==0.21.0` and the skill has strong untrusted-ticket guidance, but comment/create/transition operations are externally mutating. The slash-command comment path posts without an explicit preview-and-approve step. The direct REST example supplies Basic auth using JIRA_EMAIL/JIRA_API_TOKEN without validating that configurable JIRA_URL is HTTPS and belongs to the approved tenant origin.
+- Email Ops has a strong draft-confirm-send-verify contract: draft first unless live send was clearly asked for, confirm each send, do not follow agent-directed email text, and verify the Sent copy before claiming success. The repository's skill does not implement the provider transport.
+- Google Workspace Ops is a host-tool workflow; the inspected MCP manifest has no dedicated Google Drive/Docs/Sheets/Slides server. Actual OAuth scopes and sharing/delete/write permissions are host-dependent and not established by this repository.
+- Social Publisher pins its setup instruction to SocialClaw CLI 0.1.12 and requires validated schedule preview plus explicit approval of every post before apply, repeating approval if the schedule changes. It warns that --api-key is process-visible/history-prone and says the user should run login themselves. Exact npm tarball provenance/hash and the upstream source revision for 0.1.12 were not verified; the corresponding v0.1.12 GitHub tag ref returned no commit.
+- Discord release announcements are automatically sent after a successful Release workflow. This is an intentional release-triggered publication path: the workflow checks out the trusted default branch, grants narrow GitHub permissions, validates the Discord webhook host, suppresses mentions, and uses pending/complete idempotency receipts. No dedicated Discord announcement test file was found in the inspected tree.
+- Messages Ops keeps retrieval separate from outbound reply and has no send implementation in the reviewed skill.
+
+Positive controls: pinned Jira MCP version, ticket-content untrusted-data policy, email send approval and Sent verification, social post list preview/reapproval, Discord webhook origin validation, mention suppression, bounded rate-limit retry and receipt state machine, and narrow post-release workflow permissions.
+
+All review is static. No provider request, Jira mutation, mail send, Google Workspace write, social publication, asset upload, Discord announcement, release workflow or test execution occurred. Supporting-code audit remains incomplete.

@@ -46,7 +46,7 @@ const initialApprovalRow = {
   id: approvalRequestId, organizationId, requesterPrincipalId: actorId, state: "approved", version: 2,
   actionType: binding.actionType, targetResourceType: binding.target.resourceType,
   targetResourceId: binding.target.resourceId, payloadHash: binding.payloadHash,
-  policyVersion: "policy-v1", expiresAt: "2026-12-07T10:00:00.000Z",
+  policyVersion: "policy-v1", expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
   decisionOutcome: "approved", decidedByPrincipalId: actorId, decidedAt: "2026-12-06T10:05:00.000Z",
   decisionReason: "CEO reviewed the exact import", decisionFindings: [],
   revokedByPrincipalId: null, revocationReason: null, expiredAt: null,
@@ -69,6 +69,9 @@ function fakePool({ failOnLedger = false, failCommitOnce = false, commitPersists
         async query(sql, values = []) {
           const text = String(sql).replace(/\s+/g, " ").trim();
           state.calls.push({ text, values });
+          if (text === 'SELECT clock_timestamp() AS "databaseNow"') {
+            return { rows: [{ databaseNow: new Date().toISOString() }], rowCount: 1 };
+          }
           if (text.startsWith("BEGIN")) {
             state.begins += 1;
             transactionStarted = true;
@@ -160,7 +163,7 @@ const fixedClock = () => "2026-12-06T11:00:00.000Z";
 
 test("executes project, task, ledger and approval consumption on one transaction/client", async () => {
   const { pool, state } = fakePool();
-  const repository = new PostgresWorkspaceImportExecutionRepository(pool, fixedClock);
+  const repository = new PostgresWorkspaceImportExecutionRepository(pool);
   const result = await repository.execute(input);
   assert.equal(result.status, "executed");
   assert.equal(result.approvalVersion, 3);
@@ -185,7 +188,7 @@ test("executes project, task, ledger and approval consumption on one transaction
 
 test("rolls back all target writes if a later ledger insert fails", async () => {
   const { pool, state } = fakePool({ failOnLedger: true });
-  const repository = new PostgresWorkspaceImportExecutionRepository(pool, fixedClock);
+  const repository = new PostgresWorkspaceImportExecutionRepository(pool);
   await assert.rejects(repository.execute(input), /simulated ledger write failure/);
   assert.equal(state.begins, 1);
   assert.equal(state.commits, 0);
@@ -199,7 +202,7 @@ test("rolls back all target writes if a later ledger insert fails", async () => 
 
 test("replays a fully committed approval from immutable ledger evidence without writing again", async () => {
   const { pool, state } = fakePool();
-  const repository = new PostgresWorkspaceImportExecutionRepository(pool, fixedClock);
+  const repository = new PostgresWorkspaceImportExecutionRepository(pool);
   const first = await repository.execute(input);
   const replay = await repository.execute(input);
   assert.equal(first.status, "executed");
@@ -213,7 +216,7 @@ test("replays a fully committed approval from immutable ledger evidence without 
 
 test("reconciles a COMMIT response loss when the approval and complete ledger are visible", async () => {
   const { pool, state } = fakePool({ failCommitOnce: true, commitPersistsOnFailure: true });
-  const repository = new PostgresWorkspaceImportExecutionRepository(pool, fixedClock);
+  const repository = new PostgresWorkspaceImportExecutionRepository(pool);
   const result = await repository.execute(input);
   assert.equal(result.status, "reconciled");
   assert.equal(state.commitAttempts, 2);
@@ -224,7 +227,7 @@ test("reconciles a COMMIT response loss when the approval and complete ledger ar
 
 test("does not blindly retry when COMMIT outcome cannot be proven as committed", async () => {
   const { pool, state } = fakePool({ failCommitOnce: true, commitPersistsOnFailure: false });
-  const repository = new PostgresWorkspaceImportExecutionRepository(pool, fixedClock);
+  const repository = new PostgresWorkspaceImportExecutionRepository(pool);
   await assert.rejects(repository.execute(input), WorkspaceImportExecutionOutcomeUnknownError);
   assert.equal(state.commitAttempts, 2);
   assert.equal(state.approvalRow.state, "approved");
@@ -234,7 +237,7 @@ test("does not blindly retry when COMMIT outcome cannot be proven as committed",
 
 test("revalidates every mapped owner membership before creating targets", async () => {
   const { pool, state } = fakePool({ omitOwnerMembership: true });
-  const repository = new PostgresWorkspaceImportExecutionRepository(pool, fixedClock);
+  const repository = new PostgresWorkspaceImportExecutionRepository(pool);
   await assert.rejects(repository.execute(input), WorkspaceImportExecutionNotAuthorizedError);
   assert.equal(state.rollbacks, 1);
   assert.equal(state.ledgerWrites, 0);

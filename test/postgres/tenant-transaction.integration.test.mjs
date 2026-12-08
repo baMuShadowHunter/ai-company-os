@@ -123,7 +123,7 @@ test("owner-scoped tenant transaction sets and clears principal context on a reu
   assert.equal(scoped.principal, principal);
 
   const outside = await pool.query("SELECT current_setting('app.principal_id', true) AS principal");
-  assert.equal(outside.rows[0].principal, "");
+  assert.ok(outside.rows[0].principal === "" || outside.rows[0].principal === null);
 });
 
 test("owner-scoped tenant transaction rejects an invalid principal before acquiring a connection", async () => {

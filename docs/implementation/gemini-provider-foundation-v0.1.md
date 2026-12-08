@@ -16,11 +16,11 @@ Gemini is the first planned model provider for the personal Company OS, based on
 
 ## Not yet connected
 
-The adapter is not yet composed into the HTTP server or workforce hiring service. No Gemini API key, model ID, Google Cloud billing account or runtime request has been configured or tested. No claim is made that the Jio consumer subscription pays for API calls.
+The server composition now constructs `GeminiWorkforceRoleDesignModel` when both `GEMINI_API_KEY` and `GEMINI_MODEL` are present and injects it into `WorkforceHiringService`. Without both values, the service receives a fail-closed provider that returns `model_unavailable`; no requisition is created. The authenticated `POST /api/v1/workforce/gap-assessments` route is permission-gated, validates manager/profile/department scope and persists only a requisition proposal that still requires the separate hiring approval lifecycle. No Gemini API key/model ID or live provider request has been configured or verified in CI. The Jio consumer subscription is not treated as Developer API quota.
 
 ## Runtime configuration contract
 
-The next server-composition slice will accept a server-side `GEMINI_API_KEY` and explicit `GEMINI_MODEL`. Keep both in the local `.env` file or hosting secret manager; never commit them or send them in chat. The application should remain usable in local-only mode when the provider is not configured, and role hiring should fail closed with a clear provider-unavailable result.
+The server already accepts a server-side `GEMINI_API_KEY` and explicit `GEMINI_MODEL` through runtime configuration and `.env.example`. Keep both in the local `.env` file or hosting secret manager; never commit them or send them in chat. The application remains usable when the provider is not configured, and role hiring fails closed with a clear provider-unavailable result.
 
 ## Safety and cost controls still required
 

@@ -197,8 +197,8 @@ export function createDraftApproval(input: NewDraftApproval): ApprovalRequest {
  * This module does not authenticate or authorize actors, canonicalize action
  * payloads, calculate payload hashes, execute provider actions, or persist state.
  * The application must verify approver eligibility and current grants. The
- * broker must call consume only after provider reconciliation confirms that the
- * exact approved action occurred.
+ * authorized executor must call consume only after the exact approved action
+ * has been committed or reconciled within its governing transaction.
  */
 export function transitionApproval(
   approval: ApprovalRequest,
@@ -351,7 +351,7 @@ export function transitionApproval(
         consumedByPrincipalId: context.actorPrincipalId,
         consumedAt: context.occurredAt,
       };
-      reason = "Broker confirmed the exact approved provider action.";
+      reason = "The authorized executor committed the exact approved action.";
       break;
     }
 

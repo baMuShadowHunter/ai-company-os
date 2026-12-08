@@ -21,9 +21,61 @@ async function readError(response: Response): Promise<string> {
   try { const body = await response.json() as { error?: { message?: string } }; return body.error?.message ?? "The approval request could not be completed."; }
   catch { return "The approval API returned an unreadable response."; }
 }
-export function ApprovalInbox({ accessToken, context }: { accessToken: string; context: ApprovalContext }) {
+
+function records(value: unknown): Record<string, unknown>[] {
+  return Array.isArray(value) ? value.filter((item): item is Record<string, unknown> => !!item && typeof item === "object" && !Array.isArray(item)) : [];
+}
+function WorkspaceImportEvidence({ payloadSnapshot }: { payloadSnapshot: string }) {
+  let parsed: Record<string, unknown>;
+  try {
+    const value: unknown = JSON.parse(payloadSnapshot);
+    if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Invalid snapshot");
+    parsed = value as Record<string, unknown>;
+  } catch {
+    return <p className="approval-warning">The import snapshot could not be safely rendered. Inspect the original immutable payload before deciding.</p>;
+  }
+  const source = parsed.sourceRecords && typeof parsed.sourceRecords === "object" ? parsed.sourceRecords as Record<string, unknown> : {};
+  const mappings = parsed.principalMappings && typeof parsed.principalMappings === "object" ? parsed.principalMappings as Record<string, unknown> : {};
+  const resolved = mappings.resolved && typeof mappings.resolved === "object" ? mappings.resolved as Record<string, unknown> : {};
+  const decisions = records(parsed.decisions);
+  const projects = records(source.projects);
+  const tasks = records(source.tasks);
+  const people = records(source.people);
+  const projectOwners = resolved.projectOwnerPrincipalIds && typeof resolved.projectOwnerPrincipalIds === "object" ? resolved.projectOwnerPrincipalIds as Record<string, unknown> : {};
+  const taskOwners = resolved.taskAccountableOwnerPrincipalIds && typeof resolved.taskAccountableOwnerPrincipalIds === "object" ? resolved.taskAccountableOwnerPrincipalIds as Record<string, unknown> : {};
+  const preserved = records(resolved.preservedLocalOnlyReferences);
+  const decisionFor = (kind: string, id: unknown) => decisions.find(decision => decision.sourceRecordKind === kind && decision.sourceRecordId === id);
+  return <div className="workspace-import-evidence">
+    <div className="approval-import-summary">
+      <span><strong>{projects.length}</strong> projects</span>
+      <span><strong>{tasks.length}</strong> tasks</span>
+      <span><strong>{people.length}</strong> people</span>
+      <span><strong>{decisions.length}</strong> reviewed decisions</span>
+    </div>
+    <h4>Project decisions</h4>
+    {projects.length ? <ul>{projects.map(project => {
+      const id = project.id;
+      const decision = decisionFor("project", id);
+      return <li key={String(id)}><strong>{String(project.name ?? id)}</strong> <span>{String(decision?.action ?? "No decision")}</span><small>Owner principal: {String(projectOwners[String(id)] ?? "Unresolved")} · Target: {String(decision?.targetRecordId ?? "New target")}</small></li>;
+    })}</ul> : <p>No source projects.</p>}
+    <h4>Task decisions</h4>
+    {tasks.length ? <ul>{tasks.map(task => {
+      const id = task.id;
+      const decision = decisionFor("task", id);
+      return <li key={String(id)}><strong>{String(task.title ?? id)}</strong> <span>{String(decision?.action ?? "No decision")}</span><small>Accountable owner: {String(taskOwners[String(id)] ?? "Not mapped")} · Parent project: {String(task.projectId ?? "Missing")}</small></li>;
+    })}</ul> : <p>No source tasks.</p>}
+    <h4>Preserved local-only references</h4>
+    {preserved.length ? <ul>{preserved.map((item, index) => <li key={index}><strong>{String(item.recordKind)} · {String(item.field)}</strong><small>{String(item.localReference)} — {String(item.reason)}</small></li>)}</ul> : <p>None recorded.</p>}
+    <p className="approval-meta">Imported tasks start as drafts. Local-only data is not silently converted into cloud assignments or project-manager roles.</p>
+  </div>;
+}
+export function ApprovalInbox({ accessToken, context, executionConfigured }: { accessToken: string; context: ApprovalContext; executionConfigured: boolean }) {
   const [items, setItems] = useState<ApprovalItem[]>([]);
   const [total, setTotal] = useState(0);
+  const [approvedImports, setApprovedImports] = useState<ApprovalItem[]>([]);
+  const [executingId, setExecutingId] = useState<string | null>(null);
+  const [executionError, setExecutionError] = useState("");
+  const [executionNotice, setExecutionNotice] = useState("");
   const [offset, setOffset] = useState(0);
   const [refresh, setRefresh] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -37,13 +89,24 @@ export function ApprovalInbox({ accessToken, context }: { accessToken: string; c
     let active = true;
     setLoading(true); setError("");
     const headers = { authorization: "Bearer " + accessToken, "x-organization-id": context.organizationId, accept: "application/json" };
-    fetch("/api/v1/approvals?state=requested&limit=50&offset=" + offset, { headers, cache: "no-store" })
-      .then(async response => { if (!response.ok) throw new Error(await readError(response)); return await response.json() as InboxResponse; })
-      .then(result => { if (!active) return; setItems(current => offset === 0 ? result.page.items : [...current, ...result.page.items]); setTotal(result.page.total); })
+    const requested = fetch("/api/v1/approvals?state=requested&limit=50&offset=" + offset, { headers, cache: "no-store" })
+      .then(async response => { if (!response.ok) throw new Error(await readError(response)); return await response.json() as InboxResponse; });
+    const approved = executionConfigured
+      ? fetch("/api/v1/approvals?state=approved&limit=100&offset=0", { headers, cache: "no-store" })
+          .then(async response => { if (!response.ok) throw new Error(await readError(response)); return await response.json() as InboxResponse; })
+      : Promise.resolve({ page: { items: [], total: 0, limit: 100, offset: 0 } } as InboxResponse);
+    Promise.all([requested, approved])
+      .then(([requestedResult, approvedResult]) => {
+        if (!active) return;
+        setItems(current => offset === 0 ? requestedResult.page.items : [...current, ...requestedResult.page.items]);
+        setTotal(requestedResult.page.total);
+        setApprovedImports(approvedResult.page.items.filter(item =>
+          item.approval.state === "approved" && item.approval.actionType === "company.workspace_import.commit"));
+      })
       .catch(reason => { if (active) setError(reason instanceof Error ? reason.message : "The approval inbox could not be loaded."); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [accessToken, context.organizationId, offset, refresh]);
+  }, [accessToken, context.organizationId, offset, refresh, executionConfigured]);
   const loadHistory = async (approvalRequestId: string) => {
     if (Object.prototype.hasOwnProperty.call(histories, approvalRequestId) || historyLoadingId) return;
     setHistoryLoadingId(approvalRequestId); setHistoryError("");
@@ -79,9 +142,36 @@ export function ApprovalInbox({ accessToken, context }: { accessToken: string; c
       setError(reasonError instanceof Error ? reasonError.message : "The decision could not be saved.");
     } finally { setBusyId(null); }
   };
+  const executeImport = async (item: ApprovalItem) => {
+    const approval = item.approval;
+    if (!executionConfigured || context.principalKind !== "human" || !item.snapshot || executingId || busyId) return;
+    if (!window.confirm("Execute this already-approved workspace import? The server will revalidate the approval, tenant memberships and target versions, then create or reuse the reviewed projects and tasks in one database transaction. Unsupported local-only fields will remain in the immutable ledger evidence.")) return;
+    setExecutingId(approval.id); setExecutionError(""); setExecutionNotice("");
+    try {
+      const response = await fetch("/api/v1/workspace-imports/approval-requests/" + approval.id + "/execute", {
+        method: "POST",
+        headers: { authorization: "Bearer " + accessToken, "x-organization-id": context.organizationId, "content-type": "application/json", accept: "application/json" },
+        body: JSON.stringify({ expectedVersion: approval.version }),
+      });
+      if (!response.ok) throw new Error(await readError(response));
+      const result = await response.json() as { execution?: { status?: string; records?: Array<{ outcome: string }> } };
+      const records = result.execution?.records ?? [];
+      const counts = records.reduce((total, record) => {
+        if (record.outcome === "created") total.created += 1;
+        else if (record.outcome === "reused") total.reused += 1;
+        else if (record.outcome === "skipped") total.skipped += 1;
+        return total;
+      }, { created: 0, reused: 0, skipped: 0 });
+      setExecutionNotice((["replayed", "reconciled"].includes(result.execution?.status ?? "") ? "Previously committed import reconciled" : "Import transaction committed") +
+        `: ${counts.created} created, ${counts.reused} reused, ${counts.skipped} skipped. The approval is consumed.`);
+      setOffset(0); setItems([]); setRefresh(value => value + 1);
+    } catch (reason) {
+      setExecutionError(reason instanceof Error ? reason.message : "The approved import could not be executed.");
+    } finally { setExecutingId(null); }
+  };
   return <section className="approval-inbox" aria-labelledby="approval-inbox-title">
     <div className="approval-inbox-heading"><div><span className="eyebrow">FOUNDER REVIEW · AUTHENTICATED CLOUD DATA</span><h3 id="approval-inbox-title">CEO approval inbox</h3><p>Review the exact immutable action snapshot before making a human decision. Approval does not execute the action.</p></div>
-      <button className="button secondary compact" type="button" onClick={() => { setOffset(0); setItems([]); setRefresh(value => value + 1); }} disabled={loading || !!busyId}>Refresh</button></div>
+      <button className="button secondary compact" type="button" onClick={() => { setOffset(0); setItems([]); setRefresh(value => value + 1); }} disabled={loading || !!busyId || !!executingId}>Refresh</button></div>
     <div className="approval-inbox-count"><strong>{total}</strong><span>requests awaiting a decision</span></div>
     {loading && <p role="status">Loading approval requests…</p>}
     {error && <p className="auth-message error" role="alert">{error}</p>}
@@ -96,7 +186,7 @@ export function ApprovalInbox({ accessToken, context }: { accessToken: string; c
           <div className="approval-card-top"><div><strong>{approval.actionType ?? "Approval request"}</strong><span>{approval.target ? approval.target.resourceType + " · " + approval.target.resourceId : "Target not recorded"}</span></div><span className="approval-version">v{approval.version}</span></div>
           <p className="approval-meta">Submitted {new Date(approval.createdAt).toLocaleString()} · Expires {approval.expiresAt ? new Date(approval.expiresAt).toLocaleString() : "not set"}</p>
           <p className="approval-digest">Payload digest: <code>{approval.payloadHash ?? "Not available"}</code></p>
-          {item.snapshot ? <details className="approval-evidence"><summary>Inspect immutable action payload</summary><pre>{item.snapshot.payloadSnapshot}</pre>{item.snapshot.previewHash && <small>Preview digest: {item.snapshot.previewHash}</small>}</details> : <p className="approval-meta">Immutable payload snapshot is not available; do not approve this request.</p>}
+          {item.snapshot ? <details className="approval-evidence"><summary>Inspect immutable action payload</summary><p className="approval-meta">Structured import review is shown below the original approval evidence.</p>{approval.actionType === "company.workspace_import.commit" ? <WorkspaceImportEvidence payloadSnapshot={item.snapshot.payloadSnapshot} /> : null}<details className="approval-evidence-raw"><summary>View original immutable JSON</summary><pre>{item.snapshot.payloadSnapshot}</pre></details>{item.snapshot.previewHash && <small>Preview digest: {item.snapshot.previewHash}</small>}</details> : <p className="approval-meta">Immutable payload snapshot is not available; do not approve this request.</p>}
           <div className="approval-history-control"><button className="text-button" type="button" onClick={() => void loadHistory(approval.id)} disabled={historyLoadingId === approval.id}>{historyLoadingId === approval.id ? "Loading history…" : histories[approval.id] ? "History loaded" : "Load decision history"}</button></div>
           {historyError && <p className="auth-message error" role="alert">{historyError}</p>}
           {histories[approval.id] && <ol className="approval-history">{histories[approval.id].length ? histories[approval.id].map(event => <li key={event.id}><div><strong>{event.fromState.replaceAll("_"," ")} → {event.toState.replaceAll("_"," ")}</strong><span>v{event.previousVersion} → v{event.newVersion} · {new Date(event.occurredAt).toLocaleString()}</span></div><p>{event.reason}</p><small>{event.actorKind} · {event.actorPrincipalId ?? "System actor"}</small></li>) : <li className="approval-no-history">No state transitions have been recorded yet.</li>}</ol>}
@@ -108,6 +198,25 @@ export function ApprovalInbox({ accessToken, context }: { accessToken: string; c
       })}
     </div>
     {items.length < total && <button className="button secondary compact" type="button" onClick={() => setOffset(value => value + 50)} disabled={loading}>Load more requests</button>}
-    <p className="approval-footnote">Decisions are version-checked and recorded in the append-only approval history. The action broker and execution runtime are separate; this screen cannot run an approved action.</p>
+    <section className="approved-imports" aria-labelledby="approved-imports-title">
+      <div className="approval-inbox-heading"><div><span className="eyebrow">HUMAN-AUTHORIZED EXECUTION</span><h3 id="approved-imports-title">Approved imports ready to execute</h3><p>Only approved workspace imports appear here. Execution is a separate, explicit action and is revalidated by the server.</p></div></div>
+      {executionNotice && <p className="auth-message success" role="status">{executionNotice}</p>}
+      {executionError && <p className="auth-message error" role="alert">{executionError}</p>}
+      {!executionConfigured && <p className="approval-warning">Execution is not configured on this server. No import writes can be started from this screen.</p>}
+      {executionConfigured && context.principalKind !== "human" && <p className="approval-warning">Only a verified human principal can request import execution.</p>}
+      {executionConfigured && approvedImports.length === 0 && <p className="approval-empty">No approved workspace imports are waiting for execution.</p>}
+      {approvedImports.map(item => {
+        const approval = item.approval;
+        const canExecute = executionConfigured && context.principalKind === "human" && !!item.snapshot && !executingId && !busyId;
+        return <article className="approval-card" key={approval.id}>
+          <div className="approval-card-top"><div><strong>{approval.actionType ?? "Workspace import"}</strong><span>{approval.target ? approval.target.resourceType + " · " + approval.target.resourceId : "Target not recorded"}</span></div><span className="approval-version">v{approval.version}</span></div>
+          <p className="approval-meta">Approved request · Expires {approval.expiresAt ? new Date(approval.expiresAt).toLocaleString() : "not set"}</p>
+          <p className="approval-digest">Payload digest: <code>{approval.payloadHash ?? "Not available"}</code></p>
+          {item.snapshot ? <details className="approval-evidence"><summary>Inspect approved import evidence</summary><WorkspaceImportEvidence payloadSnapshot={item.snapshot.payloadSnapshot} /><details className="approval-evidence-raw"><summary>View original immutable JSON</summary><pre>{item.snapshot.payloadSnapshot}</pre></details></details> : <p className="approval-warning">The immutable snapshot is missing. Execution is disabled.</p>}
+          <div className="approval-actions"><button className="button primary compact" type="button" onClick={() => void executeImport(item)} disabled={!canExecute}>{executingId === approval.id ? "Executing…" : "Execute approved import"}</button></div>
+        </article>;
+      })}
+    </section>
+    <p className="approval-footnote">Human decisions and execution are separate. Execution uses one tenant transaction, rechecks the approval and target versions, records immutable ledger evidence, and never retries an unknown COMMIT blindly.</p>
   </section>;
 }

@@ -3,8 +3,9 @@ import { createClient,type Session,type SupabaseClient } from "@supabase/supabas
 import { useMemo } from "react";
 import { buildMigrationPreview } from "./migration-preview";
 import { ApprovalInbox } from "./ApprovalInbox";
+import { ManagerPlanPanel } from "./ManagerPlanPanel";
 import type { WorkspaceState } from "./workspace";
-interface PublicClientConfig{authConfigured:boolean;supabaseUrl?:string;supabasePublishableKey?:string;}
+interface PublicClientConfig{authConfigured:boolean;supabaseUrl?:string;supabasePublishableKey?:string;workspaceImportExecutionConfigured?:boolean;geminiConfigured?:boolean;managerPlanningAvailable?:boolean;}
 interface Organization{organizationId:string;slug:string;displayName:string;status:"active";}
 interface OrganizationContext{principalId:string;principalKind:string;organizationId:string;}
 interface CloudProject{id:string;key:string;name:string;status:string;version:number;}
@@ -95,7 +96,7 @@ export function CloudAccountPanel({onClose,localWorkspace}:{onClose:()=>void;loc
    {verifiedContext&&<p className="auth-verified" role="status">Organization membership verified for {organizations.find(x=>x.organizationId===verifiedContext.organizationId)?.displayName??"selected organization"}.</p>}
    <button className="button secondary" type="button" onClick={signOut} disabled={busy}>{busy?"Signing out…":"Sign out"}</button></div>}
   {verifiedContext&&<section className="cloud-data-panel" aria-labelledby="cloud-data-title">
-   <div className="cloud-data-heading"><div><h3 id="cloud-data-title">Cloud workspace · read-only</h3><p>Separate from browser-local records. No cloud writes or synchronization.</p></div>
+   <div className="cloud-data-heading"><div><h3 id="cloud-data-title">Cloud workspace · read-only</h3><p>Cloud inventory remains read-only. Approved imports require a separate explicit execution action and server-side authorization.</p></div>
     <button className="button secondary compact" type="button" onClick={()=>setRefreshKey(value=>value+1)} disabled={cloudDataLoading}>Refresh</button></div>
    {cloudDataLoading&&<p role="status">Loading cloud projects and tasks…</p>}
    {cloudDataError&&<p className="auth-message error" role="alert">{cloudDataError}</p>}
@@ -119,7 +120,8 @@ export function CloudAccountPanel({onClose,localWorkspace}:{onClose:()=>void;loc
    </div>}
    {cloudData&&<p className="cloud-data-footnote">Complete paginated inventory: {cloudData.projects.length} of {cloudData.projectTotal} projects and {cloudData.tasks.length} of {cloudData.taskTotal} tasks, read at {new Date(cloudData.snapshotAt).toLocaleString()}. This is a read-only snapshot, not a transactionally consistent database snapshot; changes made while pages are being read may require refreshing. Local records are not merged.</p>}
   </section>}
-  {session&&verifiedContext&&<ApprovalInbox accessToken={session.access_token} context={verifiedContext} />}
+  {session&&verifiedContext&&<ApprovalInbox accessToken={session.access_token} context={verifiedContext} executionConfigured={!!config?.workspaceImportExecutionConfigured} />}
+  {session&&verifiedContext&&<ManagerPlanPanel accessToken={session.access_token} context={verifiedContext} projects={cloudData?.projects??[]} planningAvailable={!!config?.managerPlanningAvailable} geminiConfigured={!!config?.geminiConfigured} />}
   {message&&<p className={"auth-message "+messageKind} role={messageKind==="error"?"alert":"status"}>{message}</p>}
  </section>;
 }

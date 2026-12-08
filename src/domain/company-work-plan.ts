@@ -4,6 +4,7 @@ export type WorkRiskLevel = "low" | "medium" | "high";
 
 export interface WorkforceProfileSnapshot {
   readonly id: string;
+  readonly departmentId: string;
   readonly level: WorkforceRoleLevel;
   readonly status: WorkforceProfileStatus;
   readonly capabilities: readonly string[];
@@ -35,6 +36,7 @@ export type CompanyWorkPlanIssueCode =
   | "invalid_plan"
   | "duplicate_workforce_profile"
   | "manager_not_available"
+  | "department_not_available"
   | "work_item_invalid"
   | "duplicate_work_item"
   | "manager_not_available_for_item"
@@ -162,6 +164,7 @@ export function validateCompanyWorkPlan(
     if (
       !isRecord(profile) ||
       !nonBlank(profile.id) ||
+      !nonBlank(profile.departmentId) ||
       !isRoleLevel(profile.level) ||
       !isProfileStatus(profile.status) ||
       !isStringArray(profile.capabilities)
@@ -175,6 +178,8 @@ export function validateCompanyWorkPlan(
     }
     profiles.set(profile.id, profile as unknown as WorkforceProfileSnapshot);
   }
+
+  const activeDepartments = new Set([...profiles.values()].filter((profile) => profile.status === "active").map((profile) => profile.departmentId));
 
   const proposingManager = profiles.get(String(proposingManagerProfileId ?? ""));
   if (!profileIsAvailable(proposingManager, ["executive", "manager"])) {
@@ -213,6 +218,10 @@ export function validateCompanyWorkPlan(
         continue;
       }
       itemIds.add(raw.id);
+
+      if (!activeDepartments.has(raw.departmentId)) {
+        addIssue("department_not_available", path + ".departmentId", "Work items must target a department represented by an active workforce profile.");
+      }
 
       if (raw.acceptanceCriteria.length === 0) {
         addIssue("missing_acceptance_criteria", path + ".acceptanceCriteria", "Every work item needs at least one acceptance criterion.");

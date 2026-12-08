@@ -9,6 +9,11 @@ import {
 
 export interface ManagerWorkforceProfile extends WorkforceProfileSnapshot {
   readonly principalId: string;
+  readonly title: string;
+  readonly mission: string;
+  readonly competencyLimits: string;
+  readonly decisionRights: string;
+  readonly successMeasures: string;
 }
 
 export interface ManagerPlanningAuthorizationPort {
@@ -35,6 +40,15 @@ export interface PlanningWorkforceDirectory {
   ): Promise<readonly ManagerWorkforceProfile[]>;
 }
 
+export interface PlanningTaskSnapshot {
+  readonly id: string;
+  readonly title: string;
+  readonly status: string;
+}
+export interface PlanningTaskReader {
+  listForProject(organizationId: string, projectId: string): Promise<readonly PlanningTaskSnapshot[]>;
+}
+
 export interface ManagerPlanningModelPort {
   proposeWorkItems(input: {
     readonly companyGoal: string;
@@ -42,6 +56,7 @@ export interface ManagerPlanningModelPort {
     readonly project: Pick<Project, "id" | "key" | "name">;
     readonly manager: ManagerWorkforceProfile;
     readonly workforce: readonly ManagerWorkforceProfile[];
+    readonly existingTasks: readonly PlanningTaskSnapshot[];
   }): Promise<unknown>;
 }
 
@@ -70,6 +85,7 @@ export interface ManagerPlanningDependencies {
   readonly authorization: ManagerPlanningAuthorizationPort;
   readonly projects: PlanningProjectReader;
   readonly workforce: PlanningWorkforceDirectory;
+  readonly tasks: PlanningTaskReader;
   readonly model: ManagerPlanningModelPort;
   readonly plans: CompanyWorkPlanRepository;
   readonly ids: ManagerPlanningIdGenerator;
@@ -87,6 +103,7 @@ export type ManagerPlanningErrorCode =
   | "invalid_input"
   | "project_not_found"
   | "manager_profile_unavailable"
+  | "planning_context_unavailable"
   | "invalid_model_output"
   | "planning_model_unavailable";
 
@@ -117,6 +134,41 @@ export class ManagerPlanningService {
 
   constructor(dependencies: ManagerPlanningDependencies) {
     this.dependencies = dependencies;
+  }
+
+  async listForProject(
+    context: OrganizationContext,
+    projectId: string,
+  ): Promise<{ readonly ok: true; readonly items: readonly CompanyWorkPlanDraft[]; readonly profiles: readonly Pick<ManagerWorkforceProfile, "id" | "title" | "level" | "departmentId" | "status" | "capabilities">[] } | { readonly ok: false; readonly code: "forbidden" | "invalid_input" | "project_not_found" | "planning_context_unavailable"; readonly message: string }> {
+    if (!nonBlank(projectId)) return { ok: false, code: "invalid_input", message: "A valid project ID is required." };
+    if (context.principalKind !== "human" && context.principalKind !== "agent") {
+      return { ok: false, code: "forbidden", message: "Only an authorized human or AI manager may view company plans." };
+    }
+    const allowed = await this.dependencies.authorization.isAllowed({
+      actorPrincipalId: context.principalId,
+      organizationId: context.organizationId,
+      permission: "workflow.plan",
+      resourceId: projectId,
+    });
+    if (!allowed) return { ok: false, code: "forbidden", message: "The principal cannot view plans for this project." };
+    const project = await this.dependencies.projects.findById(context.organizationId, projectId);
+    if (!project || project.organizationId !== context.organizationId || project.status !== "active") {
+      return { ok: false, code: "project_not_found", message: "The requested active project was not found." };
+    }
+    try {
+      const [items, profiles] = await Promise.all([
+        this.dependencies.plans.listForProject(context.organizationId, projectId),
+        this.dependencies.workforce.listProfiles(context.organizationId, projectId),
+      ]);
+      return {
+        ok: true,
+        items,
+        profiles: profiles.map(({ id, title, level, departmentId, status, capabilities }) =>
+          ({ id, title, level, departmentId, status, capabilities })),
+      };
+    } catch {
+      return { ok: false, code: "planning_context_unavailable", message: "Manager plan evidence could not be loaded safely." };
+    }
   }
 
   async propose(
@@ -185,6 +237,22 @@ export class ManagerPlanningService {
       };
     }
 
+    let existingTasks: readonly PlanningTaskSnapshot[];
+    try {
+      existingTasks = await this.dependencies.tasks.listForProject(context.organizationId, project.id);
+      if (!Array.isArray(existingTasks) || existingTasks.length > 200 ||
+          existingTasks.some(task => !task || typeof task.id !== "string" || typeof task.title !== "string" ||
+            typeof task.status !== "string")) {
+        throw new Error("The project task context is incomplete or exceeds the 200-task planning limit.");
+      }
+    } catch {
+      return {
+        ok: false,
+        code: "planning_context_unavailable",
+        message: "The current project task context could not be loaded safely. No plan was saved.",
+      };
+    }
+
     let modelOutput: unknown;
     try {
       modelOutput = await this.dependencies.model.proposeWorkItems({
@@ -193,6 +261,7 @@ export class ManagerPlanningService {
         project: { id: project.id, key: project.key, name: project.name },
         manager,
         workforce,
+        existingTasks: existingTasks.map(task => ({ id: task.id, title: task.title, status: task.status })),
       });
     } catch {
       return {

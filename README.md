@@ -20,7 +20,7 @@ Open [http://127.0.0.1:4317](http://127.0.0.1:4317).
 
 Keep the terminal running while using the workspace. The server binds to loopback only; it is not exposed to your network. Export a JSON backup regularly. Browser local storage is not cloud sync and can be lost if browser data is cleared.
 
-**Current limitations:** Supabase AICompany now contains the canonical Founder identity, personal organization, department/workforce schema and an AI hiring-requisition foundation. The Founder account is provisioned; the HR & Talent Manager profile is planned, not active. Server-side Supabase Auth verification and membership lookup are wired to an authenticated identity-context API route, Persisted Founder CEO RBAC is seeded. There is still no sign-in UI, cloud project/task API, browser cloud sync or connected AI execution runtime. The local workspace remains browser-local. There is no connected model provider, autonomous agent execution, persistent server-side database for the UI, account authentication, cross-device sync, external app integration or shared Knowledge Factory in this local UI yet. Do not enter secrets or sensitive financial/identity data.
+**Current status (feature branch / PR #1):** Supabase Auth sign-in and server-side identity/organization verification are implemented in the React `/app` cloud account panel. Project/task APIs and PostgreSQL repositories, workforce/department foundations, CEO approval governance, immutable workspace-import snapshots, and the atomic workspace-import executor are implemented. CI #428 passed type-check, frontend build, domain/API tests, browser/accessibility checks, tenant/RLS proofs, migration checks, real PostgreSQL import execution and repository/transaction integration tests. The CEO can review approved import evidence and explicitly invoke the separately authorized execution endpoint. This is not a production deployment: no live Supabase migration or import write has been performed, and execution remains disabled unless the server is configured with a provisioned service principal and its exact approval-consume grant. The ordinary browser-local workspace is not yet synchronized with cloud projects/tasks; there is no general two-way or cross-device sync. Gemini configuration exists, but a live model request and autonomous manager/specialist execution are not yet verified. The shared Knowledge Factory and continuous source ingestion are still pending. The Founder identity is provisioned; the HR & Talent Manager profile is planned, not active. Do not enter secrets or sensitive financial/identity data.
 
 More details: [Local founder workspace guide](docs/guides/local-founder-workspace-v0.1.md).
 
@@ -28,15 +28,15 @@ More details: [Local founder workspace guide](docs/guides/local-founder-workspac
 
 | Layer | Current implementation | Maturity |
 |---|---|---|
-| Browser UI | React 19 + TypeScript + Vite at `/app/`; legacy HTML/CSS/vanilla JS remains at `/` during migration | First React founder-workspace slice is implemented and local-only; see [ADR 0014](docs/architecture/decisions/0014-react-frontend-pilot.md) |
+| Browser UI | React 19 + TypeScript + Vite at `/app/`; legacy HTML/CSS/vanilla JS remains at `/` during migration | Founder workspace, Supabase sign-in, CEO approval review and gated approved-import execution UI; general cloud sync is not implemented |
 | Runtime | Node.js 26.14+ | Implemented |
 | Backend language | TypeScript 5.9, strict mode | Implemented |
 | HTTP API | Fastify 5 | Implemented |
-| Database | Supabase PostgreSQL 17 | Schema, access roles and repository foundations; app runtime still needs configured credentials and end-to-end verification |
-| Authentication | Supabase Auth | Server-side token verification and organization context foundation; browser sign-in flow not implemented |
+| Database | Supabase PostgreSQL 17 | Tenant-scoped schemas, RLS, approval/import ledger, atomic import repository and isolated PostgreSQL CI proofs; live deployment and production credentials remain gated |
+| Authentication | Supabase Auth | Browser sign-in and server-side token/organization verification implemented; live production configuration is not verified |
 | Object storage | Supabase private Storage | Private bucket and server adapter foundation; resource authorization and artifact API integration remain |
-| AI provider | Gemini Developer API | Workforce role-design adapter; API key/model configuration and a live request are not yet verified |
-| Tests | Node.js test runner, JavaScript `.mjs` tests, PostgreSQL integration proofs | Implemented; CI is the authoritative check |
+| AI provider | Gemini Developer API | Workforce role-design adapter is composed into the authenticated hiring service; API key/model and live request are not yet verified |
+| Tests | Node.js test runner, JavaScript `.mjs` tests, PostgreSQL integration proofs | CI #428 passed the applicable type-check, build, browser, RLS, migration and PostgreSQL suites; production QA remains separate |
 
 **Why GitHub may show JavaScript:** automated tests use `.mjs`, and the legacy workspace at `/` remains HTML/CSS/vanilla JavaScript while the React + TypeScript app at `/app/` is the active frontend pilot. Backend and application/domain layers are TypeScript `.ts`. The React migration is underway, not complete across every surface.
 

@@ -1,5 +1,6 @@
 import type { Pool, PoolClient } from "pg";
 import {
+  createDraftApproval,
   transitionApproval,
   type ApprovalCommand,
   type ApprovalRequest,
@@ -8,14 +9,14 @@ import {
   type NewDraftApproval,
 } from "../../domain/approval.ts";
 import { canonicalizeSourcePayload } from "../../domain/source-import-identity.ts";
-import type { ApprovalEventRecord, ApprovalInboxItem, ApprovalListOptions, ApprovalPayloadSnapshot, ApprovalTransitionInput } from "../../application/approvals/approval-service.ts";
+import type { ApprovalEventRecord, ApprovalInboxItem, ApprovalListOptions, ApprovalPayloadSnapshot, ApprovalTransitionInput, CreateApprovalRequestInput } from "../../application/approvals/approval-service.ts";
 import { withTenantTransaction } from "./tenant-transaction.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 interface ApprovalEventRow { readonly id: string; readonly approvalRequestId: string; readonly fromState: string; readonly toState: string; readonly actorPrincipalId: string | null; readonly actorKind: string; readonly previousVersion: number; readonly newVersion: number; readonly reason: string; readonly eventPayload: unknown; readonly occurredAt: Date | string; }
 interface ApprovalSnapshotRow { readonly action_type: string; readonly target_resource_type: string; readonly target_resource_id: string; readonly payload_hash: string; readonly preview_hash: string | null; readonly payload_snapshot: string; }
-interface ApprovalRow {
+export interface ApprovalRow {
   readonly id: string; readonly organizationId: string; readonly requesterPrincipalId: string;
   readonly state: string; readonly version: number; readonly actionType: string | null;
   readonly targetResourceType: string | null; readonly targetResourceId: string | null;
@@ -38,7 +39,7 @@ function nullableTimestamp(value: Date | string | null, label: string): string |
 function validState(value: string): value is ApprovalState {
   return ["draft","requested","approved","rejected","changes_requested","expired","revoked","consumed"].includes(value);
 }
-function toApproval(row: ApprovalRow): ApprovalRequest {
+export function toApproval(row: ApprovalRow): ApprovalRequest {
   if (!validState(row.state)) throw new Error("PostgreSQL returned an unknown approval state.");
   const target = row.actionType === null ? null : {
     resourceType: row.targetResourceType ?? "",
@@ -73,7 +74,7 @@ function toApproval(row: ApprovalRow): ApprovalRequest {
     createdAt: timestamp(row.createdAt, "creation"), updatedAt: timestamp(row.updatedAt, "update"),
   };
 }
-const RETURNING = `id, organization_id AS "organizationId", requester_principal_id AS "requesterPrincipalId",
+export const APPROVAL_RETURNING_COLUMNS = `id, organization_id AS "organizationId", requester_principal_id AS "requesterPrincipalId",
  state, version, action_type AS "actionType", target_resource_type AS "targetResourceType",
  target_resource_id AS "targetResourceId", payload_hash AS "payloadHash", policy_version AS "policyVersion",
  expires_at AS "expiresAt", decision_outcome AS "decisionOutcome", decided_by_principal_id AS "decidedByPrincipalId",
@@ -81,6 +82,7 @@ const RETURNING = `id, organization_id AS "organizationId", requester_principal_
  revoked_by_principal_id AS "revokedByPrincipalId", revocation_reason AS "revocationReason",
  expired_at AS "expiredAt", consumed_by_principal_id AS "consumedByPrincipalId",
  consumed_at AS "consumedAt", created_at AS "createdAt", updated_at AS "updatedAt"`;
+const RETURNING = APPROVAL_RETURNING_COLUMNS;
 function validateSnapshot(command: Extract<ApprovalCommand, { type: "request" }>, snapshot: ApprovalPayloadSnapshot | undefined): ApprovalPayloadSnapshot {
   if (!snapshot) throw new TypeError("A canonical immutable payload snapshot is required when requesting approval.");
   if (!snapshot || !snapshot.target || typeof snapshot.target.resourceType !== "string" || typeof snapshot.target.resourceId !== "string" ||
@@ -131,6 +133,60 @@ export class PostgresApprovalRepository {
       const row = result.rows[0];
       if (!row) throw new Error("Approval draft insert returned no row.");
       return toApproval(row);
+    });
+  }
+
+  async createRequested(input: CreateApprovalRequestInput): Promise<ApprovalTransitionResult> {
+    if (!UUID.test(input.draft.organizationId) || !UUID.test(input.draft.requesterPrincipalId) ||
+        !UUID.test(input.draft.id) || !UUID.test(input.context.actorPrincipalId) ||
+        input.draft.requesterPrincipalId !== input.context.actorPrincipalId || input.context.expectedVersion !== 0) {
+      throw new TypeError("Atomic approval request requires matching organization actor, valid IDs and initial version zero.");
+    }
+    const draft = createDraftApproval(input.draft);
+    const result = transitionApproval(draft, input.command, input.context);
+    if (!result.ok) return result;
+    const snapshot = validateSnapshot(input.command, input.snapshot);
+    return withTenantTransaction(this.pool, input.draft.organizationId, async (client: Pick<PoolClient, "query">) => {
+      await client.query(
+        `INSERT INTO public.approval_requests (id, organization_id, requester_principal_id, created_at, updated_at)
+         VALUES ($1::uuid,$2::uuid,$3::uuid,$4::timestamptz,$4::timestamptz)`,
+        [input.draft.id, input.draft.organizationId, input.draft.requesterPrincipalId, input.draft.createdAt],
+      );
+      await client.query(
+        `INSERT INTO public.approval_payload_snapshots
+          (organization_id,approval_request_id,action_type,target_resource_type,target_resource_id,payload_hash,preview_hash,payload_snapshot)
+         VALUES ($1::uuid,$2::uuid,$3,$4,$5,$6,$7,$8)`,
+        [input.draft.organizationId,input.draft.id,snapshot.actionType,snapshot.target.resourceType,
+          snapshot.target.resourceId,snapshot.payloadHash,snapshot.previewHash,snapshot.payloadSnapshot],
+      );
+      const next = result.approval;
+      const updated = await client.query<ApprovalRow>(
+        `UPDATE public.approval_requests SET
+           state=$3,version=$4,action_type=$5,target_resource_type=$6,target_resource_id=$7,
+           payload_hash=$8,policy_version=$9,expires_at=$10,decision_outcome=$11,
+           decided_by_principal_id=$12,decided_at=$13,decision_reason=$14,decision_findings=$15::jsonb,
+           revoked_by_principal_id=$16,revocation_reason=$17,expired_at=$18,
+           consumed_by_principal_id=$19,consumed_at=$20,updated_at=$21
+         WHERE organization_id=$1::uuid AND id=$2::uuid AND version=0
+         RETURNING ${RETURNING}`,
+        [input.draft.organizationId,input.draft.id,next.state,next.version,next.actionType,
+          next.target?.resourceType ?? null,next.target?.resourceId ?? null,next.payloadHash,next.policyVersion,
+          next.expiresAt,next.decision?.outcome ?? null,next.decision?.decidedByPrincipalId ?? null,
+          next.decision?.decidedAt ?? null,next.decision?.reason ?? null,
+          next.decision ? JSON.stringify(next.decision.findings) : null,next.revokedByPrincipalId,
+          next.revocationReason,next.expiredAt,next.consumedByPrincipalId,next.consumedAt,next.updatedAt],
+      );
+      if (!updated.rows[0]) throw new ApprovalVersionConflictError();
+      await client.query(
+        `INSERT INTO public.approval_events
+          (organization_id,approval_request_id,from_state,to_state,actor_principal_id,actor_kind,
+           previous_version,new_version,reason,event_payload,occurred_at)
+         VALUES ($1::uuid,$2::uuid,$3,$4,$5::uuid,$6,$7,$8,$9,$10::jsonb,$11::timestamptz)`,
+        [input.draft.organizationId,input.draft.id,result.event.from,result.event.to,
+          input.context.actorPrincipalId,input.actorKind,result.event.previousVersion,result.event.newVersion,
+          result.event.reason,JSON.stringify({ commandType: "request" }),result.event.occurredAt],
+      );
+      return { ok: true, approval: toApproval(updated.rows[0]), event: result.event };
     });
   }
 

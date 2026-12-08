@@ -17,3 +17,24 @@ test("Gemini configuration remains an explicit key and model pair",()=>{
  assert.throws(()=>readCompanyOsRuntimeConfig({GEMINI_API_KEY:"key"}),/GEMINI_API_KEY and GEMINI_MODEL/);
  assert.equal(readCompanyOsRuntimeConfig({GEMINI_API_KEY:"key",GEMINI_MODEL:"gemini-2.5-pro"})?.geminiModel,"gemini-2.5-pro");
 });
+
+test("workspace import approval requires an explicit paired server policy and bounded expiry",()=>{
+ const policy={WORKSPACE_IMPORT_APPROVAL_POLICY_VERSION:"workspace-import-policy-v1",WORKSPACE_IMPORT_APPROVAL_TTL_SECONDS:"3600"};
+ assert.throws(()=>readCompanyOsRuntimeConfig({...auth,DATABASE_URL:database,WORKSPACE_IMPORT_APPROVAL_POLICY_VERSION:policy.WORKSPACE_IMPORT_APPROVAL_POLICY_VERSION}),/configured together/);
+ assert.throws(()=>readCompanyOsRuntimeConfig({...auth,DATABASE_URL:database,...policy,WORKSPACE_IMPORT_APPROVAL_TTL_SECONDS:"59"}),/between 60 and 2592000/);
+ assert.throws(()=>readCompanyOsRuntimeConfig({...auth,DATABASE_URL:database,...policy,WORKSPACE_IMPORT_APPROVAL_TTL_SECONDS:"1h"}),/configuration is invalid/);
+ assert.throws(()=>readCompanyOsRuntimeConfig({...policy}),/requires authenticated Supabase and PostgreSQL/);
+ const config=readCompanyOsRuntimeConfig({...auth,DATABASE_URL:database,...policy});
+ assert.equal(config?.workspaceImportApprovalPolicyVersion,policy.WORKSPACE_IMPORT_APPROVAL_POLICY_VERSION);
+ assert.equal(config?.workspaceImportApprovalTtlSeconds,3600);
+});
+
+test("workspace import executor identity is server-only, UUID-validated and opt-in",()=>{
+ const policy={WORKSPACE_IMPORT_APPROVAL_POLICY_VERSION:"workspace-import-policy-v1",WORKSPACE_IMPORT_APPROVAL_TTL_SECONDS:"3600"};
+ const executorId="44000000-0000-4000-8000-000000000004";
+ assert.throws(()=>readCompanyOsRuntimeConfig({WORKSPACE_IMPORT_EXECUTOR_PRINCIPAL_ID:executorId}),/requires the workspace import approval policy configuration/);
+ assert.throws(()=>readCompanyOsRuntimeConfig({...auth,DATABASE_URL:database,...policy,WORKSPACE_IMPORT_EXECUTOR_PRINCIPAL_ID:"not-a-uuid"}),/valid UUID/);
+ const config=readCompanyOsRuntimeConfig({...auth,DATABASE_URL:database,...policy,WORKSPACE_IMPORT_EXECUTOR_PRINCIPAL_ID:executorId});
+ assert.equal(config?.workspaceImportExecutorPrincipalId,executorId);
+ assert.equal(readCompanyOsRuntimeConfig({...auth,DATABASE_URL:database,...policy})?.workspaceImportExecutorPrincipalId,undefined);
+});

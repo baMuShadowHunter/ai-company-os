@@ -23,10 +23,6 @@ interface ProjectRow {
   readonly updatedAt: Date | string;
 }
 
-interface MembershipRow {
-  readonly principalId: string;
-}
-
 function toTimestamp(value: Date | string): string {
   const date = value instanceof Date ? value : new Date(value);
   if (!Number.isFinite(date.getTime())) {
@@ -85,23 +81,12 @@ export class PostgresProjectRepository implements ProjectRepositoryPort {
               project.createdByPrincipalId,
             ]),
           ];
-          const membershipResult = await client.query<MembershipRow>(
-            `SELECT principal_id AS "principalId"
-               FROM public.principal_memberships
-              WHERE organization_id = $1::uuid
-                AND principal_id = ANY($2::uuid[])
-                AND status = 'active'
-                AND valid_from <= CURRENT_TIMESTAMP
-                AND (valid_until IS NULL OR valid_until > CURRENT_TIMESTAMP)
-              FOR SHARE`,
-            [project.organizationId, requiredPrincipals],
+          const required = [...requiredPrincipals].sort();
+          const membershipResult = await client.query<{ authorized: boolean }>(
+            "SELECT public.company_os_lock_active_tenant_principals($1::uuid,$2::uuid[]) AS authorized",
+            [project.organizationId, required],
           );
-          const activePrincipals = new Set(
-            membershipResult.rows.map((row) => row.principalId),
-          );
-          if (requiredPrincipals.some((id) => !activePrincipals.has(id))) {
-            throw new ProjectPrincipalNotActiveMemberError();
-          }
+          if (membershipResult.rows[0]?.authorized !== true) throw new ProjectPrincipalNotActiveMemberError();
 
           const inserted = await client.query<ProjectRow>(
             `INSERT INTO public.projects

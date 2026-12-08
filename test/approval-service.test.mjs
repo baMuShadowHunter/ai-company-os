@@ -10,6 +10,7 @@ function setup(allowed=true) {
  const calls=[];
  const repository={
   async createDraft(input){calls.push({type:"draft",input});return{...input,state:"draft",version:0,actionType:null,target:null,payloadHash:null,policyVersion:null,expiresAt:null,decision:null,revokedByPrincipalId:null,revocationReason:null,expiredAt:null,consumedByPrincipalId:null,consumedAt:null,updatedAt:input.createdAt};},
+  async createRequested(input){calls.push({type:"createRequested",input});return{ok:true,approval:{...input.draft,state:"requested",version:1,actionType:input.command.actionType,target:input.command.target,payloadHash:input.command.payloadHash,policyVersion:input.command.policyVersion,expiresAt:input.command.expiresAt,decision:null,revokedByPrincipalId:null,revocationReason:null,expiredAt:null,consumedByPrincipalId:null,consumedAt:null,updatedAt:input.context.occurredAt},event:{}};},
   async list(org,options){calls.push({type:"list",org,options});return{items:[],total:0,...options};},
   async events(org,id){calls.push({type:"events",org,id});return[];},
   async transition(input){calls.push({type:"transition",input});return null;}
@@ -77,4 +78,24 @@ test("approval event history requires approval.read and stays bound to the authe
  assert.equal(calls[0].input.permission,"approval.read");
  assert.equal(calls[0].input.resourceId,"a1000000-0000-4000-8000-000000000001");
  assert.deepEqual(calls[1],{type:"events",org,id:"a1000000-0000-4000-8000-000000000001"});
+});
+
+test("atomic approval request requires approval.request and creates the request as one repository operation",async()=>{
+ const {service,calls}=setup();
+ const command={type:"request",actionType:"company.workspace_import.commit",target:{resourceType:"company_workspace_import",resourceId:"workspace-a"},payloadHash:"sha256:"+"a".repeat(64),policyVersion:"policy-v1",expiresAt:"2026-12-05T11:00:00.000Z"};
+ const snapshot={actionType:command.actionType,target:command.target,payloadHash:command.payloadHash,previewHash:null,payloadSnapshot:'{"actionType":"company.workspace_import.commit"}'};
+ const result=await service.createRequest(human,command,snapshot);
+ assert.equal(result.ok,true);
+ assert.equal(calls[0].type,"authorization");
+ assert.equal(calls[0].input.permission,"approval.request");
+ assert.equal(calls[1].type,"createRequested");
+ assert.equal(calls[1].input.draft.requesterPrincipalId,human.principalId);
+ assert.equal(calls[1].input.context.expectedVersion,0);
+ assert.equal(calls[1].input.actorKind,"human");
+ assert.deepEqual(calls[1].input.snapshot,snapshot);
+});
+test("unauthorized principals cannot create an atomic approval request",async()=>{
+ const {service,calls}=setup(false);
+ await assert.rejects(()=>service.createRequest(human,{type:"request",actionType:"x",target:{resourceType:"x",resourceId:"y"},payloadHash:"sha256:"+"a".repeat(64),policyVersion:"v1",expiresAt:"2026-12-05T11:00:00.000Z"},{actionType:"x",target:{resourceType:"x",resourceId:"y"},payloadHash:"sha256:"+"a".repeat(64),previewHash:null,payloadSnapshot:"{}"}),ApprovalForbiddenError);
+ assert.equal(calls.length,1);
 });

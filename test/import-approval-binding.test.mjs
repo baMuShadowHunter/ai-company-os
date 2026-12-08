@@ -2,17 +2,28 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createImportApprovalBinding } from "../src/domain/import-approval-binding.ts";
 import { fingerprintSourceRecord } from "../src/domain/source-import-identity.ts";
+import { resolveImportPrincipalMappings } from "../src/domain/import-principal-mapping.ts";
 const organizationId = "10000000-0000-4000-8000-000000000001";
 const workspaceId = "workspace-a";
-const preview = { workspaceId, generatedAt: "2026-12-05T10:00:00.000Z", writesEnabled: false, projects: [{ localProjectId: "local-p1", status: "candidate_create", cloudStatusMapping: "direct" }], tasks: [{ localTaskId: "local-t1", status: "manual_identity_review" }], cloudVersions: { projects: [{ id: "cloud-p1", version: 4 }], tasks: [{ id: "cloud-t1", version: 2 }] } };
-const sourceRecords = { projects: [{ id: "local-p1", name: "Project", status: "active" }], tasks: [{ id: "local-t1", title: "Task", projectId: "local-p1", description: "Do the task" }] };
+const principalId = "20000000-0000-4000-8000-000000000001";
+const sourcePeople = [{ id: "local-person-1", name: "Project Owner" }];
+const reviewedPrincipalMappings = [{ localPersonId: "local-person-1", principalId }];
+const preview = { workspaceId, sourceCounts: { people: 1 }, generatedAt: "2026-12-05T10:00:00.000Z", writesEnabled: false, projects: [{ localProjectId: "local-p1", status: "candidate_create", cloudStatusMapping: "direct" }], tasks: [{ localTaskId: "local-t1", status: "manual_identity_review" }], cloudVersions: { projects: [{ id: "cloud-p1", version: 4 }], tasks: [{ id: "cloud-t1", version: 2 }] } };
+const sourceRecords = { people: sourcePeople, projects: [{ id: "local-p1", name: "Project", status: "active", owner: "local-person-1" }], tasks: [{ id: "local-t1", title: "Task", projectId: "local-p1", description: "Do the task" }] };
 const projectFingerprint = fingerprintSourceRecord("mapping-v1", sourceRecords.projects[0]);
 const taskFingerprint = fingerprintSourceRecord("mapping-v1", sourceRecords.tasks[0]);
 const decisions = [
   { sourceRecordKind: "project", sourceRecordId: "local-p1", sourceFingerprint: projectFingerprint, action: "create", targetRecordId: null, expectedTargetVersion: null, statusDecision: null },
   { sourceRecordKind: "task", sourceRecordId: "local-t1", sourceFingerprint: taskFingerprint, action: "reuse", targetRecordId: "cloud-t1", expectedTargetVersion: 2, statusDecision: null },
 ];
-function build(overrides = {}) { return createImportApprovalBinding({ organizationId, sourceWorkspaceId: workspaceId, mappingContractVersion: "mapping-v1", preview, decisions, sourceRecords, ...overrides }); }
+const principalMappingResolution = resolveImportPrincipalMappings({
+  people: sourcePeople,
+  projects: sourceRecords.projects,
+  tasks: sourceRecords.tasks,
+  directory: [{ id: principalId, status: "active" }],
+  mappings: reviewedPrincipalMappings,
+});
+function build(overrides = {}) { return createImportApprovalBinding({ organizationId, sourceWorkspaceId: workspaceId, mappingContractVersion: "mapping-v1", preview, decisions, sourceRecords, reviewedPrincipalMappings, principalMappingResolution, ...overrides }); }
 test("approval binding names a narrow action and exact tenant/workspace target", () => {
   const binding = build();
   assert.equal(binding.actionType, "company.workspace_import.commit");
@@ -62,6 +73,9 @@ test("the immutable approval snapshot contains the complete source project and t
   const binding = build();
   assert.match(binding.immutableSnapshot, /"sourceRecords"/);
   assert.match(binding.immutableSnapshot, /"Do the task"/);
+  assert.match(binding.immutableSnapshot, /"Project Owner"/);
+  assert.match(binding.immutableSnapshot, /"principalMappings"/);
+  assert.match(binding.immutableSnapshot, new RegExp(principalId));
 });
 test("duplicate cloud version evidence and duplicate preview identities fail closed", () => {
   assert.throws(() => build({ preview: { ...preview, cloudVersions: { ...preview.cloudVersions, tasks: [...preview.cloudVersions.tasks, preview.cloudVersions.tasks[0]] } } }), /duplicate cloud task version/);
@@ -98,4 +112,24 @@ test("task create and reuse require a non-skipped approved parent project decisi
     ? { ...item, action: "skip", targetRecordId: null, expectedTargetVersion: null }
     : item);
   assert.throws(() => build({ decisions: parentSkipped }), /parent project is missing or skipped/);
+});
+
+test("reviewed principal mappings and resolved owner IDs are part of the immutable approval hash", () => {
+  const first = build();
+  const alternateResolution = resolveImportPrincipalMappings({
+    people: sourcePeople, projects: sourceRecords.projects, tasks: sourceRecords.tasks,
+    directory: [{ id: "20000000-0000-4000-8000-000000000002", status: "active" }],
+    mappings: [{ localPersonId: "local-person-1", principalId: "20000000-0000-4000-8000-000000000002" }],
+  });
+  const second = build({
+    reviewedPrincipalMappings: [{ localPersonId: "local-person-1", principalId: "20000000-0000-4000-8000-000000000002" }],
+    principalMappingResolution: alternateResolution,
+  });
+  assert.notEqual(first.payloadHash, second.payloadHash);
+  assert.notEqual(first.immutableSnapshot, second.immutableSnapshot);
+});
+test("unsafe or incomplete principal mapping results cannot enter an approval snapshot", () => {
+  assert.throws(() => build({ principalMappingResolution: { ...principalMappingResolution, safeToCommit: false } }), /issue-free principal mapping/);
+  assert.throws(() => build({ reviewedPrincipalMappings: [{ localPersonId: "missing-person", principalId }] }), /reference a source person/);
+  assert.throws(() => build({ sourceRecords: { ...sourceRecords, people: [] } }), /people count/);
 });

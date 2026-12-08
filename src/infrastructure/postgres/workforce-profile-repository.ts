@@ -4,7 +4,6 @@ import type { WorkforceProfile, WorkforceRoleCharter, WorkforceProfileKind, Work
 import { withTenantTransaction } from "./tenant-transaction.ts";
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 interface ProfileRow { id:string; organizationId:string; name:string; title:string; departmentId:string; kind:string; roleLevel:string; reportsToProfileId:string|null; principalId:string|null; principalKind:string|null; status:string; charter:unknown; charterVersion:number; version:number; createdAt:Date|string; updatedAt:Date|string; }
-interface MembershipRow { principalId:string; }
 interface HierarchyRow { id:string; roleLevel:string; status:string; reportsToProfileId:string|null; }
 interface VersionRow { charterVersion:number; }
 export class WorkforceProfileNotActiveMemberError extends Error { constructor(){super("The acting principal and assigned principal must be active members of the workforce organization.");this.name="WorkforceProfileNotActiveMemberError";} }
@@ -74,9 +73,9 @@ export class PostgresWorkforceProfileRepository implements WorkforceProfileRepos
  private assertIdentity(org:string,id:string,actor:string):void{if(!UUID.test(org)||!UUID.test(id)||!UUID.test(actor))throw new TypeError("Valid organization, workforce profile and acting principal UUIDs are required.");}
  private async lockHierarchy(client:Pick<PoolClient,"query">,org:string):Promise<void>{await client.query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))",[org]);}
  private async assertActiveMemberships(client:Pick<PoolClient,"query">,org:string,ids:readonly string[]):Promise<void>{
-  const required=[...new Set(ids)];if(!required.length)return;
-  const r=await client.query<MembershipRow>(`SELECT principal_id AS "principalId" FROM public.principal_memberships WHERE organization_id=$1::uuid AND principal_id=ANY($2::uuid[]) AND status='active' AND valid_from<=CURRENT_TIMESTAMP AND (valid_until IS NULL OR valid_until>CURRENT_TIMESTAMP) FOR SHARE`,[org,required]);
-  const active=new Set(r.rows.map(x=>x.principalId));if(required.some(id=>!active.has(id)))throw new WorkforceProfileNotActiveMemberError();
+  const required=[...new Set(ids)].sort();if(!required.length)return;
+  const r=await client.query<{authorized:boolean}>(`SELECT public.company_os_lock_active_tenant_principals($1::uuid,$2::uuid[]) AS authorized`,[org,required]);
+  if(r.rows[0]?.authorized!==true)throw new WorkforceProfileNotActiveMemberError();
  }
  private async assertReportingManager(client:Pick<PoolClient,"query">,org:string,profileId:string,managerId:string|null):Promise<void>{
   if(managerId===null)return;

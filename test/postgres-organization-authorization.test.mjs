@@ -27,8 +27,8 @@ test("organization role permission is checked against current active membership 
   assert.equal(await f.subject.isAllowed({ organizationId, actorPrincipalId: principalId, permission: "task.create" }), true);
   assert.deepEqual(f.calls[3].values, [organizationId, principalId, "task.create", null, "task"]);
   assert.match(f.calls[3].sql, /principal_role_assignments/);
-  assert.match(f.calls[3].sql, /principal_memberships/);
-  assert.match(f.calls[3].sql, /p.status='active'/);
+  assert.match(f.calls[3].sql, /company_os_is_active_tenant_principal/);
+  assert.equal(f.calls[3].sql.includes("public.principals"), false);
 });
 
 test("resource-scoped grants are evaluated only for a valid resource ID", async () => {
@@ -49,4 +49,14 @@ test("malformed identity, permission or resource is denied before database acces
 test("missing permission denies by default", async () => {
   const f = fixture(false);
   assert.equal(await f.subject.isAllowed({ organizationId, actorPrincipalId: principalId, permission: "task.delete" }), false);
+});
+
+
+test("approval permissions support exact approval-request resource grants", async () => {
+  const f = fixture(true);
+  assert.equal(await f.subject.isAllowed({
+    organizationId, actorPrincipalId: principalId, permission: "approval.consume", resourceId,
+  }), true);
+  assert.deepEqual(f.calls[3].values, [organizationId, principalId, "approval.consume", resourceId, "approval_request"]);
+  assert.match(f.calls[3].sql, /public.resource_grants/);
 });

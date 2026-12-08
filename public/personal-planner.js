@@ -51,8 +51,13 @@ function validItem(x){
   typeof x.details==="string"&&x.details.length<=12000&&
   validTimestamp(x.createdAt)&&validTimestamp(x.updatedAt);
 }
+const LEGACY_TIMESTAMP="1970-01-01T00:00:00.000Z";
+function normalizeItem(x){
+ const createdAt=x?.createdAt??LEGACY_TIMESTAMP;
+ return {...x,priority:x?.priority??"medium",createdAt,updatedAt:x?.updatedAt??createdAt};
+}
 function validItems(list){
- return Array.isArray(list)&&list.every(x=>validItem({...x,priority:x?.priority??"medium"}))&&
+ return Array.isArray(list)&&list.every(x=>validItem(normalizeItem(x)))&&
   new Set(list.map(x=>x.id)).size===list.length;
 }
 function node(tag,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;}
@@ -60,7 +65,7 @@ function button(text,action,cls="btn small"){const e=node("button",text,cls);e.t
 function control(tag,name,value,type){const e=document.createElement(tag);e.className="field";e.name=name;if(tag==="input")e.type=type||"text";if(value!==undefined)e.value=value;return e;}
 function field(label,el,full=false){const w=node("div",undefined,"planner-field"+(full?" full":""));const l=node("label",label);if(el.id)l.htmlFor=el.id;w.append(l,el);return w;}
 let items=null,selectedDate=todayKey(),month=parseDate(selectedDate),editingId="";
-try{const raw=localStorage.getItem(KEY);if(raw===null)items=[];else{const parsed=JSON.parse(raw);if(parsed?.format!=="company-os-planner"||parsed.version!==VERSION||!validItems(parsed.items))throw new Error("Saved planner data has an unsupported or invalid structure.");items=parsed.items.map(x=>({...x,priority:x.priority??"medium"}));}}
+try{const raw=localStorage.getItem(KEY);if(raw===null)items=[];else{const parsed=JSON.parse(raw);if(parsed?.format!=="company-os-planner"||parsed.version!==VERSION||!validItems(parsed.items))throw new Error("Saved planner data has an unsupported or invalid structure.");items=parsed.items.map(normalizeItem);}}
 catch(error){const notice=node("div","Planner data could not be read safely and has not been overwritten. Export is unavailable until the saved data is recovered. "+(error?.message||""),"notice");notice.setAttribute("role","alert");root.append(notice);}
 function persist(nextItems,afterCommit,failureMessage="Planner changes could not be saved in this browser."){
  if(!validItems(nextItems)){alert("Planner changes were not saved because the entry list contains invalid or duplicate records.");return false;}
@@ -146,7 +151,7 @@ importFile?.addEventListener("change",async e=>{
  const file=e.target.files?.[0];if(!file)return;try{const data=JSON.parse(await file.text());
  if(data?.format!=="company-os-planner"||data.version!==VERSION||!validItems(data.items))throw new Error("This is not a valid Personal Planner backup. Check dates, time ranges and duplicate record IDs.");
  if(!confirm("Replace planner entries in this browser with "+data.items.length+" imported entries? Export the current planner first if needed."))return;
- const importedItems=data.items.map(x=>({...x,priority:x.priority??"medium"}));
+ const importedItems=data.items.map(normalizeItem);
  if(!persist(importedItems,()=>{editingId="";},"Import was not saved; existing planner data remains unchanged."))return;
  alert("Planner backup imported.");
  }catch(err){alert(err?.message||"Planner backup could not be imported.");}finally{e.target.value="";}

@@ -1275,3 +1275,27 @@ No implementation PR was merged, no branch setting changed, no live migration/wr
 - A temporary CEO-decision-vs-edit lock-order test was added during investigation, then fully reverted. PostgreSQL membership helpers use compatible `FOR SHARE` locks, so the suspected membership-lock deadlock was not substantiated.
 - Temporary CI-only PR #16 is closed unmerged. Its run #48037369975 failed only in the exploratory test because the test reserved both connections in a `max:2` pool and then attempted another pool-backed repository read, leading to a connection acquisition timeout. The implementation code and test were removed; the failed experiment is not a failure of the retained PR #14 tree.
 - PR #14 remains open/draft/unmerged pending independent review. No merge, production action or branch setting change occurred.
+
+
+## 2026-12-08 PR #1 PostgreSQL-clock expiry hardening and stacked-base check
+
+### PR #1 implementation and exact-head verification
+
+- PR #1 `feat/import-principal-approval-binding` now points to `d9f1009f8be6a78e49c81cad968a70e899e18e50`.
+- Workspace import execution no longer relies on the Node.js process clock for approval-expiry decisions. It obtains its initial verification and consumption timestamps from PostgreSQL `clock_timestamp()` within the tenant transaction.
+- The final approval-consumption UPDATE independently requires `expires_at > clock_timestamp()`. If the approval expires while the import is being prepared, the approval cannot be consumed and all target/criteria/ledger writes roll back.
+- Unit fake-pool tests now model the PostgreSQL clock query; real PostgreSQL integration coverage creates an approval already expired according to database time and verifies rejection with no project, task or ledger writes. The success path asserts `consumed_at < expires_at`.
+- Initial CI attempts #501/#502 at the earlier head exposed a duplicate local `command` declaration in the new integration test and fake database clients that did not return the new `clock_timestamp()` query. Both test-harness issues were fixed; they were not a PostgreSQL migration or authorization failure.
+- Exact current head CI: [run #48039969971](https://github.com/baMuShadowHunter/ai-company-os/actions/runs/48039969971) — full configured workflow completed successfully, including dependency audit, TypeScript, React build, domain/API tests, browser/accessibility, PostgreSQL tenant/principal proof, work-management and approval/import migrations, real PostgreSQL import execution, WorkerInstance, authorization and transaction-helper proofs.
+- Temporary validation PR #17 is closed unmerged. Canonical PR #1 remains open, draft and unmerged, pending independent review and human approval. No live Supabase configuration, migration, production import write or deployment was performed.
+
+### Stacked PR base drift — integration blocker
+
+- PR #1's base branch `dev` remains at `efc4b04dd495950a49e55895a3bf7dae8008c967`.
+- PR #1 moved from its earlier head `8a5e455bd3e26bbd7f9af3dbdfa2a8599fdf78f8` to `d9f1009f8be6a78e49c81cad968a70e899e18e50` with six additional commits.
+- PR #5 still has base branch `feat/import-principal-approval-binding` but its recorded base SHA remains `8a5e455bd3e26bbd7f9af3dbdfa2a8599fdf78f8`, rather than the latest PR #1 head. GitHub compare shows PR #1 is six commits ahead of the base recorded on PR #5, with no behind commits.
+- PR #7 remains based on PR #5's head, PR #9 on PR #7's head, and PR #14 on PR #9's head. The intended chain is still `#1 → #5 → #7 → #9 → #14`, but the parent base needs refreshing before any integration.
+- Do not merge or close parent/child PRs out of order. A safe rebase/update of the stacked chain is required. The available repository actions in this session did not expose GitHub's “update branch”/rebase operation; no force-push, branch rewrite or retarget was attempted.
+- All open implementation PRs remain drafts and no independent review submissions are recorded. CI success does not replace that review gate.
+
+No product release, branch-protection setting, live database, cloud account or external integration was changed by this checkpoint.

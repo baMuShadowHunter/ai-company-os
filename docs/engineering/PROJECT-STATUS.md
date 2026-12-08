@@ -1420,3 +1420,13 @@ No production or external side effect was performed by this checkpoint.
 5. Resolve the separate `permission_catalog` RLS advisory before broader production exposure.
 
 Not included in this slice: recurring schedules, background notification delivery, offline write queues, real-time push updates, automatic Google Calendar sync or cross-timezone conversion.
+
+
+## 2026-12-08 additional Personal Planner repository verification
+
+- Added `test/postgres/personal-planner-repository.test.mjs` as an isolated-migration integration test. It exercises the actual `PostgresPersonalPlannerRepository` adapter rather than only issuing SQL assertions.
+- The test verifies no-document version 0, first CAS insert to v1, update to v2, stale v1 rejection, two concurrent v2 writers with exactly one winner and final v3, and reads of different principals/tenants returning only their own seeded Planner documents.
+- The test is invoked only by `scripts/test-personal-planner-migration.sh`, after the isolated Planner schema/bootstrap/assertions are installed. It is intentionally not included in the generic `test:postgres` glob, because that suite runs against a different test database without this Planner schema.
+- Full configured CI run [#48056407252 (#526)](https://github.com/baMuShadowHunter/ai-company-os/actions/runs/48056407252) passed on exact branch head `37944dde8e33750f3a88728fb53371763c8b7b94`. Planner adapter integration output: 1 test, 1 pass, 0 failures. All other configured stages passed too.
+- PR #22 remains an open draft child of PR #4, with no submitted independent review. Temporary validation PR #23 is closed unmerged.
+- No changes to live Supabase: Planner/work-management tables remain unapplied, no Planner data uploaded and no production deployment performed.

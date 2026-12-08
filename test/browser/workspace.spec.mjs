@@ -407,3 +407,70 @@ test("local Founder planner view has no automated WCAG 2.1 AA violations", async
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
   expect(results.violations, "Personal planner accessibility violations").toEqual([]);
 });
+
+
+test("planner rejects invalid dates, invalid time ranges and duplicate IDs without overwriting the saved backup", async ({ page }) => {
+  await page.goto("http://127.0.0.1:4317/");
+  const base = {
+    id: "planner-entry", title: "Imported planner entry", kind: "task", date: "",
+    startTime: "", endTime: "", details: "Backup validation fixture.", status: "open", priority: "medium",
+  };
+  const invalidBackups = [
+    { items: [{ ...base, date: "2026-02-30" }] },
+    { items: [{ ...base, startTime: "14:00", endTime: "13:59" }] },
+    { items: [{ ...base, startTime: "", endTime: "13:00" }] },
+    { items: [{ ...base }, { ...base, title: "Duplicate ID" }] },
+  ];
+
+  for (const backup of invalidBackups) {
+    const raw = JSON.stringify({ format: "company-os-planner", version: 1, items: backup.items });
+    await page.evaluate((value) => localStorage.setItem("company-os.personal-planner.v1", value), raw);
+    await page.reload();
+    await page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: /Planner & notes/ }).click();
+    await expect(page.getByRole("alert")).toContainText("Planner data could not be read safely");
+    const preserved = await page.evaluate(() => localStorage.getItem("company-os.personal-planner.v1"));
+    expect(preserved).toBe(raw);
+  }
+});
+
+test("planner leaves in-memory and saved records unchanged when browser storage rejects a state change", async ({ page }) => {
+  await page.goto("http://127.0.0.1:4317/");
+  await page.evaluate(() => window.localStorage.clear());
+  await page.reload();
+  await page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: /Planner & notes/ }).click();
+
+  await page.getByLabel("Title *").fill("Persist only when storage succeeds");
+  await page.getByLabel("Type").selectOption("task");
+  await page.getByRole("button", { name: "Add to planner" }).click();
+  await expect(page.getByText("Persist only when storage succeeds", { exact: true })).toBeVisible();
+
+  await page.evaluate(() => {
+    const original = Storage.prototype.setItem;
+    window.__plannerOriginalSetItem = original;
+    Storage.prototype.setItem = function (key, value) {
+      if (key === "company-os.personal-planner.v1") throw new Error("simulated storage quota failure");
+      return original.call(this, key, value);
+    };
+  });
+
+  let failureMessage = "";
+  page.once("dialog", async (dialog) => {
+    failureMessage = dialog.message();
+    await dialog.accept();
+  });
+  await page.getByRole("button", { name: "Complete" }).click();
+  expect(failureMessage).toContain("simulated storage quota failure");
+  await expect(page.getByRole("button", { name: "Complete" })).toBeVisible();
+
+  const afterFailure = await page.evaluate(() => JSON.parse(localStorage.getItem("company-os.personal-planner.v1") || "{}"));
+  expect(afterFailure.items[0].status).toBe("open");
+
+  await page.evaluate(() => {
+    Storage.prototype.setItem = window.__plannerOriginalSetItem;
+    delete window.__plannerOriginalSetItem;
+  });
+  await page.getByRole("button", { name: "Complete" }).click();
+  await expect(page.getByRole("button", { name: "Reopen" })).toBeVisible();
+  const afterSuccess = await page.evaluate(() => JSON.parse(localStorage.getItem("company-os.personal-planner.v1") || "{}"));
+  expect(afterSuccess.items[0].status).toBe("done");
+});

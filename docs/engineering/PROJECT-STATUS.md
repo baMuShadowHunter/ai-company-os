@@ -807,3 +807,35 @@ The green runs for PR #9 and PR #14 are configured isolated CI evidence for thei
 4. Keep PR #9 and PR #14 draft until independent security/code review covers authorization revalidation, transaction rollback, task/approval lock ordering and stale-snapshot rejection. Do not merge any implementation PR without separate CEO approval.
 
 All work remains non-production. The Company OS is not yet a connected working MVP or a production-ready autonomous company.
+
+
+## 2026-12-08 continuation checkpoint — ECC provenance and license Batch 17
+
+### Verified documentation state
+
+- Documentation branch: `docs/engineering-master-record`, PR #12 remains open/draft/unmerged against `dev`.
+- Batch 17 report added: `docs/engineering/ECC-SUPPORTING-CODE-AUDIT-BATCH-17.md`.
+- Canonical ECC reference index updated: `docs/engineering/ECC-REFERENCE-AUDIT.md`.
+- This checkpoint records the Batch 17 scope and evidence; no upstream ECC files were changed and no implementation or production branch was modified.
+
+### Audit progress and decisions
+
+- ECC skills: **328/328** individually reviewed at the pinned upstream revision.
+- ECC agents: **72/72** individually reviewed at the pinned upstream revision.
+- Supporting-code audit: ongoing. Batches 16 and 17 are committed documentation records.
+- Batch 17 resolved the attribution-file history: the OSINT `ATTRIBUTION.md` was removed in commit `ca149d4`, but current `SKILL.md` contains the main pinned source chain, shoyann and jivoi/Awesome OSINT credits, CC BY-SA 4.0 license reference, local `LICENSE.txt` link and non-endorsement statement. It is not reported as a confirmed attribution loss.
+- Mixed-license disclosure remains a maintainer/legal review item: root npm metadata/README say MIT while `package.json` includes a separately CC BY-SA licensed OSINT skill in the package allowlist. Do not change that skill's license or infer it is MIT.
+- `context-and-decisions` has explicit pinned Matt Pocock source provenance and an MIT notice mirrored consistently across canonical, Codex and Pi surfaces.
+- Nested license inventory found ECC root MIT, Pi-core MIT, Taste application MIT, Matt Pocock MIT (three mirrored copies), and OSINT CC BY-SA 4.0. This is filename inventory only, not a complete asset/dependency license audit.
+- The inspected contributor policy provides skill adaptation guidance, but a universal CLA/DCO/contributor-rights mechanism was not established by the reviewed docs. This is an assurance question, not an allegation.
+- Dependency/transitive-license and built release-artifact provenance across npm, Python, Rust, media/fonts and vendored/generated files remain open. No package build, npm pack, SBOM, license scan or legal review was run.
+
+### Next work
+
+1. Review exact resolved npm, Python and Rust dependency licenses and the corresponding release payloads; inventory vendored/generated code, media, fonts and embedded datasets.
+2. Check actual npm/plugin/release artifact contents against nested license notices and produce a file-aware SBOM/license inventory.
+3. Confirm contributor-rights attestation and mixed-license disclosure with maintainers; do not presume or make licensing changes without rights-holder/maintainer authority.
+4. Continue remaining installer/host adapter, release and third-party supply-chain review, preserving verified vs unverified evidence.
+5. Keep PR #9 and #14 draft until independent security/code review; do not merge implementation PRs without separate CEO approval.
+
+No production changes, deployment, upstream source modifications, or live service executions were performed. The Company OS remains a documentation-backed build effort, not a connected production MVP.

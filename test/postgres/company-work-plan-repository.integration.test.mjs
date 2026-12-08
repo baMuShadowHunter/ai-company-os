@@ -4,9 +4,11 @@ import {randomUUID} from "node:crypto";
 import pg from "pg";
 import {PostgresCompanyWorkPlanRepository,CompanyWorkPlanManagerUnavailableError,CompanyWorkPlanProjectUnavailableError,CompanyWorkPlanInvalidDraftError,CompanyWorkPlanAccountableManagerUnavailableError} from "../../src/infrastructure/postgres/company-work-plan-repository.ts";
 import {PostgresTaskRepository,TaskReadinessApprovalConflictError} from "../../src/infrastructure/postgres/task-repository.ts";
+import {TaskReadinessApprovalPendingError} from "../../src/application/tasks/task-service.ts";
 import {PostgresApprovalRepository,ApprovalTaskReadinessForbiddenError} from "../../src/infrastructure/postgres/postgres-approval-repository.ts";
 import {createDraftApproval} from "../../src/domain/approval.ts";
-import {createTaskReadinessApprovalBinding} from "../../src/domain/task-readiness-approval.ts";
+import {createTaskReadinessApprovalBinding,TaskReadinessApprovalSnapshotConflictError} from "../../src/domain/task-readiness-approval.ts";
+import {transitionTask} from "../../src/domain/task.ts";
 import {CompanyWorkPlanDecisionForbiddenError,CompanyWorkPlanInvalidTransitionError,CompanyWorkPlanVersionConflictError,CompanyWorkPlanTaskCreationForbiddenError} from "../../src/domain/company-work-plan-decision.ts";
 import {CompanyWorkPlanConflictError} from "../../src/infrastructure/postgres/company-work-plan-repository.ts";
 import {withTenantTransaction} from "../../src/infrastructure/postgres/tenant-transaction.ts";
@@ -183,6 +185,58 @@ test("task readiness approval rejects non-executives and rolls back when the rev
  const events=await approvalRepo.events(org1,approvalId);assert.equal(events.length,1);
  const stored=await approvalRepo.list(org1,{state:"requested",limit:10,offset:0});assert.ok(stored.items.some(x=>x.approval.id===approvalId));
  const staleTask=await taskRepo.findById(org1,taskId);assert.equal(staleTask.state,"draft");assert.equal(staleTask.version,1);
+});
+
+
+test("task edits and readiness requests serialize so no stale CEO snapshot can remain pending",async()=>{
+ const base=draft();
+ const highRiskItem={...base.plan.workItems[0],riskLevel:"high",requiresCeoApproval:true};
+ const plan=await tracked({...base,highRiskApprovalRequired:true,plan:{...base.plan,workItems:[highRiskItem]}});
+ await repo.decide({organizationId:org1,planId:plan.id,expectedVersion:0,actorPrincipalId:reviewer,outcome:"approved",reason:"Approved for readiness-race proof.",findings:[],decidedAt:"2026-12-06T15:00:00.000Z"});
+ const taskId=randomUUID();
+ await repo.createDraftTasks({organizationId:org1,planId:plan.id,expectedVersion:1,actorPrincipalId:reviewer,taskIds:[taskId],createdAt:"2026-12-06T15:01:00.000Z"});
+ const task=await taskRepo.findById(org1,taskId);
+ const provenance=await taskRepo.findPlanTaskApprovalContext(org1,taskId);
+ const binding=createTaskReadinessApprovalBinding(task,provenance);
+ const revised=transitionTask(task,{type:"revise_draft",title:"Revised after CEO preparation",description:task.description,accountableOwnerPrincipalId:actor,scope:task.scope,acceptanceCriteria:task.acceptanceCriteria},{actorPrincipalId:actor,expectedVersion:task.version,occurredAt:"2026-12-06T15:02:00.000Z"});
+ assert.equal(revised.ok,true);
+ if(!revised.ok)return;
+ const approvalId=randomUUID();
+ const requestedAt=new Date().toISOString();
+ const expiresAt=new Date(Date.now()+60*60*1000).toISOString();
+ const approvalRepo=new PostgresApprovalRepository(pool,taskRepo);
+ const requestCommand={
+  draft:createDraftApproval({id:approvalId,organizationId:org1,requesterPrincipalId:actor,createdAt:requestedAt}),
+  command:{type:"request",actionType:binding.actionType,target:binding.target,payloadHash:binding.payloadHash,policyVersion:"task-readiness-policy-v1",expiresAt},
+  context:{organizationId:org1,actorPrincipalId:actor,expectedVersion:0,occurredAt:requestedAt},
+  actorKind:"human",
+  snapshot:{actionType:binding.actionType,target:binding.target,payloadHash:binding.payloadHash,previewHash:null,payloadSnapshot:binding.payloadSnapshot},
+ };
+ const outcomes=await Promise.allSettled([
+  taskRepo.update(revised.task,task.version),
+  approvalRepo.createRequested(requestCommand),
+ ]);
+ const editSucceeded=outcomes[0].status==="fulfilled"&&outcomes[0].value!==null;
+ const requestSucceeded=outcomes[1].status==="fulfilled"&&outcomes[1].value.ok===true;
+ assert.notEqual(editSucceeded,requestSucceeded,"exactly one concurrent operation must win the shared task lock");
+ const stored=await taskRepo.findById(org1,taskId);
+ const pending=await approvalRepo.list(org1,{state:"requested",limit:100,offset:0});
+ const taskRequests=pending.items.filter(item=>item.approval.target?.resourceType==="task"&&item.approval.target.resourceId===taskId);
+ if(requestSucceeded){
+  assert.equal(outcomes[0].status,"rejected");
+  assert.equal(outcomes[0].reason instanceof TaskReadinessApprovalPendingError,true);
+  assert.equal(stored.version,0);
+  assert.equal(stored.title,task.title);
+  assert.equal(taskRequests.length,1);
+  assert.equal(taskRequests[0].approval.payloadHash,binding.payloadHash);
+ }else{
+  assert.equal(outcomes[0].status,"fulfilled");
+  assert.equal(stored.version,1);
+  assert.equal(stored.title,revised.task.title);
+  assert.equal(taskRequests.length,0);
+  assert.equal(outcomes[1].status,"rejected");
+  assert.equal(outcomes[1].reason instanceof TaskReadinessApprovalSnapshotConflictError,true);
+ }
 });
 
 test("pending plans cannot be converted even by an authorized CEO",async()=>{

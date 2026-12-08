@@ -568,3 +568,17 @@ Key findings:
 Positive controls: Astra's low-level consent guard, Codex read-only sandbox, web/MCP disabling, environment allowlist, workspace-write/no-network fix mode, atomic private report writes, and path/symlink containment; Santa Loop's two-reviewer quality gate, secure temporary prompt handling and escalation path that explicitly does not push.
 
 Tests were read but not executed. No sensitive content was collected or transmitted; no external reviewer was invoked; no fix, commit or push was performed. The overall supporting-code audit remains incomplete.
+
+## Supporting-code audit — Batch 23: Itô RFQ authority, canonical CLI provenance and keyed API origin validation
+
+Static review is recorded in [ECC-SUPPORTING-CODE-AUDIT-BATCH-23.md](./ECC-SUPPORTING-CODE-AUDIT-BATCH-23.md), against pinned ECC commit `4adeee6732a12d1540f49a4d50a38ce8c97f9a53`.
+
+Key findings and evidence:
+
+- The keyed Itô baskets client attaches `Authorization: Bearer ITO_API_KEY` but accepts `ITO_MARKET_API_URL` as an environment override. Its URL check requires HTTPS but does not restrict the host to the documented Itô origin. A foreign HTTPS destination can therefore pass the current scheme check and receive the key. Existing tests reject foreign HTTP, but do not test/reject foreign HTTPS. No request or credential transmission was performed.
+- The compute skill requires explicit buyer authority and complete hard constraints before `ecc ito find`; however, the local bridge only validates the allowed command and forwards the supplied arguments. It has no machine-verifiable buyer approval receipt bound to the exact RFQ. The canonical server may implement further controls, but its source was not accessible in this review; do not assume it lacks them.
+- The canonical executable check requires an absolute path, a readable file and matching trailing path segments `ito-cloud-runtime/cli/ito-compute-cli/dist/bin/ito.js`; it does not verify Git remote, source commit, tag signature, package provenance or artifact digest. The documented install uses `git clone` without pinning a commit. Public GitHub API reads of the named canonical repository/package returned 404, so external source and server-side checks remain unverified.
+- Positive controls: PATH collision rejection, exact absolute entry shape, process environment allowlists, device login separated from API-key forwarding, anonymous basket reads never send credentials, keyed routes are GET-only, response/timeouts/rate limits are handled, unsupported compute verbs fail before spawn, and node qualification has a double opt-in plus explicit target/config and separate credential scope.
+- Read-only basket data, RFQ submission, device authentication and live node qualification are distinct capabilities and must retain separate scopes/approval states.
+
+Tests were read but not executed. No login, API request, RFQ, external model, node qualification, booking or credential transmission was performed. The report distinguishes local bridge enforcement from unverified canonical backend controls. Supporting-code audit remains incomplete.

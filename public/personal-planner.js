@@ -116,7 +116,7 @@ function renderAgenda(){
  if(!entries.length)list.append(node("div","Nothing planned for this date yet. Add a task, event or note above.","empty"));entries.forEach(x=>list.append(renderEntry(x)));panel.append(head,list);return panel;
 }
 function renderNotes(){
- const panel=node("section",undefined,"planner-panel"),head=node("div",undefined,"panel-head"),list=node("div",undefined,"planner-note-list"),notes=items.filter(x=>x.kind==="note").sort((a,b)=>priorityRank[a.priority]-priorityRank[b.priority]||(b.updatedAt??"").localeCompare(a.updatedAt??""));
+ const panel=node("section",undefined,"planner-panel"),head=node("div",undefined,"panel-head"),list=node("div",undefined,"planner-note-list"),notes=items.filter(x=>x.kind==="note").sort((a,b)=>priorityRank[a.priority]-priorityRank[b.priority]||(b.updatedAt??b.createdAt??"").localeCompare(a.updatedAt??a.createdAt??"")||a.title.localeCompare(b.title));
  head.append(node("h3","Notes & ideas"),node("span","No date required"));if(!notes.length)list.append(node("div","No notes yet. Choose Note / idea in Quick capture.","empty"));notes.forEach(x=>list.append(renderEntry(x)));panel.append(head,list);return panel;
 }
 function render(){

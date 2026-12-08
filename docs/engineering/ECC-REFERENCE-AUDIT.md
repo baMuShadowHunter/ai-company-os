@@ -651,3 +651,22 @@ Key findings:
 Positive controls: exact install version pin, no runtime npm dependencies, explicit MIT license, source revision discoverable, validate/preview/reapprove policy in ECC skill, untrusted fetched content, and current service-side validate/idempotency/delivery inspection features.
 
 No npm install/download, tarball integrity/signature/provenance verification, CLI run, API request, OAuth, account action, upload, publish, retry, delete or external mutation occurred. Current external policy pages are not retroactively attributed to the May 2026 package source. The supporting-code audit remains incomplete.
+
+## Supporting-code audit — Batch 28: Jira MCP authority, tool exposure and package provenance
+
+Static review is recorded in [ECC-SUPPORTING-CODE-AUDIT-BATCH-28.md](./ECC-SUPPORTING-CODE-AUDIT-BATCH-28.md), against pinned ECC commit `4adeee6732a12d1540f49a4d50a38ce8c97f9a53` and upstream `mcp-atlassian@0.21.0` tag commit `c450a161ec630dd57f44a2b15d977debae19eba5`.
+
+Key findings:
+
+- The ECC Jira MCP template pins `mcp-atlassian==0.21.0`, but only declares `JIRA_URL`, `JIRA_EMAIL` and `JIRA_API_TOKEN`; it omits `READ_ONLY_MODE`, `TOOLSETS`, `ENABLED_TOOLS` and `JIRA_PROJECTS_FILTER`.
+- In exact v0.21.0 source, `READ_ONLY_MODE` defaults false; `ENABLED_TOOLS` unset means all tool names; and `TOOLSETS` unset/empty means all 21 toolsets, confirmed by upstream unit tests. Thus, absent external environment overrides, the checked-in template's default Jira surface is write-enabled and includes all available tools.
+- Static extraction of the pinned Jira server source found **49 Jira tool registrations: 29 read and 20 write**. All 20 write functions have `@check_write_access`, a useful server-side global guard; the guard only blocks writes when read-only mode is actually enabled. The broader tool surface includes issue deletion, watcher changes, worklogs, links, sprints, versions and form answers, beyond the nine core tools listed in the ECC skill.
+- The toolset named “default” is not the unset behavior in v0.21.0: only six of 21 toolsets are in `DEFAULT_TOOLSETS`, but unset/empty `TOOLSETS` enables all 21. Do not rely on inferred defaults.
+- The template does not configure a Jira project filter, so it does not add project-level scope beyond the Jira principal's own permissions.
+- The `v0.21.0` Git tag points to a commit whose GitHub signature is valid. PyPI release page records 2026-03-02, publishes sdist and wheel SHA-256 hashes, but marks both files without provenance and Trusted Publishing = no. The upstream repo's `uv.lock` is not used by ECC's `uvx mcp-atlassian==0.21.0` invocation, so consumer transitive dependency resolution is not pinned by that lock.
+- The pinned version is older than the current upstream v0.24.8 release. Later security hardening exists for certain HTTP transport, URL-header and project-filter cases; those conditional advisories are not asserted as definitely exploitable in ECC's local stdio configuration.
+- ECC's `/jira comment` command still lacks explicit preview-and-approval of the exact comment before POST; transition options should not be treated as approval until the user confirms a specific transition.
+
+Positive controls: exact version pin; valid source commit signature; PyPI package checksums; `READ_ONLY_MODE` and allowlist controls exist; all 20 write tools have guards; SSL defaults true; credentials are environment-based; ticket content and URLs are explicitly untrusted.
+
+Static review only. No package install, MCP server start, runtime environment inspection, Jira tenant connection, API request, issue read, comment, transition or other Jira mutation occurred. Supporting-code audit remains incomplete.

@@ -8,6 +8,8 @@ const projectId = "21000000-0000-4000-8000-000000000001";
 const headers = { authorization: "Bearer valid-token", "x-organization-id": organizationId };
 const context = { principalId, principalKind: "human", organizationId };
 const route = `/api/v1/projects/${projectId}/manager-plans`;
+const planId = "31000000-0000-4000-8000-000000000001";
+const decisionRoute = `/api/v1/manager-plans/${planId}/decision`;
 const draft = {
   id: "plan-1", organizationId, projectId, proposedByPrincipalId: principalId,
   managerProfileId: "ceo-profile", state: "awaiting_ceo_review",
@@ -106,4 +108,60 @@ test("manager planning endpoint maps forbidden proposals", async () => {
     const listed = await app.inject({ method: "GET", url: route, headers });
     assert.equal(listed.statusCode, 403);
   } finally { await app.close(); }
+});
+
+
+test("CEO manager-plan decision endpoint authenticates, validates and forwards the exact versioned decision", async () => {
+  const calls = [];
+  const approved = { ...draft, id: planId, state: "approved", version: 1, decision: {
+    outcome: "approved", decidedByPrincipalId: principalId, decidedAt: "2026-12-06T11:00:00.000Z",
+    reason: "Evidence is complete.", findings: [],
+  } };
+  const app = appFor({
+    async propose() { return { ok: true, draft }; },
+    async listForProject() { return { ok: true, items: [draft] }; },
+    async decide(ctx, id, command) { calls.push({ ctx, id, command }); return { ok: true, plan: approved }; },
+  });
+  try {
+    const response = await app.inject({
+      method: "PATCH", url: decisionRoute, headers,
+      payload: { expectedVersion: 0, outcome: "approved", reason: "Evidence is complete." },
+    });
+    assert.equal(response.statusCode, 200);
+    assert.equal(response.json().plan.state, "approved");
+    assert.deepEqual(calls[0], {
+      ctx: context, id: planId,
+      command: { expectedVersion: 0, outcome: "approved", reason: "Evidence is complete.", findings: [] },
+    });
+    const invalid = await app.inject({
+      method: "PATCH", url: decisionRoute, headers,
+      payload: { expectedVersion: 0, outcome: "not_a_decision", reason: "Evidence is complete." },
+    });
+    assert.equal(invalid.statusCode, 400);
+    assert.equal(calls.length, 1);
+  } finally { await app.close(); }
+});
+
+test("CEO manager-plan decision endpoint maps authorization and version conflicts", async () => {
+  const app = appFor({
+    async propose() { return { ok: true, draft }; },
+    async listForProject() { return { ok: true, items: [draft] }; },
+    async decide() { return { ok: false, code: "forbidden", message: "CEO decision permission required." }; },
+  });
+  try {
+    const denied = await app.inject({ method: "PATCH", url: decisionRoute, headers,
+      payload: { expectedVersion: 0, outcome: "rejected", reason: "Not authorized." } });
+    assert.equal(denied.statusCode, 403);
+  } finally { await app.close(); }
+
+  const conflictApp = appFor({
+    async propose() { return { ok: true, draft }; },
+    async listForProject() { return { ok: true, items: [draft] }; },
+    async decide() { return { ok: false, code: "version_conflict", message: "Refresh the plan." }; },
+  });
+  try {
+    const conflict = await conflictApp.inject({ method: "PATCH", url: decisionRoute, headers,
+      payload: { expectedVersion: 0, outcome: "approved", reason: "Reviewed." } });
+    assert.equal(conflict.statusCode, 409);
+  } finally { await conflictApp.close(); }
 });

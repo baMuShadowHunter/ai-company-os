@@ -23,6 +23,8 @@ const todayKey = () => {
 const uid = () => globalThis.crypto?.randomUUID?.() ?? "local-" + Date.now() + "-" + Math.random().toString(36).slice(2, 9);
 const text = (value: unknown, fallback = "—") => typeof value === "string" && value.trim() ? value : fallback;
 const statusName = (value: unknown) => text(value, "Not set").replaceAll("_", " ");
+const PRIORITY_RANK: Record<string, number> = { urgent: 0, high: 1, medium: 2, low: 3 };
+const priorityName = (value: unknown) => { const priority = String(value ?? "medium").toLowerCase(); return PRIORITY_RANK[priority] === undefined ? "Medium" : priority[0].toUpperCase() + priority.slice(1); };
 function download(name: string, contents: string, type = "application/json") {
   const url = URL.createObjectURL(new Blob([contents], { type }));
   const anchor = document.createElement("a"); anchor.href = url; anchor.download = name; anchor.click();
@@ -60,7 +62,8 @@ export default function App() {
   const unassigned = openTasks.filter((task) => !task.assignee);
   const activeProjects = state.projects.filter((project) => project.status === "active");
   const sortedTasks = useMemo(() => [...state.tasks].sort((a, b) =>
-    (a.dueDate || "9999-12-31").localeCompare(b.dueDate || "9999-12-31")), [state.tasks]);
+    (a.dueDate || "9999-12-31").localeCompare(b.dueDate || "9999-12-31") ||
+    (PRIORITY_RANK[String(a.priority ?? "medium").toLowerCase()] ?? 2) - (PRIORITY_RANK[String(b.priority ?? "medium").toLowerCase()] ?? 2)), [state.tasks]);
   const heading = NAV.find((item) => item.id === view)?.label ?? "Overview";
   const projectById = (id: string) => state.projects.find((project) => project.id === id);
   const projectName = (id: string) => projectById(id)?.name ?? "No project";
@@ -355,8 +358,8 @@ function ProjectRow({ project, taskCount, onEdit }: { project: ProjectRecord; ta
   return <div className="record-row"><div className="record-main"><strong>{project.name}</strong><p><span className="mono">{project.key}</span> · {taskCount} task{taskCount === 1 ? "" : "s"} · {text(project.description, "No description yet.")}</p></div><span className={"status status-" + String(project.status ?? "planning")}>{statusName(project.status)}</span><button className="button secondary compact" onClick={onEdit} aria-label={"Edit project " + project.name}>Edit</button></div>;
 }
 function TaskTable({ tasks, projectName, onEdit, onStatusChange }: { tasks: TaskRecord[]; projectName: (id: string) => string; onEdit: (id: string) => void; onStatusChange: (id: string, status: string) => void }) {
-  return <div className="table-wrap"><table><thead><tr><th>Task</th><th>Project</th><th>Owner</th><th>Due</th><th>Status</th><th>Action</th></tr></thead><tbody>{tasks.map((task) => <tr key={task.id}>
-    <td><strong>{task.title}</strong><small>{text(task.deliverable, "Deliverable not set")}</small></td><td>{projectName(task.projectId)}</td><td>{text(task.assignee, "Unassigned")}</td><td>{text(task.dueDate, "—")}</td>
+  return <div className="table-wrap"><table><thead><tr><th>Task</th><th>Project</th><th>Owner</th><th>Priority</th><th>Due</th><th>Status</th><th>Action</th></tr></thead><tbody>{tasks.map((task) => <tr key={task.id}>
+    <td><strong>{task.title}</strong><small>{text(task.deliverable, "Deliverable not set")}</small></td><td>{projectName(task.projectId)}</td><td>{text(task.assignee, "Unassigned")}</td><td><span className={"priority-chip priority-" + priorityName(task.priority).toLowerCase()}>{priorityName(task.priority)}</span></td><td>{text(task.dueDate, "—")}</td>
     <td><select className="status-select" aria-label={"Status for " + task.title} value={task.status ?? "todo"} onChange={(event) => onStatusChange(task.id, event.target.value)}>
       <option value="todo">To do</option><option value="in_progress">In progress</option><option value="blocked">Blocked</option>
       {task.status === "review" && <option value="review" disabled>In review</option>}{task.status === "done" && <option value="done" disabled>Done</option>}
@@ -410,7 +413,7 @@ function TaskForm({ initial, projects, onSave, onCancel }: { initial?: TaskRecor
     <form onSubmit={submit} className="form-grid"><label className="wide">Task title<input name="title" required maxLength={200} defaultValue={initial?.title ?? ""} /></label>
       <label>Project<select name="projectId" required defaultValue={initial?.projectId ?? ""}><option value="" disabled>Select project</option>{projects.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}</select></label>
       <label>Department<input name="department" maxLength={80} defaultValue={String(initial?.department ?? "")} /></label><label>Assignee<input name="assignee" maxLength={120} defaultValue={String(initial?.assignee ?? "")} /></label>
-      <label>Priority<select name="priority" defaultValue={initial?.priority ?? "medium"}><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select></label>
+      <label>Priority<select name="priority" defaultValue={initial?.priority ?? "medium"}><option value="urgent">Urgent</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select></label>
       <label>Due date<input name="dueDate" type="date" defaultValue={String(initial?.dueDate ?? "")} /></label>
       <label className="wide">Expected deliverable<textarea name="deliverable" required rows={2} maxLength={2000} defaultValue={String(initial?.deliverable ?? "")} /></label>
       <label className="wide">Acceptance criteria<textarea name="acceptanceCriteria" required rows={3} defaultValue={(initial?.acceptanceCriteria ?? []).join("\n")} /></label>

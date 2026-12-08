@@ -59,6 +59,16 @@ const gapBodySchema = {
     idempotencyKey: { type: "string", minLength: 1, maxLength: 160 },
   },
 } as const;
+const managerPlanDecisionBodySchema = {
+  type: "object", additionalProperties: false,
+  required: ["expectedVersion", "outcome", "reason"],
+  properties: {
+    expectedVersion: { type: "integer", minimum: 0 },
+    outcome: { type: "string", enum: ["approved", "rejected", "changes_requested"] },
+    reason: { type: "string", minLength: 1, maxLength: 4000 },
+    findings: { type: "array", maxItems: 30, items: { type: "string", minLength: 1, maxLength: 1000 } },
+  },
+} as const;
 const managerPlanBodySchema = {
   type: "object", additionalProperties: false, required: ["goal"],
   properties: {
@@ -91,6 +101,14 @@ function managerPlanningFailureStatus(code: string): number {
   if (code === "planning_model_unavailable" || code === "planning_context_unavailable") return 503;
   if (code === "manager_profile_unavailable") return 409;
   if (code === "invalid_input") return 400;
+  return 422;
+}
+function managerPlanDecisionFailureStatus(code: string): number {
+  if (code === "forbidden") return 403;
+  if (code === "not_found") return 404;
+  if (code === "version_conflict" || code === "invalid_transition") return 409;
+  if (code === "invalid_input") return 400;
+  if (code === "planning_context_unavailable") return 503;
   return 422;
 }
 export function buildApiApp(dependencies: ApiDependencies): FastifyInstance {
@@ -397,6 +415,25 @@ export function buildApiApp(dependencies: ApiDependencies): FastifyInstance {
           return reply.code(201).send(result);
         },
       );
+      app.patch<{ Params: { planId: string }; Body: { expectedVersion: number; outcome: "approved" | "rejected" | "changes_requested"; reason: string; findings?: string[] } }>(
+        "/api/v1/manager-plans/:planId/decision",
+        { preHandler: identityGuard, schema: {
+          params: { type: "object", additionalProperties: false, required: ["planId"], properties: { planId: { type: "string", format: "uuid" } } },
+          body: managerPlanDecisionBodySchema,
+        } },
+        async (request, reply) => {
+          const context = request.organizationContext;
+          if (!context) return reply.code(401).send({ error: { code: "AUTHENTICATION_REQUIRED", message: "Authenticated organization context is required.", requestId: request.id } });
+          const result = await dependencies.managerPlanning!.decide(context, request.params.planId, {
+            expectedVersion: request.body.expectedVersion,
+            outcome: request.body.outcome,
+            reason: request.body.reason,
+            findings: request.body.findings ?? [],
+          });
+          if (!result.ok) return reply.code(managerPlanDecisionFailureStatus(result.code)).send({ error: { code: result.code.toUpperCase(), message: result.message, requestId: request.id } });
+          return { ok: true, plan: result.plan };
+        },
+      );
       app.get<{ Params: { projectId: string } }>(
         "/api/v1/projects/:projectId/manager-plans",
         { preHandler: identityGuard, schema: { params: projectParamsSchema } },
@@ -405,7 +442,7 @@ export function buildApiApp(dependencies: ApiDependencies): FastifyInstance {
           if (!context) return reply.code(401).send({ error: { code: "AUTHENTICATION_REQUIRED", message: "Authenticated organization context is required.", requestId: request.id } });
           const result = await dependencies.managerPlanning!.listForProject(context, request.params.projectId);
           if (!result.ok) return reply.code(managerPlanningFailureStatus(result.code)).send({ error: { code: result.code.toUpperCase(), message: result.message, requestId: request.id } });
-          return { ok: true, items: result.items, profiles: result.profiles ?? [] };
+          return { ok: true, items: result.items, profiles: result.profiles ?? [], canDecide: result.canDecide ?? false };
         },
       );
     }

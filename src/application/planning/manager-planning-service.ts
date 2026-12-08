@@ -6,6 +6,17 @@ import {
   type WorkforceProfileSnapshot,
   type CompanyWorkPlanIssue,
 } from "../../domain/company-work-plan.ts";
+import {
+  decideCompanyWorkPlan,
+  CompanyWorkPlanDecisionForbiddenError,
+  CompanyWorkPlanInvalidTransitionError,
+  CompanyWorkPlanNotFoundError,
+  CompanyWorkPlanProposerCannotDecideError,
+  CompanyWorkPlanVersionConflictError,
+  type CompanyWorkPlanDecision,
+  type CompanyWorkPlanDecisionCommand,
+  type CompanyWorkPlanReviewState,
+} from "../../domain/company-work-plan-decision.ts";
 
 export interface ManagerWorkforceProfile extends WorkforceProfileSnapshot {
   readonly principalId: string;
@@ -20,8 +31,8 @@ export interface ManagerPlanningAuthorizationPort {
   isAllowed(input: {
     readonly actorPrincipalId: string;
     readonly organizationId: string;
-    readonly permission: "workflow.plan";
-    readonly resourceId: string;
+    readonly permission: "workflow.plan" | "workflow.plan.decide";
+    readonly resourceId?: string;
   }): Promise<boolean>;
 }
 
@@ -66,7 +77,9 @@ export interface CompanyWorkPlanDraft {
   readonly projectId: string;
   readonly proposedByPrincipalId: string;
   readonly managerProfileId: string;
-  readonly state: "awaiting_ceo_review";
+  readonly state: CompanyWorkPlanReviewState;
+  readonly version: number;
+  readonly decision: CompanyWorkPlanDecision | null;
   readonly highRiskApprovalRequired: boolean;
   readonly plan: ProposedCompanyWorkPlan;
   readonly createdAt: string;
@@ -76,10 +89,16 @@ export interface CompanyWorkPlanRepository {
   createDraft(draft: CompanyWorkPlanDraft): Promise<CompanyWorkPlanDraft>;
   findById(organizationId: string, planId: string): Promise<CompanyWorkPlanDraft | null>;
   listForProject(organizationId: string, projectId: string): Promise<readonly CompanyWorkPlanDraft[]>;
+  decide(input: { readonly organizationId: string; readonly planId: string; readonly expectedVersion: number; readonly actorPrincipalId: string; readonly outcome: CompanyWorkPlanDecisionCommand["outcome"]; readonly reason: string; readonly findings: readonly string[]; readonly decidedAt: string }): Promise<CompanyWorkPlanDraft>;
 }
 
 export interface ManagerPlanningIdGenerator { next(): string; }
 export interface ManagerPlanningClock { now(): string; }
+
+export type ManagerPlanDecisionCommand = CompanyWorkPlanDecisionCommand;
+export type ManagerPlanDecisionResult =
+  | { readonly ok: true; readonly plan: CompanyWorkPlanDraft }
+  | { readonly ok: false; readonly code: "forbidden" | "invalid_input" | "not_found" | "planning_context_unavailable" | "version_conflict" | "invalid_transition" | "proposer_cannot_decide"; readonly message: string };
 
 export interface ManagerPlanningDependencies {
   readonly authorization: ManagerPlanningAuthorizationPort;
@@ -139,7 +158,7 @@ export class ManagerPlanningService {
   async listForProject(
     context: OrganizationContext,
     projectId: string,
-  ): Promise<{ readonly ok: true; readonly items: readonly CompanyWorkPlanDraft[]; readonly profiles: readonly Pick<ManagerWorkforceProfile, "id" | "title" | "level" | "departmentId" | "status" | "capabilities">[] } | { readonly ok: false; readonly code: "forbidden" | "invalid_input" | "project_not_found" | "planning_context_unavailable"; readonly message: string }> {
+  ): Promise<{ readonly ok: true; readonly items: readonly CompanyWorkPlanDraft[]; readonly profiles: readonly Pick<ManagerWorkforceProfile, "id" | "title" | "level" | "departmentId" | "status" | "capabilities">[]; readonly canDecide: boolean } | { readonly ok: false; readonly code: "forbidden" | "invalid_input" | "project_not_found" | "planning_context_unavailable"; readonly message: string }> {
     if (!nonBlank(projectId)) return { ok: false, code: "invalid_input", message: "A valid project ID is required." };
     if (context.principalKind !== "human" && context.principalKind !== "agent") {
       return { ok: false, code: "forbidden", message: "Only an authorized human or AI manager may view company plans." };
@@ -160,14 +179,90 @@ export class ManagerPlanningService {
         this.dependencies.plans.listForProject(context.organizationId, projectId),
         this.dependencies.workforce.listProfiles(context.organizationId, projectId),
       ]);
+      let canDecide = false;
+      if (context.principalKind === "human") {
+        try {
+          canDecide = await this.dependencies.authorization.isAllowed({
+            actorPrincipalId: context.principalId,
+            organizationId: context.organizationId,
+            permission: "workflow.plan.decide",
+          });
+        } catch {
+          canDecide = false;
+        }
+      }
       return {
         ok: true,
         items,
+        canDecide,
         profiles: profiles.map(({ id, title, level, departmentId, status, capabilities }) =>
           ({ id, title, level, departmentId, status, capabilities })),
       };
     } catch {
       return { ok: false, code: "planning_context_unavailable", message: "Manager plan evidence could not be loaded safely." };
+    }
+  }
+
+  async decide(
+    context: OrganizationContext,
+    planId: string,
+    command: ManagerPlanDecisionCommand,
+  ): Promise<ManagerPlanDecisionResult> {
+    if (context.principalKind !== "human") {
+      return { ok: false, code: "forbidden", message: "Only an authenticated human executive may decide a manager plan." };
+    }
+    if (!nonBlank(planId) || !command || !Number.isInteger(command.expectedVersion) ||
+        !["approved", "rejected", "changes_requested"].includes(command.outcome) ||
+        !nonBlank(command.reason) || !Array.isArray(command.findings)) {
+      return { ok: false, code: "invalid_input", message: "A plan ID, expected version, decision, reason and findings are required." };
+    }
+
+    const allowed = await this.dependencies.authorization.isAllowed({
+      actorPrincipalId: context.principalId,
+      organizationId: context.organizationId,
+      permission: "workflow.plan.decide",
+    });
+    if (!allowed) return { ok: false, code: "forbidden", message: "This human principal does not have CEO manager-plan decision permission." };
+
+    let current: CompanyWorkPlanDraft | null;
+    try {
+      current = await this.dependencies.plans.findById(context.organizationId, planId);
+    } catch {
+      return { ok: false, code: "planning_context_unavailable", message: "The manager plan could not be loaded safely." };
+    }
+    if (!current) return { ok: false, code: "not_found", message: "The manager plan was not found in this organization." };
+
+    const decidedAt = this.dependencies.clock.now();
+    const preview = decideCompanyWorkPlan(current, command, {
+      actorPrincipalId: context.principalId,
+      occurredAt: decidedAt,
+    });
+    if (!preview.ok) {
+      const code = preview.code === "version_conflict" ? "version_conflict"
+        : preview.code === "proposer_cannot_decide" ? "proposer_cannot_decide"
+        : preview.code === "invalid_transition" ? "invalid_transition" : "invalid_input";
+      return { ok: false, code, message: preview.message };
+    }
+
+    try {
+      const plan = await this.dependencies.plans.decide({
+        organizationId: context.organizationId,
+        planId,
+        expectedVersion: command.expectedVersion,
+        actorPrincipalId: context.principalId,
+        outcome: command.outcome,
+        reason: command.reason,
+        findings: command.findings,
+        decidedAt,
+      });
+      return { ok: true, plan };
+    } catch (error) {
+      if (error instanceof CompanyWorkPlanVersionConflictError) return { ok: false, code: "version_conflict", message: error.message };
+      if (error instanceof CompanyWorkPlanInvalidTransitionError) return { ok: false, code: "invalid_transition", message: error.message };
+      if (error instanceof CompanyWorkPlanDecisionForbiddenError) return { ok: false, code: "forbidden", message: error.message };
+      if (error instanceof CompanyWorkPlanNotFoundError) return { ok: false, code: "not_found", message: error.message };
+      if (error instanceof CompanyWorkPlanProposerCannotDecideError) return { ok: false, code: "proposer_cannot_decide", message: error.message };
+      return { ok: false, code: "planning_context_unavailable", message: "The manager plan decision could not be committed safely." };
     }
   }
 
@@ -305,6 +400,8 @@ export class ManagerPlanningService {
       proposedByPrincipalId: context.principalId,
       managerProfileId: manager.id,
       state: "awaiting_ceo_review",
+      version: 0,
+      decision: null,
       highRiskApprovalRequired: validation.requiresCeoApproval,
       plan: validation.plan,
       createdAt: this.dependencies.clock.now(),

@@ -30,12 +30,16 @@ test("project and task creation persist after a browser reload", async ({ page }
   await page.getByRole("navigation", { name: "Workspace navigation" }).getByRole("button", { name: "Tasks" }).click();
   await page.getByRole("button", { name: /New task/ }).click();
   await page.getByLabel("Task title").fill("Verify browser persistence");
+  await page.getByLabel("Priority").selectOption("urgent");
   await page.locator('.form-panel select[name="projectId"]').selectOption({ label: "Browser QA Project" });
   await page.getByLabel("Expected deliverable").fill("A browser test proves this task survives reload.");
   await page.getByLabel("Acceptance criteria").fill("Task is visible after reload.");
   await page.getByLabel("Evidence required").fill("Playwright assertion and CI run.");
   await page.getByRole("button", { name: "Save task" }).click();
   await expect(page.getByText("Verify browser persistence", { exact: true })).toBeVisible();
+  await expect(page.getByText("Urgent", { exact: true })).toBeVisible();
+  const savedTask = await page.evaluate(() => JSON.parse(localStorage.getItem("company-os.local.v1") || "{}").tasks.find(task => task.title === "Verify browser persistence"));
+  expect(savedTask.priority).toBe("urgent");
 
   await page.reload();
   await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
@@ -192,7 +196,7 @@ test("Supabase sign-in verifies organization without uploading browser-local rec
  await page.getByLabel("Project key").fill("keep-browser-local");
  await page.getByRole("button",{name:"Save project"}).click();
  const authUrl="https://auth-test.supabase.co",organizationId="20000000-0000-4000-8000-000000000002";
- await page.route("**/api/v1/client-config",route=>route.fulfill({json:{authConfigured:true,supabaseUrl:authUrl,supabasePublishableKey:"sb_publishable_browser_test"}}));
+ await page.route("**/api/v1/client-config",route=>route.fulfill({json:{authConfigured:true,supabaseUrl:authUrl,supabasePublishableKey:"sb_publishable_browser_test",managerPlanningAvailable:true,geminiConfigured:true}}));
  await page.route(authUrl+"/auth/v1/token?grant_type=password",route=>route.fulfill({json:{
   access_token:"browser-test-access-token",token_type:"bearer",expires_in:3600,refresh_token:"browser-test-refresh-token",
   user:{id:"10000000-0000-4000-8000-000000000001",aud:"authenticated",role:"authenticated",email:"founder@example.com",email_confirmed_at:"2026-12-01T00:00:00.000Z",app_metadata:{provider:"email",providers:["email"]},user_metadata:{},created_at:"2026-12-01T00:00:00.000Z",updated_at:"2026-12-01T00:00:00.000Z"}
@@ -210,6 +214,20 @@ test("Supabase sign-in verifies organization without uploading browser-local rec
   const h=route.request().headers(),url=new URL(route.request().url()),offset=Number(url.searchParams.get("offset"));
   expect(route.request().method()).toBe("GET");expect(h.authorization).toBe("Bearer browser-test-access-token");expect(h["x-organization-id"]).toBe(organizationId);
   await route.fulfill({json:{ok:true,page:{items:cloudTasks.slice(offset,offset+50),total:51,limit:50,offset}}});
+ });
+ const planId="31000000-0000-4000-8000-000000000001";
+ const pendingPlan={id:planId,state:"awaiting_ceo_review",version:0,proposedByPrincipalId:"agent-manager-1",managerProfileId:"manager-profile",highRiskApprovalRequired:false,decision:null,createdAt:"2026-12-06T10:00:00.000Z",plan:{id:planId,goal:"Deliver a reviewed API milestone",workItems:[{id:"api-contract",title:"Define API contract",departmentId:"engineering",accountableManagerProfileId:"manager-profile",assignedSpecialistProfileId:"engineer-profile",requiredCapability:"typescript",deliverable:"Reviewed API contract",acceptanceCriteria:["Contract tests pass"],evidenceRequirement:"Test report and reviewed diff",dependencies:[],riskLevel:"medium",requiresCeoApproval:false}]}};
+ await page.route(/\/api\/v1\/projects\/[^/]+\/manager-plans$/,async route=>{
+  expect(route.request().method()).toBe("GET");
+  expect(route.request().headers().authorization).toBe("Bearer browser-test-access-token");
+  await route.fulfill({json:{ok:true,items:[pendingPlan],profiles:[{id:"manager-profile",title:"Engineering Manager",level:"manager",departmentId:"engineering",status:"active",capabilities:["engineering-planning"]},{id:"engineer-profile",title:"Software Engineer",level:"specialist",departmentId:"engineering",status:"active",capabilities:["typescript"]}],canDecide:true}});
+ });
+ let submittedPlanDecision;
+ await page.route("**/api/v1/manager-plans/"+planId+"/decision",async route=>{
+  expect(route.request().method()).toBe("PATCH");
+  expect(route.request().headers().authorization).toBe("Bearer browser-test-access-token");
+  submittedPlanDecision=route.request().postDataJSON();
+  await route.fulfill({json:{ok:true,plan:{...pendingPlan,state:"changes_requested",version:1,decision:{outcome:"changes_requested",decidedByPrincipalId:"10000000-0000-4000-8000-000000000001",decidedAt:"2026-12-06T11:00:00.000Z",reason:"Add a clear rollback and verification plan.",findings:["Document rollback steps","Add an independent verification checklist"]}}}});
  });
  await page.route(authUrl+"/auth/v1/logout**",route=>route.fulfill({status:204,body:""}));
  await page.getByRole("button",{name:"Connect account"}).click();
@@ -232,6 +250,16 @@ test("Supabase sign-in verifies organization without uploading browser-local rec
  await expect(page.getByText(/local status: planning · cloud status mapping: requires review · candidate create/)).toBeVisible();
  await expect(page.getByText(/local status “planning” requires an explicit status decision/)).toBeVisible();
  await expect(page.getByText(/Complete paginated inventory: 51 of 51 projects and 51 of 51 tasks/)).toBeVisible();
+ await expect(page.getByRole("heading",{name:"Manager proposals"})).toBeVisible();
+ await expect(page.getByText("Deliver a reviewed API milestone")).toBeVisible();
+ await page.getByRole("button",{name:"Review decision"}).click();
+ await page.getByLabel("CEO decision outcome").selectOption("changes_requested");
+ await page.getByLabel("Reason *").fill("Add a clear rollback and verification plan.");
+ await page.getByLabel(/Actionable findings/).fill("Document rollback steps\nAdd an independent verification checklist");
+ await page.getByRole("button",{name:"Submit CEO decision"}).click();
+ await expect(page.getByText("Changes requested",{exact:true}).first()).toBeVisible();
+ await expect(page.getByText("Document rollback steps",{exact:true})).toBeVisible();
+ expect(submittedPlanDecision).toEqual({expectedVersion:0,outcome:"changes_requested",reason:"Add a clear rollback and verification plan.",findings:["Document rollback steps","Add an independent verification checklist"]});
  const local=await page.evaluate(()=>JSON.parse(localStorage.getItem("company-os.local.v1")||"{}"));
  expect(local.projects.map(project=>project.name)).toContain("Keep browser-local data");
  expect(local.tasks).toEqual([]);
@@ -425,8 +453,8 @@ test("CEO can request and review an AI manager proposal without executing it", a
   const projectId = "21000000-0000-4000-8000-000000000001";
   let proposalBody;
   const draft = {
-    id: "plan-1", state: "awaiting_ceo_review", managerProfileId: "manager-profile",
-    highRiskApprovalRequired: true, createdAt: "2026-12-06T12:00:00.000Z",
+    id: "plan-1", state: "awaiting_ceo_review", version: 0, proposedByPrincipalId: "agent-manager-1", managerProfileId: "manager-profile",
+    highRiskApprovalRequired: true, decision: null, createdAt: "2026-12-06T12:00:00.000Z",
     plan: { id: "plan-1", goal: "Ship the secure Company OS release", workItems: [{
       id: "secure-api", title: "Harden the API", departmentId: "engineering",
       accountableManagerProfileId: "manager-profile", assignedSpecialistProfileId: "engineer-profile",
@@ -467,7 +495,7 @@ test("CEO can request and review an AI manager proposal without executing it", a
     if (route.request().method() === "GET") {
       await route.fulfill({
         status: 200, contentType: "application/json",
-        body: JSON.stringify({ ok: true, items: [], profiles: [
+        body: JSON.stringify({ ok: true, items: [], canDecide: false, profiles: [
           { id: "manager-profile", title: "Engineering Manager", level: "manager", departmentId: "engineering", status: "active", capabilities: ["engineering-planning"] },
           { id: "engineer-profile", title: "Software Engineer", level: "specialist", departmentId: "engineering", status: "active", capabilities: ["typescript"] },
         ] }),
@@ -497,7 +525,8 @@ test("CEO can request and review an AI manager proposal without executing it", a
   await expect(page.locator(".manager-plan-meta")).toContainText("Engineering Manager · manager");
   await expect(page.locator(".manager-plan-work-items")).toContainText("Software Engineer · specialist");
   await expect(page.getByText("This proposal contains high-risk work and requires a separate CEO approval before execution.")).toBeVisible();
-  await expect(page.getByText("CEO approve/reject controls and task execution are not enabled yet")).toBeVisible();
+  await expect(page.getByText(/Read-only proposal\. CEO decision controls appear only/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Review decision" })).toHaveCount(0);
   expect(proposalBody).toEqual({
     goal: "Ship the secure Company OS release",
     constraints: "No production deployment without CEO approval.",

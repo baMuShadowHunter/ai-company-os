@@ -3,13 +3,14 @@ import assert from "node:assert/strict";
 import {randomUUID} from "node:crypto";
 import pg from "pg";
 import {PostgresCompanyWorkPlanRepository,CompanyWorkPlanManagerUnavailableError,CompanyWorkPlanProjectUnavailableError,CompanyWorkPlanInvalidDraftError} from "../../src/infrastructure/postgres/company-work-plan-repository.ts";
+import {CompanyWorkPlanDecisionForbiddenError,CompanyWorkPlanInvalidTransitionError,CompanyWorkPlanVersionConflictError} from "../../src/domain/company-work-plan-decision.ts";
 import {CompanyWorkPlanConflictError} from "../../src/infrastructure/postgres/company-work-plan-repository.ts";
 import {withTenantTransaction} from "../../src/infrastructure/postgres/tenant-transaction.ts";
-const{Pool}=pg;const databaseUrl=process.env.DATABASE_URL;if(!databaseUrl)throw new Error("DATABASE_URL is required for company work plan integration tests.");
+const{Pool}=pg;const reviewer="88000000-0000-4000-8000-000000000008";const databaseUrl=process.env.DATABASE_URL;if(!databaseUrl)throw new Error("DATABASE_URL is required for company work plan integration tests.");
 const pool=new Pool({connectionString:databaseUrl,max:2,connectionTimeoutMillis:5000});const repo=new PostgresCompanyWorkPlanRepository(pool);
 const org1="10000000-0000-4000-8000-000000000001",org2="20000000-0000-4000-8000-000000000002",project="81000000-0000-4000-8000-000000000001",actor="11000000-0000-4000-8000-000000000001",ceo="91000000-0000-4000-8000-000000000011",ids=[];
 after(async()=>{if(ids.length)await withTenantTransaction(pool,org1,c=>c.query("DELETE FROM public.company_work_plans WHERE organization_id=$1::uuid AND id=ANY($2::uuid[])",[org1,ids]));await pool.end();});
-function draft(overrides={}){const id=randomUUID();return{id,organizationId:org1,projectId:project,proposedByPrincipalId:actor,managerProfileId:ceo,state:"awaiting_ceo_review",highRiskApprovalRequired:false,plan:{id,goal:"Deliver the requested product milestone",proposingManagerProfileId:ceo,workItems:[{id:"work-1",title:"Build a verified deliverable",departmentId:"engineering",accountableManagerProfileId:ceo,assignedSpecialistProfileId:"specialist-1",requiredCapability:"typescript",deliverable:"Reviewed implementation",acceptanceCriteria:["Automated tests pass"],evidenceRequirement:"Test report and reviewed diff",dependencies:[],riskLevel:"medium",requiresCeoApproval:false}]},createdAt:"2026-12-04T10:00:00.000Z",...overrides};}
+function draft(overrides={}){const id=randomUUID();return{id,organizationId:org1,projectId:project,proposedByPrincipalId:actor,managerProfileId:ceo,state:"awaiting_ceo_review",version:0,decision:null,highRiskApprovalRequired:false,plan:{id,goal:"Deliver the requested product milestone",proposingManagerProfileId:ceo,workItems:[{id:"work-1",title:"Build a verified deliverable",departmentId:"engineering",accountableManagerProfileId:ceo,assignedSpecialistProfileId:"specialist-1",requiredCapability:"typescript",deliverable:"Reviewed implementation",acceptanceCriteria:["Automated tests pass"],evidenceRequirement:"Test report and reviewed diff",dependencies:[],riskLevel:"medium",requiresCeoApproval:false}]},createdAt:"2026-12-04T10:00:00.000Z",...overrides};}
 async function tracked(d){const saved=await repo.createDraft(d);ids.push(saved.id);return saved;}
 test("persists a manager proposal for CEO review with actor-attributed history",async()=>{const d=await tracked(draft());assert.equal(d.state,"awaiting_ceo_review");assert.equal((await repo.findById(org1,d.id))?.id,d.id);assert.ok((await repo.listForProject(org1,project)).some(x=>x.id===d.id));const h=await withTenantTransaction(pool,org1,c=>c.query('SELECT event_type AS "eventType",changed_by_principal_id AS "actor" FROM public.company_work_plan_history WHERE organization_id=$1::uuid AND plan_id=$2::uuid',[org1,d.id]));assert.deepEqual(h.rows,[{eventType:"plan.proposed",actor}]);});
 test("plan proposals are invisible to other organizations",async()=>{const d=await tracked(draft());assert.equal(await repo.findById(org2,d.id),null);assert.ok(!(await repo.listForProject(org2,project)).some(x=>x.id===d.id));});
@@ -18,3 +19,39 @@ test("requires an active project in the same organization",async()=>{await asser
 test("rejects a high-risk plan without the explicit CEO gate",async()=>{const d=draft();d.plan.workItems[0].riskLevel="high";await assert.rejects(repo.createDraft(d),CompanyWorkPlanInvalidDraftError);});
 test("rejects a mismatch between plan ID and trusted envelope",async()=>{const d=draft();d.plan.id=randomUUID();await assert.rejects(repo.createDraft(d),CompanyWorkPlanInvalidDraftError);});
 test("duplicate plan identity is rejected",async()=>{const d=await tracked(draft());await assert.rejects(repo.createDraft(d),CompanyWorkPlanConflictError);});
+
+
+test("CEO decision is atomic, versioned, actor-attributed and appended to immutable history",async()=>{
+ const d=await tracked(draft());
+ const decided=await repo.decide({organizationId:org1,planId:d.id,expectedVersion:0,actorPrincipalId:reviewer,outcome:"approved",reason:"The proposal is complete and evidence-backed.",findings:[],decidedAt:"2026-12-06T11:00:00.000Z"});
+ assert.equal(decided.state,"approved");assert.equal(decided.version,1);
+ assert.deepEqual(decided.decision,{outcome:"approved",decidedByPrincipalId:reviewer,decidedAt:"2026-12-06T11:00:00.000Z",reason:"The proposal is complete and evidence-backed.",findings:[]});
+ const h=await withTenantTransaction(pool,org1,c=>c.query('SELECT version,event_type AS "eventType",changed_by_principal_id AS "actor" FROM public.company_work_plan_history WHERE organization_id=$1::uuid AND plan_id=$2::uuid ORDER BY version',[org1,d.id]));
+ assert.deepEqual(h.rows,[{version:0,eventType:"plan.proposed",actor},{version:1,eventType:"plan.approved",actor:reviewer}]);
+ await assert.rejects(repo.decide({organizationId:org1,planId:d.id,expectedVersion:1,actorPrincipalId:reviewer,outcome:"rejected",reason:"Second decision",findings:[],decidedAt:"2026-12-06T11:01:00.000Z"}),CompanyWorkPlanInvalidTransitionError);
+ await assert.rejects(repo.decide({organizationId:org1,planId:d.id,expectedVersion:0,actorPrincipalId:reviewer,outcome:"rejected",reason:"Stale decision",findings:[],decidedAt:"2026-12-06T11:02:00.000Z"}),CompanyWorkPlanVersionConflictError);
+});
+
+test("CEO decision rejects principals without the explicit executive permission",async()=>{
+ const d=await tracked(draft());
+ await assert.rejects(repo.decide({organizationId:org1,planId:d.id,expectedVersion:0,actorPrincipalId:actor,outcome:"approved",reason:"No CEO permission",findings:[],decidedAt:"2026-12-06T11:00:00.000Z"}),CompanyWorkPlanDecisionForbiddenError);
+ const agent="33000000-0000-4000-8000-000000000003";
+ await assert.rejects(repo.decide({organizationId:org1,planId:d.id,expectedVersion:0,actorPrincipalId:agent,outcome:"approved",reason:"Agent cannot decide",findings:[],decidedAt:"2026-12-06T11:00:00.000Z"}),CompanyWorkPlanDecisionForbiddenError);
+});
+
+test("concurrent CEO decisions with the same version allow exactly one transition",async()=>{
+ const d=await tracked(draft());
+ const command={organizationId:org1,planId:d.id,expectedVersion:0,actorPrincipalId:reviewer,reason:"Reviewed against the same immutable proposal.",findings:[],decidedAt:"2026-12-06T12:00:00.000Z"};
+ const results=await Promise.allSettled([
+  repo.decide({...command,outcome:"approved"}),
+  repo.decide({...command,outcome:"rejected"}),
+ ]);
+ assert.equal(results.filter(x=>x.status==="fulfilled").length,1);
+ assert.equal(results.filter(x=>x.status==="rejected").length,1);
+ const stored=await repo.findById(org1,d.id);
+ assert.equal(stored.version,1);
+ assert.ok(["approved","rejected"].includes(stored.state));
+ const history=await withTenantTransaction(pool,org1,c=>c.query("SELECT count(*)::integer AS count FROM public.company_work_plan_history WHERE organization_id=$1::uuid AND plan_id=$2::uuid",[org1,d.id]));
+ assert.equal(history.rows[0].count,2);
+ await assert.rejects(withTenantTransaction(pool,org1,c=>c.query("UPDATE public.company_work_plan_history SET event_type='tampered' WHERE organization_id=$1::uuid AND plan_id=$2::uuid",[org1,d.id])));
+});

@@ -25,7 +25,7 @@ export class PostgresOrganizationAuthorization {
         (input.resourceId !== undefined && !UUID.test(input.resourceId))) return false;
 
     const resourceType = input.permission.startsWith("approval.") ? "approval_request"
-      : input.permission.startsWith("project.") || input.permission === "workflow.plan" ? "project"
+      : input.permission.startsWith("project.") || input.permission === "workflow.plan" || input.permission.startsWith("workflow.plan.") ? "project"
       : input.permission.startsWith("task.") || input.permission.startsWith("execution.") ? "task"
       : input.permission.startsWith("workforce.hiring.") ? "workforce_requisition"
       : input.permission.startsWith("workforce.profiles.") ? "workforce_profile"
@@ -37,11 +37,14 @@ export class PostgresOrganizationAuthorization {
           EXISTS (
             SELECT 1
             FROM public.principal_role_assignments a
+            JOIN public.organization_roles r
+              ON r.organization_id=a.organization_id AND r.id=a.role_id AND r.status='active'
             JOIN public.organization_role_permissions rp
               ON rp.organization_id=a.organization_id AND rp.role_id=a.role_id
             WHERE a.organization_id=$1::uuid AND a.principal_id=$2::uuid
               AND rp.permission_key=$3 AND a.status='active' AND a.revoked_at IS NULL
               AND a.valid_from<=CURRENT_TIMESTAMP AND (a.valid_until IS NULL OR a.valid_until>CURRENT_TIMESTAMP)
+              AND ($3::text <> 'workflow.plan.decide' OR r.role_level='executive')
               AND public.company_os_is_active_tenant_principal(a.organization_id,a.principal_id)
           )
           OR (

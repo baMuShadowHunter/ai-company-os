@@ -3,6 +3,11 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 interface ProjectOption { id: string; key: string; name: string; status: string; }
 interface PlanningContext { principalKind: string; organizationId: string; }
 interface ManagerProfileView { id: string; title: string; level: string; departmentId: string; status: string; capabilities: string[]; }
+type DecisionOutcome = "approved" | "rejected" | "changes_requested";
+interface PlanDecision {
+  outcome: DecisionOutcome; decidedByPrincipalId: string; decidedAt: string;
+  reason: string; findings: string[];
+}
 interface WorkItem {
   id: string; title: string; departmentId: string; accountableManagerProfileId: string;
   assignedSpecialistProfileId: string; requiredCapability: string; deliverable: string;
@@ -10,14 +15,19 @@ interface WorkItem {
   riskLevel: "low" | "medium" | "high"; requiresCeoApproval: boolean;
 }
 interface PlanDraft {
-  id: string; state: "awaiting_ceo_review"; managerProfileId: string; highRiskApprovalRequired: boolean;
-  createdAt: string; plan: { id: string; goal: string; workItems: WorkItem[] };
+  id: string; state: "awaiting_ceo_review" | DecisionOutcome; version: number;
+  proposedByPrincipalId: string; managerProfileId: string; highRiskApprovalRequired: boolean;
+  decision: PlanDecision | null; createdAt: string;
+  plan: { id: string; goal: string; workItems: WorkItem[] };
 }
-interface PlanListResponse { ok: true; items: PlanDraft[]; profiles: ManagerProfileView[]; }
+interface PlanListResponse { ok: true; items: PlanDraft[]; profiles: ManagerProfileView[]; canDecide: boolean; }
 async function errorMessage(response: Response): Promise<string> {
   try { const body = await response.json() as { error?: { message?: string } }; return body.error?.message ?? "The manager planning request failed."; }
   catch { return "The manager planning API returned an unreadable response."; }
 }
+const decisionLabel: Record<DecisionOutcome | "awaiting_ceo_review", string> = {
+  awaiting_ceo_review: "Awaiting CEO review", approved: "Approved", rejected: "Rejected", changes_requested: "Changes requested",
+};
 export function ManagerPlanPanel({ accessToken, context, projects, planningAvailable, geminiConfigured }: {
   accessToken: string;
   context: PlanningContext;
@@ -31,8 +41,15 @@ export function ManagerPlanPanel({ accessToken, context, projects, planningAvail
   const [constraints, setConstraints] = useState("");
   const [drafts, setDrafts] = useState<PlanDraft[]>([]);
   const [profiles, setProfiles] = useState<ManagerProfileView[]>([]);
+  const [canDecide, setCanDecide] = useState(false);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [decisionBusyId, setDecisionBusyId] = useState("");
+  const [activeDecisionPlanId, setActiveDecisionPlanId] = useState("");
+  const [decisionOutcome, setDecisionOutcome] = useState<DecisionOutcome>("approved");
+  const [decisionReason, setDecisionReason] = useState("");
+  const [decisionFindings, setDecisionFindings] = useState("");
+  const [refreshKey, setRefreshKey] = useState(0);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -41,9 +58,9 @@ export function ManagerPlanPanel({ accessToken, context, projects, planningAvail
   }, [activeProjects, projectId]);
 
   useEffect(() => {
-    if (!planningAvailable || !projectId) { setDrafts([]); setProfiles([]); return; }
+    if (!planningAvailable || !projectId) { setDrafts([]); setProfiles([]); setCanDecide(false); return; }
     let active = true;
-    setLoading(true); setError("");
+    setLoading(true);
     fetch(`/api/v1/projects/${encodeURIComponent(projectId)}/manager-plans`, {
       headers: { authorization: "Bearer " + accessToken, "x-organization-id": context.organizationId, accept: "application/json" },
       cache: "no-store",
@@ -52,12 +69,12 @@ export function ManagerPlanPanel({ accessToken, context, projects, planningAvail
       return await response.json() as PlanListResponse;
     }).then(result => {
       if (!active) return;
-      setDrafts(result.items); setProfiles(result.profiles ?? []);
+      setDrafts(result.items); setProfiles(result.profiles ?? []); setCanDecide(result.canDecide === true);
     }).catch(reason => {
-      if (active) { setDrafts([]); setProfiles([]); setError(reason instanceof Error ? reason.message : "Manager proposals could not be loaded."); }
+      if (active) { setDrafts([]); setProfiles([]); setCanDecide(false); setError(reason instanceof Error ? reason.message : "Manager proposals could not be loaded."); }
     }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [accessToken, context.organizationId, planningAvailable, projectId]);
+  }, [accessToken, context.organizationId, planningAvailable, projectId, refreshKey]);
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -79,6 +96,32 @@ export function ManagerPlanPanel({ accessToken, context, projects, planningAvail
     } finally { setBusy(false); }
   };
 
+  const submitDecision = async (event: FormEvent<HTMLFormElement>, draft: PlanDraft) => {
+    event.preventDefault();
+    if (!canDecide || draft.state !== "awaiting_ceo_review" || decisionBusyId) return;
+    const findings = decisionFindings.split("\n").map(item => item.trim()).filter(Boolean);
+    if (!decisionReason.trim()) { setError("Add a reason so the CEO decision has an auditable explanation."); return; }
+    if (decisionOutcome === "changes_requested" && findings.length === 0) {
+      setError("Add at least one actionable finding when requesting changes."); return;
+    }
+    setDecisionBusyId(draft.id); setError(""); setNotice("");
+    try {
+      const response = await fetch(`/api/v1/manager-plans/${encodeURIComponent(draft.id)}/decision`, {
+        method: "PATCH",
+        headers: { authorization: "Bearer " + accessToken, "x-organization-id": context.organizationId, "content-type": "application/json", accept: "application/json" },
+        body: JSON.stringify({ expectedVersion: draft.version, outcome: decisionOutcome, reason: decisionReason.trim(), findings }),
+      });
+      if (!response.ok) throw new Error(await errorMessage(response));
+      const result = await response.json() as { ok: true; plan: PlanDraft };
+      setDrafts(current => current.map(item => item.id === draft.id ? result.plan : item));
+      setActiveDecisionPlanId(""); setDecisionReason(""); setDecisionFindings("");
+      setNotice(`CEO decision recorded: ${decisionLabel[result.plan.state]}.`);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "The CEO decision could not be recorded.");
+      setRefreshKey(value => value + 1);
+    } finally { setDecisionBusyId(""); }
+  };
+
   const profileLabel = (id: string) => {
     const profile = profiles.find(item => item.id === id);
     return profile ? `${profile.title} · ${profile.level}` : `Unresolved profile · ${id}`;
@@ -87,13 +130,13 @@ export function ManagerPlanPanel({ accessToken, context, projects, planningAvail
   return <section className="manager-plan-panel" aria-labelledby="manager-plan-title">
     <div className="manager-plan-heading">
       <div><span className="eyebrow">AI MANAGER WORK PLANNING</span><h3 id="manager-plan-title">Manager proposals</h3>
-        <p>Generate a project-scoped proposal from current tasks and active workforce capabilities. Every proposal remains subject to CEO review.</p></div>
+        <p>Review the proposed outcome, accountable manager, specialist capability, dependencies, acceptance criteria and evidence before making a decision.</p></div>
     </div>
     {!planningAvailable && <p className="approval-warning">Manager planning is not available in this server configuration. The authenticated project/workforce database service is not connected.</p>}
     {planningAvailable && activeProjects.length === 0 && <p className="approval-empty">No active cloud projects are available for planning.</p>}
     {planningAvailable && activeProjects.length > 0 && <>
       <label className="manager-plan-field">Project
-        <select value={projectId} onChange={event => { setProjectId(event.target.value); setNotice(""); }}>
+        <select value={projectId} onChange={event => { setProjectId(event.target.value); setNotice(""); setError(""); setActiveDecisionPlanId(""); }}>
           {activeProjects.map(project => <option key={project.id} value={project.id}>{project.name} · {project.key}</option>)}
         </select>
       </label>
@@ -115,7 +158,10 @@ export function ManagerPlanPanel({ accessToken, context, projects, planningAvail
         {loading && <p className="approval-empty">Loading project proposals…</p>}
         {!loading && drafts.length === 0 && <p className="approval-empty">No manager proposals have been saved for this project.</p>}
         {drafts.map(draft => <article className="manager-plan-card" key={draft.id}>
-          <div className="manager-plan-card-top"><span className="approval-version">Awaiting CEO review</span><span>{new Date(draft.createdAt).toLocaleString()}</span></div>
+          <div className="manager-plan-card-top">
+            <span className={`manager-plan-state manager-plan-state-${draft.state}`}>{decisionLabel[draft.state]}</span>
+            <span>Version {draft.version} · {new Date(draft.createdAt).toLocaleString()}</span>
+          </div>
           <h4>{draft.plan.goal}</h4>
           <p className="manager-plan-meta">Proposing manager: {profileLabel(draft.managerProfileId)} · {draft.plan.workItems.length} proposed work items</p>
           {draft.highRiskApprovalRequired && <p className="approval-warning">This proposal contains high-risk work and requires a separate CEO approval before execution.</p>}
@@ -131,7 +177,40 @@ export function ManagerPlanPanel({ accessToken, context, projects, planningAvail
               {item.dependencies.length > 0 && <p>Dependencies: {item.dependencies.join(", ")}</p>}
             </li>)}
           </ol>
-          <p className="approval-footnote">Proposal only. CEO approve/reject controls and task execution are not enabled yet; no work was created by saving this plan.</p>
+          {draft.decision && <section className="manager-plan-decision" aria-label="Recorded CEO decision">
+            <h5>{decisionLabel[draft.decision.outcome]}</h5>
+            <p><strong>Reason:</strong> {draft.decision.reason}</p>
+            <p><strong>Recorded:</strong> {new Date(draft.decision.decidedAt).toLocaleString()}</p>
+            <p><strong>Reviewer principal:</strong> <code>{draft.decision.decidedByPrincipalId}</code></p>
+            {draft.decision.findings.length > 0 && <><strong>Required changes</strong><ul>{draft.decision.findings.map((finding, index) => <li key={index}>{finding}</li>)}</ul></>}
+            {draft.state === "approved" && <p className="manager-plan-boundary">Approval records the decision only. Draft-task creation, specialist assignment and execution are separate, not-yet-enabled steps.</p>}
+            {draft.state !== "approved" && <p className="manager-plan-boundary">This proposal is closed. Submit a new manager proposal after addressing the decision.</p>}
+          </section>}
+          {draft.state === "awaiting_ceo_review" && canDecide && <div className="manager-plan-decision-actions">
+            {activeDecisionPlanId !== draft.id ? <button className="button primary compact" type="button" onClick={() => { setActiveDecisionPlanId(draft.id); setDecisionOutcome("approved"); setDecisionReason(""); setDecisionFindings(""); setError(""); }}>Review decision</button> :
+              <form className="manager-plan-decision-form" onSubmit={event => void submitDecision(event, draft)}>
+                <h5>CEO decision</h5>
+                <p>Record the decision and rationale. Approval does not start work or create tasks.</p>
+                <label className="manager-plan-field">CEO decision outcome
+                  <select value={decisionOutcome} onChange={event => setDecisionOutcome(event.target.value as DecisionOutcome)}>
+                    <option value="approved">Approve proposal</option>
+                    <option value="rejected">Reject proposal</option>
+                    <option value="changes_requested">Request changes</option>
+                  </select>
+                </label>
+                <label className="manager-plan-field">Reason *
+                  <textarea value={decisionReason} onChange={event => setDecisionReason(event.target.value)} maxLength={4000} rows={3} required placeholder="Explain the decision so the manager and future reviewers understand why…" />
+                </label>
+                {decisionOutcome === "changes_requested" && <label className="manager-plan-field">Actionable findings * (one per line)
+                  <textarea value={decisionFindings} onChange={event => setDecisionFindings(event.target.value)} maxLength={6000} rows={4} required placeholder="What must change before a new proposal can be considered?" />
+                </label>}
+                <div className="manager-plan-decision-buttons">
+                  <button className="button primary compact" type="submit" disabled={decisionBusyId === draft.id || !decisionReason.trim()}>{decisionBusyId === draft.id ? "Recording…" : "Submit CEO decision"}</button>
+                  <button className="button secondary compact" type="button" disabled={decisionBusyId === draft.id} onClick={() => setActiveDecisionPlanId("")}>Cancel</button>
+                </div>
+              </form>}
+          </div>}
+          {draft.state === "awaiting_ceo_review" && !canDecide && <p className="manager-plan-boundary">Read-only proposal. CEO decision controls appear only for a human principal with the explicit Founder & CEO decision permission.</p>}
         </article>)}
       </div>
     </>}

@@ -37,7 +37,7 @@ const workItems = [{
 }];
 
 function setup(options = {}) {
-  const calls = { auth: [], project: [], manager: [], workforce: [], tasks: [], model: [], saved: [], listed: [] };
+  const calls = { auth: [], project: [], manager: [], workforce: [], tasks: [], model: [], saved: [], listed: [], found: [], decisions: [] };
   const service = new ManagerPlanningService({
     authorization: {
       async isAllowed(input) { calls.auth.push(input); return options.allowed ?? true; },
@@ -69,6 +69,22 @@ function setup(options = {}) {
     plans: {
       async createDraft(draft) { calls.saved.push(draft); return draft; },
       async listForProject(orgId, projectId) { calls.listed.push({ orgId, projectId }); return options.plans ?? []; },
+      async findById(orgId, planId) {
+        calls.found.push({ orgId, planId });
+        return options.currentPlan === null ? null : (options.currentPlan ?? {
+          id: planId, organizationId: orgId, projectId: "project-1",
+          proposedByPrincipalId: "agent-manager-1", managerProfileId: "agent-manager-profile",
+          state: "awaiting_ceo_review", version: 2, decision: null,
+          highRiskApprovalRequired: false, plan: { id: planId, goal: "Deliver a release", proposingManagerProfileId: "agent-manager-profile", workItems: [] },
+          createdAt: "2026-12-04T10:00:00.000Z",
+        });
+      },
+      async decide(input) {
+        calls.decisions.push(input);
+        if (options.decisionError) throw options.decisionError;
+        const current = options.currentPlan ?? { id: input.planId, organizationId: input.organizationId, projectId: "project-1", proposedByPrincipalId: "agent-manager-1", managerProfileId: "agent-manager-profile", state: "awaiting_ceo_review", version: 2, decision: null, highRiskApprovalRequired: false, plan: { id: input.planId, goal: "Deliver a release", proposingManagerProfileId: "agent-manager-profile", workItems: [] }, createdAt: "2026-12-04T10:00:00.000Z" };
+        return { ...current, state: input.outcome, version: input.expectedVersion + 1, decision: { outcome: input.outcome, decidedByPrincipalId: input.actorPrincipalId, decidedAt: input.decidedAt, reason: input.reason, findings: input.findings } };
+      },
     },
     ids: { next: () => "plan-generated-by-server" },
     clock: { now: () => "2026-12-04T10:00:00.000Z" },
@@ -229,7 +245,7 @@ test("authorized CEO can list persisted manager proposals for an active project"
   const { service, calls } = setup({ plans: [{ id: "plan-1", state: "awaiting_ceo_review" }] });
   const result = await service.listForProject(context, "project-1");
   assert.equal(result.ok, true);
-  if (result.ok) assert.equal(result.items.length, 1);
+  if (result.ok) { assert.equal(result.items.length, 1); assert.equal(result.canDecide, true); }
   assert.deepEqual(calls.listed, [{ orgId: context.organizationId, projectId: "project-1" }]);
   assert.equal(result.profiles.length, 2);
   assert.equal("principalId" in result.profiles[0], false);
@@ -241,4 +257,80 @@ test("unauthorized principal cannot list manager proposals", async () => {
   assert.equal(result.ok, false);
   if (!result.ok) assert.equal(result.code, "forbidden");
   assert.equal(calls.listed.length, 0);
+});
+
+const ceoContext = { principalId: "human-ceo-reviewer", principalKind: "human", organizationId: "org-1" };
+
+test("authorized human CEO decides a pending plan with a reason and optimistic version", async () => {
+  const { service, calls } = setup();
+  const result = await service.decide(ceoContext, "plan-42", {
+    expectedVersion: 2, outcome: "approved", reason: "The plan is sufficiently evidenced.", findings: [],
+  });
+  assert.equal(result.ok, true);
+  if (result.ok) {
+    assert.equal(result.plan.state, "approved");
+    assert.equal(result.plan.version, 3);
+    assert.equal(result.plan.decision.decidedByPrincipalId, ceoContext.principalId);
+  }
+  assert.deepEqual(calls.auth.at(-1), {
+    actorPrincipalId: ceoContext.principalId, organizationId: ceoContext.organizationId,
+    permission: "workflow.plan.decide",
+  });
+  assert.equal(calls.decisions.length, 1);
+  assert.equal(calls.decisions[0].expectedVersion, 2);
+});
+
+test("agents and service principals cannot decide manager plans", async () => {
+  const { service, calls } = setup();
+  const result = await service.decide({ ...ceoContext, principalKind: "agent" }, "plan-42", {
+    expectedVersion: 2, outcome: "approved", reason: "Review", findings: [],
+  });
+  assert.equal(result.ok, false);
+  if (!result.ok) assert.equal(result.code, "forbidden");
+  assert.equal(calls.found.length, 0);
+  assert.equal(calls.decisions.length, 0);
+});
+
+test("a principal without the CEO decision permission cannot decide a plan", async () => {
+  const { service, calls } = setup({ allowed: false });
+  const result = await service.decide(ceoContext, "plan-42", {
+    expectedVersion: 2, outcome: "rejected", reason: "Insufficient evidence.", findings: [],
+  });
+  assert.equal(result.ok, false);
+  if (!result.ok) assert.equal(result.code, "forbidden");
+  assert.equal(calls.decisions.length, 0);
+});
+
+test("stale versions and self-approval are rejected before persistence", async () => {
+  const stale = setup();
+  const staleResult = await stale.service.decide(ceoContext, "plan-42", {
+    expectedVersion: 1, outcome: "approved", reason: "Review", findings: [],
+  });
+  assert.equal(staleResult.ok, false);
+  if (!staleResult.ok) assert.equal(staleResult.code, "version_conflict");
+  assert.equal(stale.calls.decisions.length, 0);
+
+  const own = setup({ currentPlan: {
+    id: "plan-42", organizationId: "org-1", projectId: "project-1",
+    proposedByPrincipalId: ceoContext.principalId, managerProfileId: "ceo-profile",
+    state: "awaiting_ceo_review", version: 2, decision: null, highRiskApprovalRequired: false,
+    plan: { id: "plan-42", goal: "Ship", proposingManagerProfileId: "ceo-profile", workItems: [] },
+    createdAt: "2026-12-04T10:00:00.000Z",
+  } });
+  const ownResult = await own.service.decide(ceoContext, "plan-42", {
+    expectedVersion: 2, outcome: "approved", reason: "Review", findings: [],
+  });
+  assert.equal(ownResult.ok, false);
+  if (!ownResult.ok) assert.equal(ownResult.code, "proposer_cannot_decide");
+  assert.equal(own.calls.decisions.length, 0);
+});
+
+test("changes requested requires actionable findings", async () => {
+  const { service, calls } = setup();
+  const result = await service.decide(ceoContext, "plan-42", {
+    expectedVersion: 2, outcome: "changes_requested", reason: "Please address the gaps.", findings: [],
+  });
+  assert.equal(result.ok, false);
+  if (!result.ok) assert.equal(result.code, "invalid_input");
+  assert.equal(calls.decisions.length, 0);
 });

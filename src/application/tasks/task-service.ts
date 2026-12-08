@@ -30,6 +30,7 @@ export interface TaskRepositoryPort {
   findById(organizationId: string, taskId: string): Promise<Task | null>;
   update(task: Task, expectedVersion: number): Promise<Task | null>;
   list(organizationId: string, page: PageRequest & { readonly projectId?: string }): Promise<PageResult<Task>>;
+  requiresPlanTaskApproval(organizationId: string, taskId: string): Promise<boolean>;
 }
 
 export interface TaskIdGenerator { next(): string; }
@@ -47,7 +48,7 @@ export interface CreateTaskCommand {
 export type TaskServiceErrorCode =
   | "forbidden" | "not_found" | "invalid_input" | "version_conflict"
   | "invalid_transition" | "unsupported_transition" | "owner_not_active_member"
-  | "assignee_not_active_member" | "project_not_found";
+  | "assignee_not_active_member" | "project_not_found" | "approval_required";
 
 export type TaskServiceResult =
   | { readonly ok: true; readonly task: Task; readonly event?: TaskTransitionEvent }
@@ -209,6 +210,9 @@ export class TaskService {
         code: result.code === "version_conflict" ? "version_conflict" : "invalid_transition",
         message: result.message,
       };
+    }
+    if (command?.type === "mark_ready" && await this.dependencies.repository.requiresPlanTaskApproval(context.organizationId, taskId)) {
+      return { ok: false, code: "approval_required", message: "This plan work item requires a separate CEO approval before it can be marked ready. Plan approval and draft-task creation do not grant high-risk execution approval." };
     }
     try {
       const saved = await this.dependencies.repository.update(result.task, expectedVersion);

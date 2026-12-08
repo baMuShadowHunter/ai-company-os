@@ -21,8 +21,8 @@ const baseTask = () => createDraftTask({
   createdAt: now,
 });
 
-function setup({ allowed = true, initial = null, save = true } = {}) {
-  const calls = { auth: [], creates: [], finds: [], updates: [], lists: [] };
+function setup({ allowed = true, initial = null, save = true, planTaskApprovalRequired = false } = {}) {
+  const calls = { auth: [], creates: [], finds: [], updates: [], lists: [], approvalGates: [] };
   let stored = initial;
   const service = new TaskService({
     authorization: {
@@ -44,6 +44,7 @@ function setup({ allowed = true, initial = null, save = true } = {}) {
         calls.lists.push({ orgId, page });
         return { items: stored ? [stored] : [], total: stored ? 1 : 0, limit: page.limit, offset: page.offset };
       },
+      async requiresPlanTaskApproval(orgId, id) { calls.approvalGates.push({ orgId, id }); return planTaskApprovalRequired; },
     },
     ids: { next: () => taskId },
     clock: { now: () => now },
@@ -111,6 +112,16 @@ test("transition persists only a valid versioned domain result", async () => {
   assert.equal(read()?.version, 1);
   assert.equal(calls.updates.length, 1);
   assert.equal(calls.updates[0].expectedVersion, 0);
+});
+
+test("high-risk plan tasks cannot be marked ready without separate CEO approval", async () => {
+  const { service, calls, read } = setup({ initial: baseTask(), planTaskApprovalRequired: true });
+  const result = await service.transition(context, taskId, { type: "mark_ready" }, 0);
+  assert.equal(result.ok, false);
+  if (!result.ok) assert.equal(result.code, "approval_required");
+  assert.equal(read()?.state, "draft");
+  assert.equal(calls.updates.length, 0);
+  assert.deepEqual(calls.approvalGates[0], { orgId: context.organizationId, id: taskId });
 });
 
 test("transition uses action-specific authorization before reading task", async () => {

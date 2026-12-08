@@ -49,6 +49,13 @@ Target WCAG 2.2 AA and use the stronger touch guidance where practical:
 - A stale-version conflict must refresh the proposal rather than optimistically changing its state.
 - Explicitly state that approval records a decision only; it does not create tasks or start execution.
 
+## Product-pattern research
+
+- Linear's issue and project priority model uses explicit Urgent, High, Medium and Low levels and supports priority-focused ordering. We use the same readable four-level vocabulary, but preserve calendar chronology and use priority only as a secondary sort for equal-time work. https://linear.app/docs/project-priority
+- Linear's My Issues view groups work into a curated focus order, with priority ordering inside groups. This is a useful future pattern for a CEO "Needs attention" queue, not a reason to reorder a fixed daily schedule. https://linear.app/docs/my-issues
+- Notion models dates, status, owners and select properties as structured database properties, then offers table, list, board and calendar views with per-view filters and sorts. The Planner currently has a month calendar, selected-day agenda and undated notes; shared multi-view filtering is a future enhancement, not claimed as implemented. https://www.notion.com/help/database-properties https://www.notion.com/help/create-a-database
+- Notion Calendar supports choosing which date/status properties and filters are shown. This reinforces keeping date, status and priority as separate properties rather than embedding them in note text. https://www.notion.com/help/use-notion-calendar-with-notion
+
 ## Reference standards
 
 - W3C, WCAG 2.2: https://www.w3.org/TR/WCAG22/

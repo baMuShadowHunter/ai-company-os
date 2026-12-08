@@ -216,18 +216,25 @@ test("Supabase sign-in verifies organization without uploading browser-local rec
   await route.fulfill({json:{ok:true,page:{items:cloudTasks.slice(offset,offset+50),total:51,limit:50,offset}}});
  });
  const planId="31000000-0000-4000-8000-000000000001";
- const pendingPlan={id:planId,state:"awaiting_ceo_review",version:0,proposedByPrincipalId:"agent-manager-1",managerProfileId:"manager-profile",highRiskApprovalRequired:false,decision:null,createdAt:"2026-12-06T10:00:00.000Z",plan:{id:planId,goal:"Deliver a reviewed API milestone",workItems:[{id:"api-contract",title:"Define API contract",departmentId:"engineering",accountableManagerProfileId:"manager-profile",assignedSpecialistProfileId:"engineer-profile",requiredCapability:"typescript",deliverable:"Reviewed API contract",acceptanceCriteria:["Contract tests pass"],evidenceRequirement:"Test report and reviewed diff",dependencies:[],riskLevel:"medium",requiresCeoApproval:false}]}};
+ const pendingPlan={id:planId,state:"awaiting_ceo_review",version:0,proposedByPrincipalId:"agent-manager-1",managerProfileId:"manager-profile",highRiskApprovalRequired:false,decision:null,draftTasksCreatedAt:null,draftTasksCreatedByPrincipalId:null,draftTasksCreatedCount:null,createdAt:"2026-12-06T10:00:00.000Z",plan:{id:planId,goal:"Deliver a reviewed API milestone",workItems:[{id:"api-contract",title:"Define API contract",departmentId:"engineering",accountableManagerProfileId:"manager-profile",assignedSpecialistProfileId:"engineer-profile",requiredCapability:"typescript",deliverable:"Reviewed API contract",acceptanceCriteria:["Contract tests pass"],evidenceRequirement:"Test report and reviewed diff",dependencies:[],riskLevel:"medium",requiresCeoApproval:false}]}};
  await page.route(/\/api\/v1\/projects\/[^/]+\/manager-plans$/,async route=>{
   expect(route.request().method()).toBe("GET");
   expect(route.request().headers().authorization).toBe("Bearer browser-test-access-token");
-  await route.fulfill({json:{ok:true,items:[pendingPlan],profiles:[{id:"manager-profile",title:"Engineering Manager",level:"manager",departmentId:"engineering",status:"active",capabilities:["engineering-planning"]},{id:"engineer-profile",title:"Software Engineer",level:"specialist",departmentId:"engineering",status:"active",capabilities:["typescript"]}],canDecide:true}});
+  await route.fulfill({json:{ok:true,items:[pendingPlan],profiles:[{id:"manager-profile",title:"Engineering Manager",level:"manager",departmentId:"engineering",status:"active",capabilities:["engineering-planning"]},{id:"engineer-profile",title:"Software Engineer",level:"specialist",departmentId:"engineering",status:"active",capabilities:["typescript"]}],canDecide:true,canCreateDraftTasks:true}});
  });
  let submittedPlanDecision;
  await page.route("**/api/v1/manager-plans/"+planId+"/decision",async route=>{
   expect(route.request().method()).toBe("PATCH");
   expect(route.request().headers().authorization).toBe("Bearer browser-test-access-token");
   submittedPlanDecision=route.request().postDataJSON();
-  await route.fulfill({json:{ok:true,plan:{...pendingPlan,state:"changes_requested",version:1,decision:{outcome:"changes_requested",decidedByPrincipalId:"10000000-0000-4000-8000-000000000001",decidedAt:"2026-12-06T11:00:00.000Z",reason:"Add a clear rollback and verification plan.",findings:["Document rollback steps","Add an independent verification checklist"]}}}});
+  await route.fulfill({json:{ok:true,plan:{...pendingPlan,state:"approved",version:1,decision:{outcome:"approved",decidedByPrincipalId:"10000000-0000-4000-8000-000000000001",decidedAt:"2026-12-06T11:00:00.000Z",reason:"The proposal is complete and evidence-backed.",findings:[]},draftTasksCreatedAt:null,draftTasksCreatedByPrincipalId:null,draftTasksCreatedCount:null}}});
+ });
+ let submittedTaskConversion;
+ await page.route("**/api/v1/manager-plans/"+planId+"/draft-tasks",async route=>{
+  expect(route.request().method()).toBe("POST");
+  expect(route.request().headers().authorization).toBe("Bearer browser-test-access-token");
+  submittedTaskConversion=route.request().postDataJSON();
+  await route.fulfill({status:201,json:{ok:true,conversion:{plan:{...pendingPlan,state:"approved",version:2,decision:{outcome:"approved",decidedByPrincipalId:"10000000-0000-4000-8000-000000000001",decidedAt:"2026-12-06T11:00:00.000Z",reason:"The proposal is complete and evidence-backed.",findings:[]},draftTasksCreatedAt:"2026-12-06T11:05:00.000Z",draftTasksCreatedByPrincipalId:"10000000-0000-4000-8000-000000000001",draftTasksCreatedCount:1},tasks:[{id:"41000000-0000-4000-8000-000000000001",title:"Define API contract",state:"draft",accountableOwnerPrincipalId:"manager-profile",assigneePrincipalId:null,acceptanceCriteria:[{id:"ac-1",description:"Contract tests pass"}]}],alreadyCreated:false}}});
  });
  await page.route(authUrl+"/auth/v1/logout**",route=>route.fulfill({status:204,body:""}));
  await page.getByRole("button",{name:"Connect account"}).click();
@@ -253,13 +260,17 @@ test("Supabase sign-in verifies organization without uploading browser-local rec
  await expect(page.getByRole("heading",{name:"Manager proposals"})).toBeVisible();
  await expect(page.getByText("Deliver a reviewed API milestone")).toBeVisible();
  await page.getByRole("button",{name:"Review decision"}).click();
- await page.getByLabel("CEO decision outcome").selectOption("changes_requested");
- await page.getByLabel("Reason *").fill("Add a clear rollback and verification plan.");
- await page.getByLabel(/Actionable findings/).fill("Document rollback steps\nAdd an independent verification checklist");
+ await page.getByLabel("CEO decision outcome").selectOption("approved");
+ await page.getByLabel("Reason *").fill("The proposal is complete and evidence-backed.");
  await page.getByRole("button",{name:"Submit CEO decision"}).click();
- await expect(page.getByText("Changes requested",{exact:true}).first()).toBeVisible();
- await expect(page.getByText("Document rollback steps",{exact:true})).toBeVisible();
- expect(submittedPlanDecision).toEqual({expectedVersion:0,outcome:"changes_requested",reason:"Add a clear rollback and verification plan.",findings:["Document rollback steps","Add an independent verification checklist"]});
+ await expect(page.getByText("Approved",{exact:true}).first()).toBeVisible();
+ expect(submittedPlanDecision).toEqual({expectedVersion:0,outcome:"approved",reason:"The proposal is complete and evidence-backed.",findings:[]});
+ await page.getByRole("button",{name:"Create unassigned draft tasks"}).click();
+ await expect(page.getByRole("heading",{name:"Confirm draft task creation"})).toBeVisible();
+ await page.getByRole("button",{name:"Confirm and create draft tasks"}).click();
+ await expect(page.getByText("1 draft task created",{exact:true})).toBeVisible();
+ await expect(page.getByText(/Created 1 unassigned draft task\./)).toBeVisible();
+ expect(submittedTaskConversion).toEqual({expectedVersion:1});
  const local=await page.evaluate(()=>JSON.parse(localStorage.getItem("company-os.local.v1")||"{}"));
  expect(local.projects.map(project=>project.name)).toContain("Keep browser-local data");
  expect(local.tasks).toEqual([]);

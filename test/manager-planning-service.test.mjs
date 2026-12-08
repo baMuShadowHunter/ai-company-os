@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { ManagerPlanningService } from "../src/application/planning/manager-planning-service.ts";
+import { CompanyWorkPlanVersionConflictError } from "../src/domain/company-work-plan-decision.ts";
 
 const context = {
   principalId: "human-ceo-1",
@@ -37,7 +38,7 @@ const workItems = [{
 }];
 
 function setup(options = {}) {
-  const calls = { auth: [], project: [], manager: [], workforce: [], tasks: [], model: [], saved: [], listed: [], found: [], decisions: [] };
+  const calls = { auth: [], project: [], manager: [], workforce: [], tasks: [], model: [], saved: [], listed: [], found: [], decisions: [], taskConversions: [] };
   const service = new ManagerPlanningService({
     authorization: {
       async isAllowed(input) { calls.auth.push(input); return options.allowed ?? true; },
@@ -75,15 +76,22 @@ function setup(options = {}) {
           id: planId, organizationId: orgId, projectId: "project-1",
           proposedByPrincipalId: "agent-manager-1", managerProfileId: "agent-manager-profile",
           state: "awaiting_ceo_review", version: 2, decision: null,
-          highRiskApprovalRequired: false, plan: { id: planId, goal: "Deliver a release", proposingManagerProfileId: "agent-manager-profile", workItems: [] },
+          highRiskApprovalRequired: false, draftTasksCreatedAt: null, draftTasksCreatedByPrincipalId: null, draftTasksCreatedCount: null, plan: { id: planId, goal: "Deliver a release", proposingManagerProfileId: "agent-manager-profile", workItems: [] },
           createdAt: "2026-12-04T10:00:00.000Z",
         });
       },
       async decide(input) {
         calls.decisions.push(input);
         if (options.decisionError) throw options.decisionError;
-        const current = options.currentPlan ?? { id: input.planId, organizationId: input.organizationId, projectId: "project-1", proposedByPrincipalId: "agent-manager-1", managerProfileId: "agent-manager-profile", state: "awaiting_ceo_review", version: 2, decision: null, highRiskApprovalRequired: false, plan: { id: input.planId, goal: "Deliver a release", proposingManagerProfileId: "agent-manager-profile", workItems: [] }, createdAt: "2026-12-04T10:00:00.000Z" };
+        const current = options.currentPlan ?? { id: input.planId, organizationId: input.organizationId, projectId: "project-1", proposedByPrincipalId: "agent-manager-1", managerProfileId: "agent-manager-profile", state: "awaiting_ceo_review", version: 2, decision: null, highRiskApprovalRequired: false, draftTasksCreatedAt: null, draftTasksCreatedByPrincipalId: null, draftTasksCreatedCount: null, plan: { id: input.planId, goal: "Deliver a release", proposingManagerProfileId: "agent-manager-profile", workItems: [] }, createdAt: "2026-12-04T10:00:00.000Z" };
         return { ...current, state: input.outcome, version: input.expectedVersion + 1, decision: { outcome: input.outcome, decidedByPrincipalId: input.actorPrincipalId, decidedAt: input.decidedAt, reason: input.reason, findings: input.findings } };
+      },
+      async createDraftTasks(input) {
+        calls.taskConversions.push(input);
+        if (options.taskConversionError) throw options.taskConversionError;
+        const current = options.currentPlan;
+        const plan = { ...current, version: input.expectedVersion + 1, draftTasksCreatedAt: input.createdAt, draftTasksCreatedByPrincipalId: input.actorPrincipalId, draftTasksCreatedCount: workItems.length };
+        return { plan, tasks: [{ id: input.taskIds[0], title: workItems[0].title, state: "draft", accountableOwnerPrincipalId: "manager-owner", assigneePrincipalId: null, acceptanceCriteria: [{ id: "ac-1", description: "API tests pass" }] }], alreadyCreated: false };
       },
     },
     ids: { next: () => "plan-generated-by-server" },
@@ -245,7 +253,7 @@ test("authorized CEO can list persisted manager proposals for an active project"
   const { service, calls } = setup({ plans: [{ id: "plan-1", state: "awaiting_ceo_review" }] });
   const result = await service.listForProject(context, "project-1");
   assert.equal(result.ok, true);
-  if (result.ok) { assert.equal(result.items.length, 1); assert.equal(result.canDecide, true); }
+  if (result.ok) { assert.equal(result.items.length, 1); assert.equal(result.canDecide, true); assert.equal(result.canCreateDraftTasks, true); }
   assert.deepEqual(calls.listed, [{ orgId: context.organizationId, projectId: "project-1" }]);
   assert.equal(result.profiles.length, 2);
   assert.equal("principalId" in result.profiles[0], false);
@@ -334,3 +342,70 @@ test("changes requested requires actionable findings", async () => {
   if (!result.ok) assert.equal(result.code, "invalid_input");
   assert.equal(calls.decisions.length, 0);
 });
+
+const approvedPlan = () => ({
+  id: "plan-approved", organizationId: "org-1", projectId: "project-1",
+  proposedByPrincipalId: "agent-manager-1", managerProfileId: "agent-manager-profile",
+  state: "approved", version: 1,
+  decision: { outcome: "approved", decidedByPrincipalId: ceoContext.principalId, decidedAt: "2026-12-06T10:00:00.000Z", reason: "Reviewed", findings: [] },
+  highRiskApprovalRequired: false, draftTasksCreatedAt: null, draftTasksCreatedByPrincipalId: null, draftTasksCreatedCount: null,
+  plan: { id: "plan-approved", goal: "Deliver a release", proposingManagerProfileId: "agent-manager-profile", workItems },
+  createdAt: "2026-12-06T09:00:00.000Z",
+});
+
+test("authorized human CEO converts an approved plan into unassigned draft tasks", async () => {
+  const currentPlan = approvedPlan();
+  const { service, calls } = setup({ currentPlan });
+  const result = await service.createDraftTasks(ceoContext, currentPlan.id, 1);
+  assert.equal(result.ok, true);
+  if (result.ok) {
+    assert.equal(result.conversion.plan.version, 2);
+    assert.equal(result.conversion.plan.draftTasksCreatedCount, 1);
+    assert.equal(result.conversion.tasks[0].state, "draft");
+    assert.equal(result.conversion.tasks[0].assigneePrincipalId, null);
+    assert.equal(result.conversion.alreadyCreated, false);
+  }
+  assert.deepEqual(calls.auth.at(-1), {
+    actorPrincipalId: ceoContext.principalId, organizationId: ceoContext.organizationId,
+    permission: "workflow.plan.tasks.create",
+  });
+  assert.equal(calls.taskConversions.length, 1);
+  assert.equal(calls.taskConversions[0].expectedVersion, 1);
+  assert.equal(calls.taskConversions[0].actorPrincipalId, ceoContext.principalId);
+  assert.equal(calls.taskConversions[0].taskIds.length, 1);
+});
+
+test("agents and principals without explicit CEO task-creation permission are denied before plan lookup", async () => {
+  const currentPlan = approvedPlan();
+  const agent = setup({ currentPlan });
+  const agentResult = await agent.service.createDraftTasks({ ...ceoContext, principalKind: "agent" }, currentPlan.id, 1);
+  assert.equal(agentResult.ok, false);
+  if (!agentResult.ok) assert.equal(agentResult.code, "forbidden");
+  assert.equal(agent.calls.found.length, 0);
+  assert.equal(agent.calls.taskConversions.length, 0);
+
+  const denied = setup({ currentPlan, allowed: false });
+  const deniedResult = await denied.service.createDraftTasks(ceoContext, currentPlan.id, 1);
+  assert.equal(deniedResult.ok, false);
+  if (!deniedResult.ok) assert.equal(deniedResult.code, "forbidden");
+  assert.equal(denied.calls.found.length, 0);
+  assert.equal(denied.calls.taskConversions.length, 0);
+});
+
+test("unapproved plans cannot be converted into draft tasks", async () => {
+  const currentPlan = { ...approvedPlan(), state: "awaiting_ceo_review" };
+  const { service, calls } = setup({ currentPlan });
+  const result = await service.createDraftTasks(ceoContext, currentPlan.id, 1);
+  assert.equal(result.ok, false);
+  if (!result.ok) assert.equal(result.code, "invalid_transition");
+  assert.equal(calls.taskConversions.length, 0);
+});
+
+test("stale conversion version is surfaced as a conflict without claiming tasks were created", async () => {
+  const currentPlan = approvedPlan();
+  const { service } = setup({ currentPlan, taskConversionError: new CompanyWorkPlanVersionConflictError() });
+  const result = await service.createDraftTasks(ceoContext, currentPlan.id, 0);
+  assert.equal(result.ok, false);
+  if (!result.ok) assert.equal(result.code, "version_conflict");
+});
+

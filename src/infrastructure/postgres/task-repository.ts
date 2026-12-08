@@ -144,6 +144,19 @@ export class PostgresTaskRepository implements TaskRepositoryPort {
     }
   }
 
+  async requiresPlanTaskApproval(organizationId: string, taskId: string): Promise<boolean> {
+    if (!UUID.test(organizationId) || !UUID.test(taskId)) return false;
+    return withTenantTransaction(this.pool, organizationId, async client => {
+      const result = await client.query<{ requiresCeoApproval: boolean }>(
+        `SELECT requires_ceo_approval AS "requiresCeoApproval"
+         FROM public.company_work_plan_task_links
+         WHERE organization_id=$1::uuid AND task_id=$2::uuid`,
+        [organizationId, taskId],
+      );
+      return result.rows[0]?.requiresCeoApproval === true;
+    });
+  }
+
   async list(organizationId: string, page: { readonly limit: number; readonly offset: number; readonly projectId?: string }): Promise<{ readonly items: readonly Task[]; readonly total: number; readonly limit: number; readonly offset: number }> {
     if (!UUID.test(organizationId) || (page.projectId !== undefined && !UUID.test(page.projectId))) return { items: [], total: 0, limit: page.limit, offset: page.offset };
     return withTenantTransaction(this.pool, organizationId, async (client: Pick<PoolClient, "query">) => {

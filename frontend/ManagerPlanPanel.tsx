@@ -17,10 +17,10 @@ interface WorkItem {
 interface PlanDraft {
   id: string; state: "awaiting_ceo_review" | DecisionOutcome; version: number;
   proposedByPrincipalId: string; managerProfileId: string; highRiskApprovalRequired: boolean;
-  decision: PlanDecision | null; createdAt: string;
+  decision: PlanDecision | null; draftTasksCreatedAt: string | null; draftTasksCreatedByPrincipalId: string | null; draftTasksCreatedCount: number | null; createdAt: string;
   plan: { id: string; goal: string; workItems: WorkItem[] };
 }
-interface PlanListResponse { ok: true; items: PlanDraft[]; profiles: ManagerProfileView[]; canDecide: boolean; }
+interface PlanListResponse { ok: true; items: PlanDraft[]; profiles: ManagerProfileView[]; canDecide: boolean; canCreateDraftTasks: boolean; }
 async function errorMessage(response: Response): Promise<string> {
   try { const body = await response.json() as { error?: { message?: string } }; return body.error?.message ?? "The manager planning request failed."; }
   catch { return "The manager planning API returned an unreadable response."; }
@@ -42,6 +42,9 @@ export function ManagerPlanPanel({ accessToken, context, projects, planningAvail
   const [drafts, setDrafts] = useState<PlanDraft[]>([]);
   const [profiles, setProfiles] = useState<ManagerProfileView[]>([]);
   const [canDecide, setCanDecide] = useState(false);
+  const [canCreateDraftTasks, setCanCreateDraftTasks] = useState(false);
+  const [draftTaskBusyId, setDraftTaskBusyId] = useState("");
+  const [confirmDraftTaskPlanId, setConfirmDraftTaskPlanId] = useState("");
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [decisionBusyId, setDecisionBusyId] = useState("");
@@ -58,7 +61,7 @@ export function ManagerPlanPanel({ accessToken, context, projects, planningAvail
   }, [activeProjects, projectId]);
 
   useEffect(() => {
-    if (!planningAvailable || !projectId) { setDrafts([]); setProfiles([]); setCanDecide(false); return; }
+    if (!planningAvailable || !projectId) { setDrafts([]); setProfiles([]); setCanDecide(false); setCanCreateDraftTasks(false); return; }
     let active = true;
     setLoading(true);
     fetch(`/api/v1/projects/${encodeURIComponent(projectId)}/manager-plans`, {
@@ -69,9 +72,9 @@ export function ManagerPlanPanel({ accessToken, context, projects, planningAvail
       return await response.json() as PlanListResponse;
     }).then(result => {
       if (!active) return;
-      setDrafts(result.items); setProfiles(result.profiles ?? []); setCanDecide(result.canDecide === true);
+      setDrafts(result.items); setProfiles(result.profiles ?? []); setCanDecide(result.canDecide === true); setCanCreateDraftTasks(result.canCreateDraftTasks === true);
     }).catch(reason => {
-      if (active) { setDrafts([]); setProfiles([]); setCanDecide(false); setError(reason instanceof Error ? reason.message : "Manager proposals could not be loaded."); }
+      if (active) { setDrafts([]); setProfiles([]); setCanDecide(false); setCanCreateDraftTasks(false); setError(reason instanceof Error ? reason.message : "Manager proposals could not be loaded."); }
     }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [accessToken, context.organizationId, planningAvailable, projectId, refreshKey]);
@@ -120,6 +123,27 @@ export function ManagerPlanPanel({ accessToken, context, projects, planningAvail
       setError(reason instanceof Error ? reason.message : "The CEO decision could not be recorded.");
       setRefreshKey(value => value + 1);
     } finally { setDecisionBusyId(""); }
+  };
+
+  const createDraftTasks = async (draft: PlanDraft) => {
+    if (!canCreateDraftTasks || draft.state !== "approved" || draft.draftTasksCreatedAt || draftTaskBusyId || confirmDraftTaskPlanId !== draft.id) return;
+    setDraftTaskBusyId(draft.id); setConfirmDraftTaskPlanId(""); setError(""); setNotice("");
+    try {
+      const response = await fetch(`/api/v1/manager-plans/${encodeURIComponent(draft.id)}/draft-tasks`, {
+        method: "POST",
+        headers: { authorization: "Bearer " + accessToken, "x-organization-id": context.organizationId, "content-type": "application/json", accept: "application/json" },
+        body: JSON.stringify({ expectedVersion: draft.version }),
+      });
+      if (!response.ok) throw new Error(await errorMessage(response));
+      const result = await response.json() as { ok: true; conversion: { plan: PlanDraft; tasks: { id: string; title: string; state: string; assigneePrincipalId: string | null }[]; alreadyCreated: boolean } };
+      setDrafts(current => current.map(item => item.id === draft.id ? result.conversion.plan : item));
+      setNotice(result.conversion.alreadyCreated
+        ? "This plan was already converted. Existing draft tasks were returned; no duplicates were created."
+        : `Created ${result.conversion.tasks.length} unassigned draft ${result.conversion.tasks.length === 1 ? "task" : "tasks"}. They remain in Draft; no specialist was assigned and no work was executed.`);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Draft tasks could not be created atomically.");
+      setRefreshKey(value => value + 1);
+    } finally { setDraftTaskBusyId(""); }
   };
 
   const profileLabel = (id: string) => {
@@ -177,13 +201,19 @@ export function ManagerPlanPanel({ accessToken, context, projects, planningAvail
               {item.dependencies.length > 0 && <p>Dependencies: {item.dependencies.join(", ")}</p>}
             </li>)}
           </ol>
+          {draft.draftTasksCreatedAt && <section className="manager-plan-decision" aria-label="Draft task conversion status">
+            <h5>{draft.draftTasksCreatedCount} draft {draft.draftTasksCreatedCount === 1 ? "task" : "tasks"} created</h5>
+            <p><strong>Created:</strong> {new Date(draft.draftTasksCreatedAt).toLocaleString()}</p>
+            <p><strong>Created by principal:</strong> <code>{draft.draftTasksCreatedByPrincipalId}</code></p>
+            <p className="manager-plan-boundary">Tasks were created unassigned in Draft state. No specialist dispatch or execution was started.</p>
+          </section>}
           {draft.decision && <section className="manager-plan-decision" aria-label="Recorded CEO decision">
             <h5>{decisionLabel[draft.decision.outcome]}</h5>
             <p><strong>Reason:</strong> {draft.decision.reason}</p>
             <p><strong>Recorded:</strong> {new Date(draft.decision.decidedAt).toLocaleString()}</p>
             <p><strong>Reviewer principal:</strong> <code>{draft.decision.decidedByPrincipalId}</code></p>
             {draft.decision.findings.length > 0 && <><strong>Required changes</strong><ul>{draft.decision.findings.map((finding, index) => <li key={index}>{finding}</li>)}</ul></>}
-            {draft.state === "approved" && <p className="manager-plan-boundary">Approval records the decision only. Draft-task creation, specialist assignment and execution are separate, not-yet-enabled steps.</p>}
+            {draft.state === "approved" && <p className="manager-plan-boundary">Approval records the decision only. Draft-task creation is a separate explicit action; specialist assignment and execution remain separate gated steps.</p>}
             {draft.state !== "approved" && <p className="manager-plan-boundary">This proposal is closed. Submit a new manager proposal after addressing the decision.</p>}
           </section>}
           {draft.state === "awaiting_ceo_review" && canDecide && <div className="manager-plan-decision-actions">
@@ -210,6 +240,19 @@ export function ManagerPlanPanel({ accessToken, context, projects, planningAvail
                 </div>
               </form>}
           </div>}
+          {draft.state === "approved" && !draft.draftTasksCreatedAt && canCreateDraftTasks && <div className="manager-plan-decision-actions">
+            {confirmDraftTaskPlanId !== draft.id ? <button className="button primary compact" type="button" disabled={Boolean(draftTaskBusyId)} onClick={() => setConfirmDraftTaskPlanId(draft.id)}>Create unassigned draft tasks</button> :
+              <div className="manager-plan-decision-form" role="group" aria-label="Confirm draft task creation">
+                <h5>Confirm draft task creation</h5>
+                <p>This will create {draft.plan.workItems.length} unassigned draft tasks with accountable managers, acceptance criteria and dependency links. No specialist will be assigned and no work will be executed.</p>
+                <div className="manager-plan-decision-buttons">
+                  <button className="button primary compact" type="button" disabled={Boolean(draftTaskBusyId)} onClick={() => void createDraftTasks(draft)}>Confirm and create draft tasks</button>
+                  <button className="button secondary compact" type="button" disabled={Boolean(draftTaskBusyId)} onClick={() => setConfirmDraftTaskPlanId("")}>Cancel</button>
+                </div>
+              </div>}
+            <p className="manager-plan-boundary">The suggested specialist remains a suggestion. Tasks stay in Draft until separately progressed through the task workflow.</p>
+          </div>}
+          {draft.state === "approved" && !draft.draftTasksCreatedAt && !canCreateDraftTasks && <p className="manager-plan-boundary">Approved plan is read-only. Draft-task creation requires the separate Founder & CEO task-creation permission.</p>}
           {draft.state === "awaiting_ceo_review" && !canDecide && <p className="manager-plan-boundary">Read-only proposal. CEO decision controls appear only for a human principal with the explicit Founder & CEO decision permission.</p>}
         </article>)}
       </div>

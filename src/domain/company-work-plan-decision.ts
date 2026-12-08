@@ -42,6 +42,12 @@ export class CompanyWorkPlanDecisionForbiddenError extends Error {
 export class CompanyWorkPlanProposerCannotDecideError extends Error {
   constructor() { super("The proposing principal cannot approve or reject its own plan."); this.name = "CompanyWorkPlanProposerCannotDecideError"; }
 }
+export class CompanyWorkPlanTaskCreationForbiddenError extends Error {
+  constructor() { super("The actor is not an active human executive with workflow.plan.tasks.create permission."); this.name = "CompanyWorkPlanTaskCreationForbiddenError"; }
+}
+export class CompanyWorkPlanInvalidTaskPlanError extends Error {
+  constructor(message = "The approved manager plan no longer contains a valid task contract.") { super(message); this.name = "CompanyWorkPlanInvalidTaskPlanError"; }
+}
 export class CompanyWorkPlanNotFoundError extends Error {
   constructor() { super("The company work plan was not found in this organization."); this.name = "CompanyWorkPlanNotFoundError"; }
 }

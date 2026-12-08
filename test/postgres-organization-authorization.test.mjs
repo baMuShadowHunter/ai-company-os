@@ -31,6 +31,14 @@ test("organization role permission is checked against current active membership 
   assert.equal(f.calls[3].sql.includes("public.principals"), false);
 });
 
+test("manager-plan decisions and draft-task creation both require an executive role", async () => {
+  const f = fixture(true);
+  assert.equal(await f.subject.isAllowed({ organizationId, actorPrincipalId: principalId, permission: "workflow.plan.tasks.create" }), true);
+  assert.deepEqual(f.calls[3].values, [organizationId, principalId, "workflow.plan.tasks.create", null, "project"]);
+  assert.ok(f.calls[3].sql.includes("workflow.plan.tasks.create"));
+  assert.ok(f.calls[3].sql.includes("r.role_level='executive'"));
+});
+
 test("resource-scoped grants are evaluated only for a valid resource ID", async () => {
   const f = fixture(true);
   assert.equal(await f.subject.isAllowed({ organizationId, actorPrincipalId: principalId, permission: "workflow.plan", resourceId }), true);

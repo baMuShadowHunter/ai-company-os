@@ -239,6 +239,67 @@ test("task edits and readiness requests serialize so no stale CEO snapshot can r
  }
 });
 
+test("CEO readiness decision locks owner membership before the task row so a concurrent edit does not deadlock",async()=>{
+ const base=draft();const highRiskItem={...base.plan.workItems[0],riskLevel:"high",requiresCeoApproval:true};
+ const plan=await tracked({...base,highRiskApprovalRequired:true,plan:{...base.plan,workItems:[highRiskItem]}});
+ await repo.decide({organizationId:org1,planId:plan.id,expectedVersion:0,actorPrincipalId:reviewer,outcome:"approved",reason:"Approved for the lock-order regression.",findings:[],decidedAt:"2026-12-08T10:00:00.000Z"});
+ const taskId=randomUUID();
+ await repo.createDraftTasks({organizationId:org1,planId:plan.id,expectedVersion:1,actorPrincipalId:reviewer,taskIds:[taskId],createdAt:"2026-12-08T10:01:00.000Z"});
+ const task=await taskRepo.findById(org1,taskId);
+ const provenance=await taskRepo.findPlanTaskApprovalContext(org1,taskId);
+ const binding=createTaskReadinessApprovalBinding(task,provenance);
+ const editor=await pool.connect();const decider=await pool.connect();
+ let editorOpen=false;let deciderOpen=false;
+ let notifyMembershipAttempt;const membershipAttempted=new Promise(resolve=>{notifyMembershipAttempt=resolve;});
+ let decisionPromise;
+ try{
+  await editor.query("BEGIN");editorOpen=true;
+  await editor.query("SELECT set_config('app.organization_id',$1,true)",[org1]);
+  await editor.query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))",[org1+":task.ready:"+taskId]);
+  const ownerLock=await editor.query("SELECT public.company_os_lock_active_tenant_principals($1::uuid,$2::uuid[]) AS authorized",[org1,[actor]]);
+  assert.equal(ownerLock.rows[0]?.authorized,true);
+
+  await decider.query("BEGIN");deciderOpen=true;
+  await decider.query("SELECT set_config('app.organization_id',$1,true)",[org1]);
+  const decisionClient={
+   query:async(sql,values)=>{
+    const pending=decider.query(sql,values);
+    if(typeof sql==="string"&&sql.includes("company_os_lock_active_tenant_principals"))notifyMembershipAttempt();
+    return pending;
+   },
+  };
+  decisionPromise=taskRepo.applyApprovedReadinessInTransaction(decisionClient,{
+   organizationId:org1,taskId,actorPrincipalId:reviewer,expectedTaskVersion:task.version,
+   payloadHash:binding.payloadHash,payloadSnapshot:binding.payloadSnapshot,occurredAt:"2026-12-08T10:02:00.000Z",
+  }).then(value=>({value}),error=>({error}));
+
+  let timeout;
+  try{
+   await Promise.race([membershipAttempted,new Promise((_,reject)=>{timeout=setTimeout(()=>reject(new Error("CEO decision never attempted the owner-membership lock.")),5000);})]);
+  }finally{if(timeout)clearTimeout(timeout);}
+
+  // The edit already owns the same owner-membership lock. With a
+  // membership-before-task order, the decision waits here without holding
+  // the task row, so the edit can take the row, commit and release membership.
+  const locked=await editor.query("SELECT id FROM public.tasks WHERE organization_id=$1::uuid AND id=$2::uuid FOR UPDATE",[org1,taskId]);
+  assert.equal(locked.rowCount,1);
+  await editor.query("UPDATE public.tasks SET title='Concurrent edit before CEO decision',version=version+1,updated_at=CURRENT_TIMESTAMP WHERE organization_id=$1::uuid AND id=$2::uuid",[org1,taskId]);
+  await editor.query("COMMIT");editorOpen=false;
+
+  const outcome=await decisionPromise;
+  assert.ok(outcome.error instanceof TaskReadinessApprovalConflictError);
+  assert.match(outcome.error.message,/version changed/i);
+  const stored=await taskRepo.findById(org1,taskId);
+  assert.equal(stored.version,1);
+  assert.equal(stored.state,"draft");
+  assert.equal(stored.title,"Concurrent edit before CEO decision");
+ }finally{
+  if(editorOpen){await editor.query("ROLLBACK").catch(()=>{});}
+  if(deciderOpen){await decider.query("ROLLBACK").catch(()=>{});}
+  editor.release();decider.release();
+ }
+});
+
 test("pending plans cannot be converted even by an authorized CEO",async()=>{
  const d=await tracked(draft());
  await assert.rejects(repo.createDraftTasks({organizationId:org1,planId:d.id,expectedVersion:0,actorPrincipalId:reviewer,taskIds:[randomUUID()],createdAt:"2026-12-06T12:01:00.000Z"}),CompanyWorkPlanInvalidTransitionError);

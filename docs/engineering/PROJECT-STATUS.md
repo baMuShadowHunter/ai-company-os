@@ -741,3 +741,31 @@ The PR #9 and #14 green runs are configured isolated CI evidence. Neither is ind
 4. Continue dependency/license/contributor provenance checks and reconcile verified adoption requirements into the first-party Company OS capability, authorization and execution matrix.
 
 All work above remains non-production. The Company OS is not yet a connected working MVP or a production-ready autonomous company.
+
+
+## 2026-12-08 continuation checkpoint — ECC supporting-code Batch 15
+
+### Verified implementation status
+
+- PR #9 remains open, draft and unmerged at `532e59a9fb4d398536f2738e751575b767f1a189`; full configured CI #47638576853 passed on that exact head. Independent review remains pending.
+- PR #14 remains open, draft and unmerged at `781a652f2aef1e80cb3f9852495267e341fab0c9`; full configured CI #47998927691 passed on that exact head. It serializes task edits and readiness-request creation, validates the current task/criteria/provenance inside the request transaction and adds PostgreSQL race regression coverage. Independent review remains pending.
+- PR #15 temporary CI-only validation was closed unmerged.
+- PR #12 remains documentation-only, open, draft and unmerged. The current documentation branch includes ECC Supporting-Code Audit Batches 14 and 15, the updated reference index and this checkpoint.
+- No implementation PR was merged. No production writes, live migrations, cloud sync enablement or deployment were performed.
+
+### ECC supporting-code audit
+
+- ECC skill definitions: 328/328 individually reviewed.
+- ECC agent definitions: 72/72 individually reviewed.
+- Supporting-code review now includes Batch 15: `docs/engineering/ECC-SUPPORTING-CODE-AUDIT-BATCH-15.md`.
+- Batch 15 records the Bash dispatcher per-hook exception continuation path, clarifies governance `approval_requested` as telemetry only, documents Hookify local-rule fail-open behavior, separates MCP health from authorization and records Config Protection as a positive-control local guard.
+- The Batch 15 report and reference index remain static source/configuration/test review. Tests were read but not executed; no exception, bypass, MCP fault or persistence error was reproduced.
+
+### Next work
+
+1. Continue ECC Batch 16 across the remaining lifecycle/session/notification hooks and host adapters; build a host-by-event capability matrix from actual manifests rather than assuming parity.
+2. Continue dependency, license and contributor provenance checks; record unverified items separately from confirmed risks.
+3. Independently review PR #9 and PR #14, especially policy authorization, transaction rollback and exception/unknown-state handling. Do not merge without separate CEO approval.
+4. Reconcile the stacked PR #1 → #5 → #7 → #9 → #14 chain before considering integration.
+
+All work remains non-production. The Company OS is not yet a connected working MVP or a production-ready autonomous company.

@@ -96,3 +96,60 @@
 .approval-history span,.approval-history small{color:var(--muted);font-size:9px}
 .approval-history p{margin:6px 0;color:#c5d2e5;font-size:10px;line-height:1.45}
 .approval-no-history{color:var(--muted);font-size:10px}
+
+
+/* Cloud-backed Personal Planner */
+.planner-connect-prompt{max-width:760px;padding:22px}
+.planner-connect-prompt h2{margin:7px 0;font:700 20px Manrope}
+.planner-connect-prompt p{max-width:620px;color:var(--muted);font-size:12px;line-height:1.6}
+.personal-planner-panel{display:grid;gap:14px}
+.personal-planner-panel>.panel-heading{align-items:flex-start}
+.personal-planner-panel .panel-heading h2{margin:5px 0;font:700 21px Manrope}
+.personal-planner-panel .panel-heading p{max-width:760px;color:var(--muted);font-size:12px;line-height:1.55}
+.personal-planner-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.personal-planner-summary>div{display:grid;gap:4px;padding:12px;border:1px solid var(--line);border-radius:9px;background:#101a2a}
+.personal-planner-summary strong{font:700 20px Manrope}
+.personal-planner-summary span{font-size:10px;color:var(--muted)}
+.personal-planner-form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:14px;border:1px solid var(--line);border-radius:11px;background:#101a2a}
+.personal-planner-form label{display:grid;gap:6px;min-width:0;font-size:10px;color:#aebdd2}
+.personal-planner-form input,.personal-planner-form select,.personal-planner-form textarea{width:100%;min-width:0;min-height:38px;padding:8px 10px;border:1px solid #35445d;border-radius:8px;background:#0d1727;color:var(--text);font:inherit}
+.personal-planner-form textarea{resize:vertical}
+.personal-planner-form .wide{grid-column:1/-1}
+.personal-planner-form-heading{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.personal-planner-form-heading h3,.personal-planner-schedule h3,.personal-planner-import h3{margin:0;font:700 13px Manrope}
+.personal-planner-form-actions{grid-column:1/-1;display:flex;justify-content:flex-end}
+.personal-planner-schedule{display:grid;gap:9px;padding:14px;border:1px solid var(--line);border-radius:11px;background:#101a2a}
+.personal-planner-schedule-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.personal-planner-schedule-heading p,.personal-planner-import p{margin:5px 0 0;color:var(--muted);font-size:10px;line-height:1.5}
+.personal-planner-date{display:flex;align-items:center;gap:7px}
+.personal-planner-date input{min-height:35px;max-width:155px;padding:6px 8px;border:1px solid #35445d;border-radius:8px;background:#0d1727;color:var(--text)}
+.personal-planner-entry{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:11px;border:1px solid var(--line);border-radius:9px;background:#0d1728}
+.personal-planner-entry-main{min-width:0;display:grid;gap:5px}
+.personal-planner-entry-main strong{font-size:12px;overflow-wrap:anywhere}
+.personal-planner-entry-main p{margin:2px 0 0;color:var(--muted);font-size:11px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.personal-planner-entry-meta{display:flex;gap:6px;flex-wrap:wrap;color:var(--muted);font-size:9px;text-transform:capitalize}
+.personal-planner-entry-meta span{padding:3px 6px;border:1px solid #35445d;border-radius:20px}
+.personal-planner-entry-actions{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+.personal-planner-empty{margin:0;padding:12px;border:1px dashed #35445d;border-radius:8px;color:var(--muted);font-size:11px}
+.personal-planner-import{display:flex;align-items:flex-start;justify-content:space-between;gap:15px;padding:14px;border:1px solid #3a5278;border-radius:10px;background:#101d31}
+.personal-planner-import>div:first-child{max-width:540px}
+.personal-planner-import-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap;justify-content:flex-end}
+.personal-planner-import-actions span{color:var(--muted);font-size:10px}
+.personal-planner-footnote{margin:0;color:var(--muted);font-size:10px;line-height:1.55}
+@media(max-width:760px){
+ .personal-planner-form{grid-template-columns:repeat(2,minmax(0,1fr));padding:12px}
+ .personal-planner-import{flex-direction:column}
+ .personal-planner-import-actions{justify-content:flex-start}
+}
+@media(max-width:520px){
+ .personal-planner-form{grid-template-columns:1fr}
+ .personal-planner-form .wide,.personal-planner-form-heading,.personal-planner-form-actions{grid-column:auto}
+ .personal-planner-summary>div{padding:9px}
+ .personal-planner-summary strong{font-size:18px}
+ .personal-planner-schedule-heading{align-items:flex-start;flex-direction:column}
+ .personal-planner-date{width:100%;justify-content:space-between}
+ .personal-planner-date input{flex:1;max-width:none}
+ .personal-planner-entry{flex-direction:column}
+ .personal-planner-entry-actions{width:100%;justify-content:flex-start}
+ .personal-planner-panel .panel-heading{flex-direction:column}
+}

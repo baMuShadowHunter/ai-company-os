@@ -288,7 +288,7 @@ test("Supabase sign-in verifies organization without uploading browser-local rec
  await expect(page.getByText("Local Planner entries imported.",{exact:false})).toBeVisible();
  expect(cloudPlannerItems.map(item=>item.id)).toContain("local-planner-import");
  expect(cloudPlannerItems.map(item=>item.id)).toContain("cloud-planner-existing");
- expect(cloudPlannerItems.map(item=>item.id)).toContain("local-");
+ expect(cloudPlannerItems).toHaveLength(3);
  const preservedLocal=await page.evaluate(()=>JSON.parse(localStorage.getItem("company-os.personal-planner.v1")||"{}"));
  expect(preservedLocal.items[0].id).toBe("local-planner-import");
  const mobileDimensions=await page.evaluate(()=>({viewport:document.documentElement.clientWidth,content:document.documentElement.scrollWidth}));

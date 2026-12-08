@@ -8,12 +8,14 @@ import { PostgresWorkforceHiringAuthorization } from "../../infrastructure/postg
 import { PostgresOrganizationAuthorization } from "../../infrastructure/postgres/postgres-organization-authorization.ts";
 import { PostgresProjectRepository } from "../../infrastructure/postgres/project-repository.ts";
 import { PostgresTaskRepository } from "../../infrastructure/postgres/task-repository.ts";
+import { PostgresPersonalPlannerRepository } from "../../infrastructure/postgres/personal-planner-repository.ts";
 import { PostgresApprovalRepository } from "../../infrastructure/postgres/postgres-approval-repository.ts";
 import { ApprovalService } from "../../application/approvals/approval-service.ts";
 import { WorkspaceImportReconciliationService } from "../../application/workspace-import-reconciliation-service.ts";
 import { PostgresWorkspaceImportLedgerRepository } from "../../infrastructure/postgres/postgres-workspace-import-ledger-repository.ts";
 import { ProjectService } from "../../application/projects/project-service.ts";
 import { TaskService } from "../../application/tasks/task-service.ts";
+import { PersonalPlannerService } from "../../application/personal-planner/personal-planner-service.ts";
 import { WorkforceHiringService, type WorkforceHiringModelPort } from "../../application/workforce/workforce-hiring-service.ts";
 import { GeminiWorkforceRoleDesignModel } from "../../infrastructure/ai/gemini-workforce-role-design-model.ts";
 import { SupabaseAuthIdentityVerifier } from "../../infrastructure/supabase/supabase-auth-identity-verifier.ts";
@@ -39,12 +41,14 @@ let projects: ProjectService | undefined;
 let tasks: TaskService | undefined;
 let approvals: ApprovalService | undefined;
 let importReconciliation: WorkspaceImportReconciliationService | undefined;
+let personalPlanner: PersonalPlannerService | undefined;
 if (runtimeConfig && pool) {
   const authorization = new PostgresOrganizationAuthorization(pool);
   projects = new ProjectService({ authorization, repository: new PostgresProjectRepository(pool), ids: { next: () => randomUUID() }, clock: { now: () => new Date().toISOString() } });
   tasks = new TaskService({ authorization, repository: new PostgresTaskRepository(pool), ids: { next: () => randomUUID() }, clock: { now: () => new Date().toISOString() } });
   approvals = new ApprovalService({ authorization, repository: new PostgresApprovalRepository(pool), ids: { next: () => randomUUID() }, clock: { now: () => new Date().toISOString() } });
   importReconciliation = new WorkspaceImportReconciliationService({ authorization, repository: new PostgresWorkspaceImportLedgerRepository(pool) });
+  personalPlanner = new PersonalPlannerService({ authorization, repository: new PostgresPersonalPlannerRepository(pool) });
   const profiles = new PostgresWorkforceProfileRepository(pool);
   const departments = new PostgresDepartmentRepository(pool);
   const requisitions = new PostgresWorkforceRequisitionRepository(pool);
@@ -79,6 +83,7 @@ const app = buildApiApp({
   ...(tasks ? { tasks } : {}),
   ...(approvals ? { approvals } : {}),
   ...(importReconciliation ? { importReconciliation } : {}),
+  ...(personalPlanner ? { personalPlanner } : {}),
 });
 await app.listen({ port, host });
 const mode=organizationContext?"Supabase identity and database configured":supabaseClientConfig?"Supabase sign-in configured; database API not connected":"local-only mode";

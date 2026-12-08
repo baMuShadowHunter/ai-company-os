@@ -50,6 +50,11 @@ export interface Task {
   readonly scope: ResourceScope | null;
   readonly acceptanceCriteria: readonly AcceptanceCriterion[];
   readonly assigneePrincipalId: string | null;
+  /** Derived from immutable plan-task provenance; never supplied by a browser write. */
+  readonly requiresCeoApproval?: boolean;
+  readonly readinessApprovalId?: string | null;
+  readonly readinessApprovalState?: string | null;
+  readonly readinessApprovalPayloadHash?: string | null;
   readonly activeExecutionRunId: string | null;
   readonly blockers: readonly TaskBlocker[];
   readonly evidence: readonly EvidenceReference[];
@@ -187,6 +192,10 @@ export function createDraftTask(input: NewDraftTask): Task {
     scope: input.scope ? { ...input.scope } : null,
     acceptanceCriteria: input.acceptanceCriteria ? [...input.acceptanceCriteria] : [],
     assigneePrincipalId: null,
+    requiresCeoApproval: false,
+    readinessApprovalId: null,
+    readinessApprovalState: null,
+    readinessApprovalPayloadHash: null,
     activeExecutionRunId: null,
     blockers: [],
     evidence: [],

@@ -143,6 +143,22 @@ test("task transition forwards expected version and authenticated context", asyn
   }
 });
 
+test("high-risk task readiness approval request is tenant-bound and version-bound", async () => {
+ const calls=[];
+ const app=buildApiApp({
+  async checkReadiness(){return true;},organizationContext:identity(),
+  taskReadinessApproval:{async request(ctx,id,version){calls.push({ctx,id,version});return {ok:true,approvalRequestId:"51000000-0000-4000-8000-000000000001",state:"requested",payloadHash:"sha256:"+"a".repeat(64),alreadyRequested:false};}},
+ });
+ try{
+  const response=await app.inject({method:"POST",url:`/api/v1/tasks/${taskId}/readiness-approval`,headers:authHeaders,payload:{expectedTaskVersion:4}});
+  assert.equal(response.statusCode,201);
+  assert.equal(response.json().approvalRequestId,"51000000-0000-4000-8000-000000000001");
+  assert.deepEqual(calls,[{ctx:context,id:taskId,version:4}]);
+  const invalid=await app.inject({method:"POST",url:`/api/v1/tasks/${taskId}/readiness-approval`,headers:authHeaders,payload:{expectedTaskVersion:-1}});
+  assert.equal(invalid.statusCode,400);
+ }finally{await app.close();}
+});
+
 test("project and task collection endpoints require authentication and enforce bounded pagination", async () => {
   const calls = [];
   const app = buildApiApp({

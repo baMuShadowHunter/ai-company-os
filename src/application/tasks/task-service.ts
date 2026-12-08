@@ -31,6 +31,7 @@ export interface TaskRepositoryPort {
   update(task: Task, expectedVersion: number): Promise<Task | null>;
   list(organizationId: string, page: PageRequest & { readonly projectId?: string }): Promise<PageResult<Task>>;
   requiresPlanTaskApproval(organizationId: string, taskId: string): Promise<boolean>;
+  findPlanTaskApprovalContext(organizationId: string, taskId: string): Promise<import("../../domain/task-readiness-approval.ts").PlanTaskApprovalProvenance | null>;
 }
 
 export interface TaskIdGenerator { next(): string; }
@@ -48,7 +49,7 @@ export interface CreateTaskCommand {
 export type TaskServiceErrorCode =
   | "forbidden" | "not_found" | "invalid_input" | "version_conflict"
   | "invalid_transition" | "unsupported_transition" | "owner_not_active_member"
-  | "assignee_not_active_member" | "project_not_found" | "approval_required";
+  | "assignee_not_active_member" | "project_not_found" | "approval_required" | "approval_pending";
 
 export type TaskServiceResult =
   | { readonly ok: true; readonly task: Task; readonly event?: TaskTransitionEvent }
@@ -198,6 +199,9 @@ export class TaskService {
 
     const current = await this.dependencies.repository.findById(context.organizationId, taskId);
     if (!current) return { ok: false, code: "not_found", message: "The requested task was not found." };
+    if (command?.type === "revise_draft" && current.readinessApprovalState === "requested") {
+      return { ok: false, code: "approval_pending", message: "This task is awaiting a CEO readiness decision. The reviewed snapshot is locked until the request is resolved." };
+    }
     const occurredAt = this.dependencies.clock.now();
     const result = transitionTask(current, command, {
       actorPrincipalId: context.principalId,

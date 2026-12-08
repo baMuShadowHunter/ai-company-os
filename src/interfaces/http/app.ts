@@ -13,8 +13,10 @@ import type { TaskService } from "../../application/tasks/task-service.ts";
 import type { TaskCommand } from "../../domain/task.ts";
 import type { ApprovalCommand } from "../../domain/approval.ts";
 import type { ApprovalPayloadSnapshot, ApprovalService } from "../../application/approvals/approval-service.ts";
+import type { TaskReadinessApprovalService } from "../../application/approvals/task-readiness-approval-service.ts";
 import { ApprovalForbiddenError, ApprovalHumanDecisionRequiredError } from "../../application/approvals/approval-service.ts";
-import { ApprovalVersionConflictError } from "../../infrastructure/postgres/postgres-approval-repository.ts";
+import { ApprovalTaskReadinessForbiddenError, ApprovalTaskReadinessUnavailableError, ApprovalVersionConflictError } from "../../infrastructure/postgres/postgres-approval-repository.ts";
+import { TaskReadinessApprovalConflictError } from "../../infrastructure/postgres/task-repository.ts";
 import type { WorkspaceImportReconciliationService } from "../../application/workspace-import-reconciliation-service.ts";
 import type { WorkspaceImportApprovalService, SubmitWorkspaceImportApprovalCommand } from "../../application/imports/workspace-import-approval-service.ts";
 import type { WorkspaceImportExecutionService } from "../../application/imports/workspace-import-execution-service.ts";
@@ -41,6 +43,8 @@ export interface ApiDependencies {
   readonly projects?: ProjectService;
   readonly tasks?: TaskService;
   readonly approvals?: ApprovalService;
+  readonly taskReadinessApproval?: TaskReadinessApprovalService;
+  readonly taskReadinessApprovalAvailable?: boolean;
   readonly importReconciliation?: WorkspaceImportReconciliationService;
   readonly workspaceImportApproval?: WorkspaceImportApprovalService;
   readonly workspaceImportExecution?: WorkspaceImportExecutionService;
@@ -59,6 +63,7 @@ const gapBodySchema = {
     idempotencyKey: { type: "string", minLength: 1, maxLength: 160 },
   },
 } as const;
+const taskReadinessApprovalBodySchema = { type: "object", additionalProperties: false, required: ["expectedTaskVersion"], properties: { expectedTaskVersion: { type: "integer", minimum: 0 } } } as const;
 const managerPlanTaskConversionBodySchema = {
   type: "object", additionalProperties: false,
   required: ["expectedVersion"],
@@ -163,6 +168,7 @@ export function buildApiApp(dependencies: ApiDependencies): FastifyInstance {
       workspaceImportExecutionConfigured: !!dependencies.workspaceImportExecution,
       geminiConfigured: dependencies.geminiConfigured === true,
       managerPlanningAvailable: !!dependencies.managerPlanning,
+      taskReadinessApprovalAvailable: dependencies.taskReadinessApprovalAvailable === true,
     };
     if (!dependencies.supabaseClientConfig) {
       return { authConfigured: false as const, ...availability };
@@ -466,6 +472,27 @@ export function buildApiApp(dependencies: ApiDependencies): FastifyInstance {
       );
     }
 
+    if (dependencies.taskReadinessApproval) {
+      app.post<{ Params: { taskId: string }; Body: { expectedTaskVersion: number } }>("/api/v1/tasks/:taskId/readiness-approval", {
+        preHandler: identityGuard,
+        schema: {
+          params: { type: "object", additionalProperties: false, required: ["taskId"], properties: { taskId: { type: "string", format: "uuid" } } },
+          body: taskReadinessApprovalBodySchema,
+        },
+      }, async (request, reply) => {
+        const context = request.organizationContext;
+        if (!context) return reply.code(401).send({ error: { code: "AUTHENTICATION_REQUIRED", message: "Authenticated organization context is required.", requestId: request.id } });
+        const result = await dependencies.taskReadinessApproval!.request(context, request.params.taskId, request.body.expectedTaskVersion);
+        if (!result.ok) {
+          const status = result.code === "forbidden" ? 403 : result.code === "not_found" ? 404 :
+            result.code === "version_conflict" || result.code === "invalid_transition" ? 409 :
+            result.code === "policy_unavailable" || result.code === "approval_submission_failed" ? 503 : 400;
+          return reply.code(status).send({ error: { code: result.code.toUpperCase(), message: result.message, requestId: request.id } });
+        }
+        return reply.code(result.alreadyRequested ? 200 : 201).send(result);
+      });
+    }
+
     if (dependencies.approvals) {
       app.get<{ Querystring: { limit?: number; offset?: number; state?: string } }>("/api/v1/approvals", {
         preHandler: identityGuard,
@@ -559,6 +586,9 @@ export function buildApiApp(dependencies: ApiDependencies): FastifyInstance {
         } catch (error) {
           if (error instanceof ApprovalForbiddenError || error instanceof ApprovalHumanDecisionRequiredError) return reply.code(403).send({ error: { code: error instanceof ApprovalHumanDecisionRequiredError ? "HUMAN_DECISION_REQUIRED" : "FORBIDDEN", message: error.message, requestId: request.id } });
           if (error instanceof ApprovalVersionConflictError) return reply.code(409).send({ error: { code: "VERSION_CONFLICT", message: error.message, requestId: request.id } });
+          if (error instanceof ApprovalTaskReadinessForbiddenError) return reply.code(403).send({ error: { code: "FORBIDDEN", message: error.message, requestId: request.id } });
+          if (error instanceof TaskReadinessApprovalConflictError) return reply.code(409).send({ error: { code: "TASK_READINESS_CONFLICT", message: error.message, requestId: request.id } });
+          if (error instanceof ApprovalTaskReadinessUnavailableError) return reply.code(503).send({ error: { code: "TASK_READINESS_APPROVAL_UNAVAILABLE", message: error.message, requestId: request.id } });
           if (error instanceof TypeError) return reply.code(400).send({ error: { code: "INVALID_APPROVAL_INPUT", message: error.message, requestId: request.id } });
           throw error;
         }
@@ -640,7 +670,7 @@ export function buildApiApp(dependencies: ApiDependencies): FastifyInstance {
         if (!context) return reply.code(401).send({ error: { code: "AUTHENTICATION_REQUIRED", message: "Authenticated organization context is required.", requestId: request.id } });
         const result = await dependencies.tasks!.transition(context, request.params.taskId, request.body.command, request.body.expectedVersion);
         if (!result.ok) {
-          const status = result.code === "forbidden" ? 403 : result.code === "not_found" ? 404 : result.code === "version_conflict" ? 409 : result.code === "unsupported_transition" || result.code === "invalid_transition" || result.code === "invalid_input" ? 400 : result.code === "approval_required" ? 409 : 422;
+          const status = result.code === "forbidden" ? 403 : result.code === "not_found" ? 404 : result.code === "version_conflict" ? 409 : result.code === "unsupported_transition" || result.code === "invalid_transition" || result.code === "invalid_input" ? 400 : result.code === "approval_required" || result.code === "approval_pending" ? 409 : 422;
           return reply.code(status).send({ error: { code: result.code.toUpperCase(), message: result.message, requestId: request.id } });
         }
         return result;

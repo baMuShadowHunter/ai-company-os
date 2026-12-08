@@ -5,11 +5,11 @@ import { buildMigrationPreview } from "./migration-preview";
 import { ApprovalInbox } from "./ApprovalInbox";
 import { ManagerPlanPanel } from "./ManagerPlanPanel";
 import type { WorkspaceState } from "./workspace";
-interface PublicClientConfig{authConfigured:boolean;supabaseUrl?:string;supabasePublishableKey?:string;workspaceImportExecutionConfigured?:boolean;geminiConfigured?:boolean;managerPlanningAvailable?:boolean;}
+interface PublicClientConfig{authConfigured:boolean;supabaseUrl?:string;supabasePublishableKey?:string;workspaceImportExecutionConfigured?:boolean;geminiConfigured?:boolean;managerPlanningAvailable?:boolean;taskReadinessApprovalAvailable?:boolean;}
 interface Organization{organizationId:string;slug:string;displayName:string;status:"active";}
 interface OrganizationContext{principalId:string;principalKind:string;organizationId:string;}
 interface CloudProject{id:string;key:string;name:string;status:string;version:number;}
-interface CloudTask{id:string;projectId:string;title:string;state:string;version:number;}
+interface CloudTask{id:string;projectId:string;title:string;state:string;version:number;accountableOwnerPrincipalId?:string|null;requiresCeoApproval?:boolean;readinessApprovalId?:string|null;readinessApprovalState?:string|null;readinessApprovalPayloadHash?:string|null;}
 interface CloudPage<T>{ok:true;page:{items:T[];total:number;limit:number;offset:number;}}
 interface CloudSnapshot{projects:CloudProject[];tasks:CloudTask[];projectTotal:number;taskTotal:number;snapshotAt:string;}
 const CLOUD_PAGE_SIZE=50;
@@ -37,7 +37,7 @@ export function CloudAccountPanel({onClose,localWorkspace}:{onClose:()=>void;loc
  const[config,setConfig]=useState<PublicClientConfig|null>(null),[configLoading,setConfigLoading]=useState(true),[client,setClient]=useState<SupabaseClient|null>(null),[session,setSession]=useState<Session|null>(null);
  const[organizations,setOrganizations]=useState<Organization[]>([]),[selectedOrganizationId,setSelectedOrganizationId]=useState(""),[verifiedContext,setVerifiedContext]=useState<OrganizationContext|null>(null);
  const[cloudData,setCloudData]=useState<CloudSnapshot|null>(null),[cloudDataLoading,setCloudDataLoading]=useState(false),[cloudDataError,setCloudDataError]=useState(""),[refreshKey,setRefreshKey]=useState(0);
- const[email,setEmail]=useState(""),[password,setPassword]=useState(""),[busy,setBusy]=useState(false),[message,setMessage]=useState(""),[messageKind,setMessageKind]=useState<"info"|"error"|"success">("info");
+ const[email,setEmail]=useState(""),[password,setPassword]=useState(""),[busy,setBusy]=useState(false),[message,setMessage]=useState(""),[messageKind,setMessageKind]=useState<"info"|"error"|"success">("info"),[taskApprovalBusyId,setTaskApprovalBusyId]=useState(""),[taskApprovalMessage,setTaskApprovalMessage]=useState("");
  useEffect(()=>{let active=true;fetch("/api/v1/client-config",{headers:{accept:"application/json"}}).then(async r=>{if(!r.ok)throw new Error(await responseError(r));return await r.json() as PublicClientConfig;}).then(v=>{if(active)setConfig(v);}).catch(()=>{if(active)setMessage("The local API is not reachable. Start the Company OS API server to configure cloud sign-in; your local workspace remains available.");}).finally(()=>{if(active)setConfigLoading(false);});return()=>{active=false;};},[]);
  useEffect(()=>{if(!config?.authConfigured||!config.supabaseUrl||!config.supabasePublishableKey)return;const authClient=createClient(config.supabaseUrl,config.supabasePublishableKey);setClient(authClient);let active=true;
   const{data:{subscription}}=authClient.auth.onAuthStateChange((_event,nextSession)=>{setSession(nextSession);if(!nextSession){setOrganizations([]);setSelectedOrganizationId("");setVerifiedContext(null);}});
@@ -76,6 +76,18 @@ export function CloudAccountPanel({onClose,localWorkspace}:{onClose:()=>void;loc
    setPassword("");
   }catch{setMessage("The Supabase sign-in service could not be reached. Try again.");setMessageKind("error");}
   finally{setBusy(false);}
+ };
+ const requestTaskReadinessApproval=async(task:CloudTask)=>{
+  if(!session||!verifiedContext||!config?.taskReadinessApprovalAvailable||taskApprovalBusyId)return;
+  setTaskApprovalBusyId(task.id);setTaskApprovalMessage("");
+  try{
+   const response=await fetch(`/api/v1/tasks/${task.id}/readiness-approval`,{method:"POST",headers:{authorization:"Bearer "+session.access_token,"x-organization-id":verifiedContext.organizationId,"content-type":"application/json",accept:"application/json"},body:JSON.stringify({expectedTaskVersion:task.version})});
+   if(!response.ok)throw new Error(await responseError(response));
+   const result=await response.json() as {alreadyRequested?:boolean};
+   setTaskApprovalMessage(result.alreadyRequested?"This task is already awaiting a CEO readiness decision.":"CEO readiness approval requested. The task remains Draft until the CEO approves it.");
+   setRefreshKey(value=>value+1);
+  }catch(error){setTaskApprovalMessage(error instanceof Error?error.message:"The task readiness approval request could not be submitted.");}
+  finally{setTaskApprovalBusyId("");}
  };
  const signOut=async()=>{
   if(!client)return;setBusy(true);
@@ -116,9 +128,10 @@ export function CloudAccountPanel({onClose,localWorkspace}:{onClose:()=>void;loc
    </section>}
    {cloudData&&<div className="cloud-data-grid">
     <div><h4>Projects ({cloudData.projectTotal})</h4>{cloudData.projects.length?<ul>{cloudData.projects.map(project=><li key={project.id}><strong>{project.name}</strong><span>{project.key} · {project.status} · v{project.version}</span></li>)}</ul>:<p>No cloud projects yet.</p>}</div>
-    <div><h4>Tasks ({cloudData.taskTotal})</h4>{cloudData.tasks.length?<ul>{cloudData.tasks.map(task=><li key={task.id}><strong>{task.title}</strong><span>{task.state} · v{task.version} · project {task.projectId}</span></li>)}</ul>:<p>No cloud tasks yet.</p>}</div>
+    <div><h4>Tasks ({cloudData.taskTotal})</h4>{cloudData.tasks.length?<ul>{cloudData.tasks.map(task=><li key={task.id}><div><strong>{task.title}</strong><span>{task.state} · v{task.version} · project {task.projectId}</span></div>{task.requiresCeoApproval&&task.state==="draft"&&task.readinessApprovalState==="requested"?<small>Awaiting CEO readiness decision</small>:task.requiresCeoApproval&&task.state==="draft"&&(task.readinessApprovalState==="changes_requested"||task.readinessApprovalState==="rejected")?<small>CEO {task.readinessApprovalState.replaceAll("_"," ")} · revise the task contract before resubmitting</small>:task.requiresCeoApproval&&task.state==="draft"&&task.accountableOwnerPrincipalId===verifiedContext?.principalId&&config?.taskReadinessApprovalAvailable?<button className="button secondary compact" type="button" disabled={Boolean(taskApprovalBusyId)} onClick={()=>void requestTaskReadinessApproval(task)}>{taskApprovalBusyId===task.id?"Submitting…":"Request CEO readiness approval"}</button>:null}</li>)}</ul>:<p>No cloud tasks yet.</p>}</div>
    </div>}
-   {cloudData&&<p className="cloud-data-footnote">Complete paginated inventory: {cloudData.projects.length} of {cloudData.projectTotal} projects and {cloudData.tasks.length} of {cloudData.taskTotal} tasks, read at {new Date(cloudData.snapshotAt).toLocaleString()}. This is a read-only snapshot, not a transactionally consistent database snapshot; changes made while pages are being read may require refreshing. Local records are not merged.</p>}
+   {taskApprovalMessage&&<p className="cloud-data-footnote" role="status">{taskApprovalMessage}</p>}
+   {cloudData&&<p className="cloud-data-footnote">Complete paginated inventory: {cloudData.projects.length} of {cloudData.projectTotal} projects and {cloudData.tasks.length} of {cloudData.taskTotal} tasks, read at {new Date(cloudData.snapshotAt).toLocaleString()}. This is a read-only inventory snapshot, not a transactionally consistent database snapshot; changes made while pages are being read may require refreshing. The only task action here is an explicit CEO readiness approval request for an accountable owner; it does not assign or execute work. Local records are not merged.</p>}
   </section>}
   {session&&verifiedContext&&<ApprovalInbox accessToken={session.access_token} context={verifiedContext} executionConfigured={!!config?.workspaceImportExecutionConfigured} />}
   {session&&verifiedContext&&<ManagerPlanPanel accessToken={session.access_token} context={verifiedContext} projects={cloudData?.projects??[]} planningAvailable={!!config?.managerPlanningAvailable} geminiConfigured={!!config?.geminiConfigured} />}

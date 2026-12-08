@@ -14,6 +14,8 @@ import type {
   TaskState,
   EvidenceReference,
 } from "../../domain/task.ts";
+import { transitionTask } from "../../domain/task.ts";
+import { createTaskReadinessApprovalBinding, type PlanTaskApprovalProvenance, type TaskReadinessApprovalBinding } from "../../domain/task-readiness-approval.ts";
 import { withTenantTransaction } from "./tenant-transaction.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -26,7 +28,7 @@ interface TaskRow {
   submittedByPrincipalId: string | null; review: TaskReview | null;
   failureReason: string | null; cancellationReason: string | null;
   scopeResourceType: string | null; scopeResourceId: string | null;
-  createdAt: Date | string; updatedAt: Date | string;
+  createdAt: Date | string; updatedAt: Date | string; requiresCeoApproval?: boolean; readinessApproval?: { id: string; state: string; payloadHash: string } | null;
 }
 interface CriterionRow { id: string; description: string; taskId?: string; }
 function timestamp(value: Date | string): string {
@@ -49,7 +51,7 @@ function jsonObject<T>(value: unknown, field: string): T | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error(`PostgreSQL returned invalid task ${field}.`);
   return value as T;
 }
-function toTask(row: TaskRow, acceptanceCriteria: readonly AcceptanceCriterion[]): Task {
+function toTask(row: TaskRow, acceptanceCriteria: readonly AcceptanceCriterion[], overrides?: { readonly requiresCeoApproval?: boolean; readonly readinessApprovalId?: string | null; readonly readinessApprovalState?: string | null; readonly readinessApprovalPayloadHash?: string | null }): Task {
   const states: readonly TaskState[] = ["draft","ready","assigned","in_progress","blocked","review","completed","failed","cancelled"];
   if (!states.includes(row.state as TaskState)) throw new Error("PostgreSQL returned an unknown task state.");
   const scope = row.scopeResourceType === null && row.scopeResourceId === null
@@ -63,6 +65,10 @@ function toTask(row: TaskRow, acceptanceCriteria: readonly AcceptanceCriterion[]
     accountableOwnerPrincipalId: row.accountableOwnerPrincipalId,
     state: row.state as TaskState, version: Number(row.version), workCycle: Number(row.workCycle),
     scope, acceptanceCriteria, assigneePrincipalId: row.assigneePrincipalId,
+    requiresCeoApproval: row.requiresCeoApproval ?? overrides?.requiresCeoApproval ?? false,
+    readinessApprovalId: row.readinessApproval?.id ?? overrides?.readinessApprovalId ?? null,
+    readinessApprovalState: row.readinessApproval?.state ?? overrides?.readinessApprovalState ?? null,
+    readinessApprovalPayloadHash: row.readinessApproval?.payloadHash ?? overrides?.readinessApprovalPayloadHash ?? null,
     activeExecutionRunId: row.activeExecutionRunId,
     blockers: jsonArray<TaskBlocker>(row.blockers, "blockers"),
     evidence: jsonArray<EvidenceReference>(row.evidence, "evidence"),
@@ -82,6 +88,10 @@ const taskColumns = `
   failure_reason AS "failureReason", cancellation_reason AS "cancellationReason",
   scope_resource_type AS "scopeResourceType", scope_resource_id AS "scopeResourceId",
   created_at AS "createdAt", updated_at AS "updatedAt"`;
+
+const taskSelectColumns = `${taskColumns}, COALESCE((SELECT l.requires_ceo_approval FROM public.company_work_plan_task_links l WHERE l.organization_id=tasks.organization_id AND l.task_id=tasks.id),false) AS "requiresCeoApproval", (SELECT jsonb_build_object('id',a.id,'state',CASE WHEN a.state='requested' AND a.expires_at<=now() THEN 'expired' ELSE a.state END,'payloadHash',a.payload_hash) FROM public.approval_requests a WHERE a.organization_id=tasks.organization_id AND a.action_type='task.ready' AND a.target_resource_type='task' AND a.target_resource_id=tasks.id::text ORDER BY a.created_at DESC,a.id DESC LIMIT 1) AS "readinessApproval"`;
+
+export class TaskReadinessApprovalConflictError extends Error { constructor(message = "The task changed or no longer matches the exact CEO-approved readiness snapshot.") { super(message); this.name = "TaskReadinessApprovalConflictError"; } }
 
 function uniqueViolation(error: unknown): boolean {
   return !!error && typeof error === "object" && "code" in error && error.code === "23505";
@@ -136,12 +146,101 @@ export class PostgresTaskRepository implements TaskRepositoryPort {
         const row = inserted.rows[0];
         if (!row) throw new Error("Task insert returned no row.");
         await this.replaceCriteria(client, task.organizationId, task.id, task.acceptanceCriteria);
-        return toTask(row, task.acceptanceCriteria);
+        return toTask(row, task.acceptanceCriteria, { requiresCeoApproval: task.requiresCeoApproval ?? false, readinessApprovalId: task.readinessApprovalId, readinessApprovalState: task.readinessApprovalState, readinessApprovalPayloadHash: task.readinessApprovalPayloadHash });
       });
     } catch (error) {
       if (uniqueViolation(error)) throw new TaskConflictError();
       throw error;
     }
+  }
+
+  async applyApprovedReadinessInTransaction(
+    client: Pick<PoolClient, "query">,
+    input: { readonly organizationId: string; readonly taskId: string; readonly actorPrincipalId: string; readonly expectedTaskVersion: number; readonly payloadHash: string; readonly payloadSnapshot: string; readonly occurredAt: string },
+  ): Promise<{ readonly taskId: string; readonly planId: string; readonly workItemId: string; readonly previousVersion: number; readonly newVersion: number }> {
+    const selected = await client.query<TaskRow>(
+      `SELECT ${taskSelectColumns} FROM public.tasks WHERE organization_id=$1::uuid AND id=$2::uuid FOR UPDATE`,
+      [input.organizationId, input.taskId],
+    );
+    const row = selected.rows[0];
+    if (!row) throw new TaskReadinessApprovalConflictError("The task no longer exists in this organization.");
+    const criteria = await client.query<CriterionRow>(
+      `SELECT criterion_id AS id,description FROM public.task_acceptance_criteria
+       WHERE organization_id=$1::uuid AND task_id=$2::uuid ORDER BY position ASC FOR SHARE`,
+      [input.organizationId, input.taskId],
+    );
+    const task = toTask(row, criteria.rows);
+    if (task.version !== input.expectedTaskVersion) throw new TaskReadinessApprovalConflictError("The task version changed after the CEO reviewed it.");
+    if (task.state !== "draft" || task.requiresCeoApproval !== true) throw new TaskReadinessApprovalConflictError("The task is no longer a Draft task requiring CEO approval.");
+    if (!task.accountableOwnerPrincipalId) throw new TaskReadinessApprovalConflictError("The task no longer has an accountable owner.");
+    const membership = await client.query<{ authorized: boolean }>(
+      "SELECT public.company_os_lock_active_tenant_principals($1::uuid,$2::uuid[]) AS authorized",
+      [input.organizationId, [task.accountableOwnerPrincipalId]],
+    );
+    if (membership.rows[0]?.authorized !== true) throw new TaskReadinessApprovalConflictError("The accountable owner is no longer an active organization member.");
+
+    const provenanceResult = await client.query<PlanTaskApprovalProvenance>(
+      `SELECT l.plan_id AS "planId",l.work_item_id AS "workItemId",l.source_plan_version AS "sourcePlanVersion",
+        l.department_id AS "departmentId",l.accountable_manager_profile_id AS "accountableManagerProfileId",m.title AS "accountableManagerTitle",sp.title AS "suggestedSpecialistTitle",l.required_capability AS "requiredCapability",l.deliverable,
+        l.evidence_requirement AS "evidenceRequirement",l.risk_level AS "riskLevel",
+        l.requires_ceo_approval AS "requiresCeoApproval",l.suggested_specialist_profile_id AS "suggestedSpecialistProfileId"
+       FROM public.company_work_plan_task_links l
+       JOIN public.company_work_plans p ON p.organization_id=l.organization_id AND p.id=l.plan_id
+       JOIN public.workforce_profiles m ON m.organization_id=l.organization_id AND m.id=l.accountable_manager_profile_id
+       JOIN public.workforce_profiles sp ON sp.organization_id=l.organization_id AND sp.id=l.suggested_specialist_profile_id
+       WHERE l.organization_id=$1::uuid AND l.task_id=$2::uuid
+         AND l.requires_ceo_approval=true AND p.state='approved'
+       FOR SHARE OF p,m,sp`,
+      [input.organizationId, input.taskId],
+    );
+    const provenance = provenanceResult.rows[0];
+    if (!provenance) throw new TaskReadinessApprovalConflictError("The approved plan provenance no longer authorizes a CEO readiness decision.");
+    let binding: TaskReadinessApprovalBinding;
+    try { binding = createTaskReadinessApprovalBinding(task, provenance); }
+    catch (error) { throw new TaskReadinessApprovalConflictError(error instanceof Error ? error.message : undefined); }
+    if (binding.payloadHash !== input.payloadHash || binding.payloadSnapshot !== input.payloadSnapshot) {
+      throw new TaskReadinessApprovalConflictError("The current task contract or plan provenance does not match the immutable CEO-reviewed snapshot.");
+    }
+    const transition = transitionTask(task, { type: "mark_ready" }, {
+      actorPrincipalId: input.actorPrincipalId,
+      expectedVersion: input.expectedTaskVersion,
+      occurredAt: input.occurredAt,
+    });
+    if (!transition.ok) throw new TaskReadinessApprovalConflictError(transition.message);
+    const updated = await client.query<TaskRow>(
+      `UPDATE public.tasks SET state='ready'::public.task_state,version=$4,updated_at=$5::timestamptz
+       WHERE organization_id=$1::uuid AND id=$2::uuid AND version=$3
+       RETURNING ${taskColumns}`,
+      [input.organizationId, input.taskId, input.expectedTaskVersion, transition.task.version, transition.task.updatedAt],
+    );
+    if (!updated.rows[0]) throw new TaskReadinessApprovalConflictError("The task version changed while the approved readiness transition was being committed.");
+    return {
+      taskId: input.taskId,
+      planId: provenance.planId,
+      workItemId: provenance.workItemId,
+      previousVersion: input.expectedTaskVersion,
+      newVersion: transition.task.version,
+    };
+  }
+
+  async findPlanTaskApprovalContext(organizationId: string, taskId: string): Promise<import("../../domain/task-readiness-approval.ts").PlanTaskApprovalProvenance | null> {
+    if (!UUID.test(organizationId) || !UUID.test(taskId)) return null;
+    return withTenantTransaction(this.pool, organizationId, async client => {
+      const result = await client.query<import("../../domain/task-readiness-approval.ts").PlanTaskApprovalProvenance>(
+        `SELECT l.plan_id AS "planId",l.work_item_id AS "workItemId",l.source_plan_version AS "sourcePlanVersion",
+          l.department_id AS "departmentId",l.accountable_manager_profile_id AS "accountableManagerProfileId",m.title AS "accountableManagerTitle",sp.title AS "suggestedSpecialistTitle",l.required_capability AS "requiredCapability",l.deliverable,
+          l.evidence_requirement AS "evidenceRequirement",l.risk_level AS "riskLevel",
+          l.requires_ceo_approval AS "requiresCeoApproval",l.suggested_specialist_profile_id AS "suggestedSpecialistProfileId"
+         FROM public.company_work_plan_task_links l
+         JOIN public.company_work_plans p ON p.organization_id=l.organization_id AND p.id=l.plan_id
+       JOIN public.workforce_profiles m ON m.organization_id=l.organization_id AND m.id=l.accountable_manager_profile_id
+       JOIN public.workforce_profiles sp ON sp.organization_id=l.organization_id AND sp.id=l.suggested_specialist_profile_id
+         WHERE l.organization_id=$1::uuid AND l.task_id=$2::uuid
+           AND l.requires_ceo_approval=true AND p.state='approved'`,
+        [organizationId, taskId],
+      );
+      return result.rows[0] ?? null;
+    });
   }
 
   async requiresPlanTaskApproval(organizationId: string, taskId: string): Promise<boolean> {
@@ -163,7 +262,7 @@ export class PostgresTaskRepository implements TaskRepositoryPort {
       const filter = page.projectId ? " AND project_id = $2::uuid" : "";
       const countParams = page.projectId ? [organizationId, page.projectId] : [organizationId];
       const count = await client.query<{ total: string }>(`SELECT COUNT(*)::text AS total FROM public.tasks WHERE organization_id = $1::uuid${filter}`, countParams);
-      const rows = await client.query<TaskRow>(`SELECT ${taskColumns} FROM public.tasks WHERE organization_id = $1::uuid${filter}
+      const rows = await client.query<TaskRow>(`SELECT ${taskSelectColumns} FROM public.tasks WHERE organization_id = $1::uuid${filter}
         ORDER BY created_at DESC, id DESC LIMIT $${countParams.length + 1} OFFSET $${countParams.length + 2}`,
         [...countParams, page.limit, page.offset]);
       const ids = rows.rows.map((row) => row.id);
@@ -179,7 +278,7 @@ export class PostgresTaskRepository implements TaskRepositoryPort {
     if (!UUID.test(organizationId) || !UUID.test(taskId)) return null;
     return withTenantTransaction(this.pool, organizationId, async (client: Pick<PoolClient, "query">) => {
       const found = await client.query<TaskRow>(
-        `SELECT ${taskColumns} FROM public.tasks
+        `SELECT ${taskSelectColumns} FROM public.tasks
           WHERE organization_id = $1::uuid AND id = $2::uuid`,
         [organizationId, taskId],
       );
@@ -230,7 +329,7 @@ export class PostgresTaskRepository implements TaskRepositoryPort {
         const row = updated.rows[0];
         if (!row) return null;
         await this.replaceCriteria(client, task.organizationId, task.id, task.acceptanceCriteria);
-        return toTask(row, task.acceptanceCriteria);
+        return toTask(row, task.acceptanceCriteria, { requiresCeoApproval: task.requiresCeoApproval ?? false, readinessApprovalId: task.readinessApprovalId, readinessApprovalState: task.readinessApprovalState, readinessApprovalPayloadHash: task.readinessApprovalPayloadHash });
       });
     } catch (error) {
       if (error instanceof TaskPrincipalNotActiveMemberError || error instanceof TaskVersionConflictError) throw error;

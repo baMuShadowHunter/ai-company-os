@@ -310,13 +310,13 @@ test("authenticated CEO inbox reviews immutable evidence and records a human dec
     status: 200, contentType: "application/json",
     body: JSON.stringify({ ok: true, page: { items: [], total: 0, limit: 50, offset: 0 } }),
   }));
-  await page.route("**/api/v1/approvals?**", route => route.fulfill({
+  await page.route("**/api/v1/approvals*", route => route.fulfill({
     status: 200, contentType: "application/json",
     body: JSON.stringify({ page: { items: decisionRecorded ? [] : [{
       approval: { id: approvalId, requesterPrincipalId: requesterId, state: "requested", version: 2,
         actionType: "company.workspace_import.commit",
         target: { resourceType: "company_workspace_import", resourceId: organizationId + ":workspace-demo" },
-        payloadHash: "sha256:" + "a".repeat(64), expiresAt: "2026-12-06T00:00:00.000Z", createdAt: "2026-12-05T10:00:00.000Z" },
+        payloadHash: "sha256:" + "a".repeat(64), expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(), createdAt: "2026-12-05T10:00:00.000Z" },
       snapshot: { actionType: "company.workspace_import.commit",
         target: { resourceType: "company_workspace_import", resourceId: organizationId + ":workspace-demo" },
         payloadHash: "sha256:" + "a".repeat(64), previewHash: "sha256:" + "b".repeat(64), payloadSnapshot: payload },
@@ -354,8 +354,9 @@ test("authenticated CEO inbox reviews immutable evidence and records a human dec
   await page.getByRole("button", { name: "Load decision history" }).click();
   await expect(page.getByText(/requested → approved/)).toBeVisible();
 
-  page.on("dialog", dialog => dialog.accept());
   await page.getByRole("button", { name: "Approve" }).click();
+  await expect(page.getByRole("group", { name: "Confirm CEO decision" })).toBeVisible();
+  await page.getByRole("button", { name: "Confirm approval" }).click();
   await expect(page.getByText("Approval recorded. No provider action was executed.")).toBeVisible();
   expect(decisionBody).toMatchObject({ expectedVersion: 2, command: { type: "decide", outcome: "approved" } });
   await expect(page.getByText("No approval requests are waiting for review.")).toBeVisible();
@@ -403,7 +404,7 @@ test("CEO can explicitly execute an approved workspace import through the authen
     status: 200, contentType: "application/json",
     body: JSON.stringify({ ok: true, page: { items: [], total: 0, limit: 50, offset: 0 } }),
   }));
-  await page.route("**/api/v1/approvals?**", route => {
+  await page.route("**/api/v1/approvals*", route => {
     const state = new URL(route.request().url()).searchParams.get("state");
     const items = state === "approved" && !executed ? [{
       approval: {
@@ -498,7 +499,7 @@ test("CEO can request and review an AI manager proposal without executing it", a
     status: 200, contentType: "application/json",
     body: JSON.stringify({ ok: true, page: { items: [], total: 0, limit: 50, offset: 0 } }),
   }));
-  await page.route("**/api/v1/approvals?**", route => route.fulfill({
+  await page.route("**/api/v1/approvals*", route => route.fulfill({
     status: 200, contentType: "application/json",
     body: JSON.stringify({ page: { items: [], total: 0, limit: 50, offset: 0 } }),
   }));

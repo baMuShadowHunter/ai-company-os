@@ -23,7 +23,7 @@ test("signed-out Personal Planner explains account and membership requirements",
   await page.getByRole("navigation", { name: "Workspace navigation" }).getByRole("button", { name: "Personal Planner" }).click();
   await expect(page.getByRole("heading", { name: "Personal Planner" }).first()).toBeVisible();
   await expect(page.getByText(/Sign in and verify your Personal Company membership/)).toBeVisible();
-  await page.getByRole("button", { name: "Connect account" }).click();
+  await page.getByRole("button", { name: "Connect account" }).first().click();
   await expect(page.getByRole("heading", { name: "Cloud account" })).toBeVisible();
 });
 
@@ -274,7 +274,7 @@ test("Supabase sign-in verifies organization without uploading browser-local rec
  await expect(page.getByText("Review the company schedule",{exact:true})).toBeVisible();
  await page.getByLabel("Title").fill("Mobile follow-up task");
  await page.getByLabel("Type").selectOption("task");
- await page.getByLabel("Date").fill("2026-12-08");
+ await page.locator(".personal-planner-form input[type=date]").fill("2026-12-08");
  await page.getByLabel("Start time").fill("15:00");
  await page.getByLabel("End time").fill("15:30");
  await page.getByLabel("Details / notes").fill("Created from the cloud Planner UI.");

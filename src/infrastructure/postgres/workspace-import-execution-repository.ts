@@ -211,10 +211,23 @@ function assertLedgerMatchesPlan(
 }
 export class PostgresWorkspaceImportExecutionRepository {
   private readonly pool: Pick<Pool, "connect">;
-  private readonly clock: () => string;
-  constructor(pool: Pick<Pool, "connect">, clock: () => string = () => new Date().toISOString()) {
+  constructor(pool: Pick<Pool, "connect">) {
     this.pool = pool;
-    this.clock = clock;
+  }
+
+  /** Use PostgreSQL's clock as the authority for approval-expiry decisions. */
+  private async databaseNow(client: TenantQueryClient): Promise<string> {
+    const result = await client.query<{ databaseNow: Date | string }>(
+      'SELECT clock_timestamp() AS "databaseNow"',
+    );
+    const value = result.rows[0]?.databaseNow;
+    const timestamp = value instanceof Date
+      ? value.toISOString()
+      : typeof value === "string" ? new Date(value).toISOString() : "";
+    if (!timestamp || !Number.isFinite(Date.parse(timestamp))) {
+      throw new WorkspaceImportExecutionIntegrityError("PostgreSQL did not return a valid execution timestamp.");
+    }
+    return timestamp;
   }
 
   async execute(input: WorkspaceImportExecutionInput): Promise<WorkspaceImportExecutionResult> {
@@ -339,7 +352,7 @@ export class PostgresWorkspaceImportExecutionRepository {
     input: WorkspaceImportExecutionInput,
   ): Promise<WorkspaceImportExecutionResult> {
     const state = await this.loadState(client, input, true);
-    const occurredAt = this.clock();
+    const occurredAt = await this.databaseNow(client);
     if (!Number.isFinite(Date.parse(occurredAt))) throw new TypeError("Workspace import execution requires a valid server timestamp.");
     const approval = state.approval;
     if (approval.state === "consumed") {
@@ -368,7 +381,7 @@ export class PostgresWorkspaceImportExecutionRepository {
     const reusedTasks = await this.lockReusedTasks(client, input.organizationId, plan.tasks);
     const resolvedProjects = await this.persistProjects(client, input.organizationId, plan, reusedProjects, occurredAt);
     const taskTargets = await this.persistTasks(client, input.organizationId, plan, resolvedProjects, reusedTasks, occurredAt);
-    const consumedAt = this.clock();
+    const consumedAt = await this.databaseNow(client);
     if (!Number.isFinite(Date.parse(consumedAt)) || !approval.expiresAt || Date.parse(consumedAt) >= Date.parse(approval.expiresAt)) {
       throw new WorkspaceImportExecutionIntegrityError("The approval expired before the import transaction could consume it.");
     }
@@ -390,11 +403,16 @@ export class PostgresWorkspaceImportExecutionRepository {
       `UPDATE public.approval_requests SET state=$3,version=$4,consumed_by_principal_id=$5::uuid,
          consumed_at=$6::timestamptz,updated_at=$6::timestamptz
        WHERE organization_id=$1::uuid AND id=$2::uuid AND version=$7
+         AND expires_at > clock_timestamp()
        RETURNING ${APPROVAL_RETURNING_COLUMNS}`,
       [input.organizationId, input.approvalRequestId, next.state, next.version,
         input.executorPrincipalId, consumedAt, approval.version],
     );
-    if (!updated.rows[0]) throw new WorkspaceImportExecutionVersionConflictError();
+    if (!updated.rows[0]) {
+      throw new WorkspaceImportExecutionIntegrityError(
+        "The approval expired or changed before the import transaction could commit; all import writes were rolled back.",
+      );
+    }
     await client.query(
       `INSERT INTO public.approval_events
         (organization_id,approval_request_id,from_state,to_state,actor_principal_id,actor_kind,
@@ -608,8 +626,11 @@ export class PostgresWorkspaceImportExecutionRepository {
       throw new WorkspaceImportExecutionIntegrityError("The approval and ledger show an inconsistent partial import after an unknown COMMIT outcome.");
     }
     if (input.expectedApprovalVersion !== state.approval.version - 1) throw new WorkspaceImportExecutionVersionConflictError();
+    if (!state.approval.consumedAt) {
+      throw new WorkspaceImportExecutionIntegrityError("A consumed approval is missing its authoritative consumption timestamp.");
+    }
     const { plan } = this.verifyAndBuildPlan(state.approval, state.snapshot, input.organizationId,
-      input.executorPrincipalId, state.approval.consumedAt ?? this.clock(), state.ledgerRows);
+      input.executorPrincipalId, state.approval.consumedAt, state.ledgerRows);
     return { status: "reconciled", organizationId: input.organizationId, approvalRequestId: state.approval.id,
       approvalVersion: state.approval.version, records: recordsFromPlan(plan) };
   }

@@ -164,6 +164,14 @@ export class PostgresTaskRepository implements TaskRepositoryPort {
     client: Pick<PoolClient, "query">,
     input: { readonly organizationId: string; readonly taskId: string; readonly requesterPrincipalId: string; readonly payloadHash: string; readonly payloadSnapshot: string },
   ): Promise<void> {
+    const membership = await client.query<{ authorized: boolean }>(
+      "SELECT public.company_os_lock_active_tenant_principals($1::uuid,$2::uuid[]) AS authorized",
+      [input.organizationId, [input.requesterPrincipalId]],
+    );
+    if (membership.rows[0]?.authorized !== true) {
+      throw new TaskReadinessApprovalSnapshotConflictError("The task's accountable owner is no longer an active organization member.");
+    }
+
     const selected = await client.query<TaskRow>(
       `SELECT ${taskSelectColumns} FROM public.tasks WHERE organization_id=$1::uuid AND id=$2::uuid FOR UPDATE`,
       [input.organizationId, input.taskId],
@@ -189,14 +197,6 @@ export class PostgresTaskRepository implements TaskRepositoryPort {
     }
     if (task.readinessApprovalState === "approved") {
       throw new TaskReadinessApprovalSnapshotConflictError("The task already has an approved readiness decision; refresh its current state before submitting another request.");
-    }
-
-    const membership = await client.query<{ authorized: boolean }>(
-      "SELECT public.company_os_lock_active_tenant_principals($1::uuid,$2::uuid[]) AS authorized",
-      [input.organizationId, [input.requesterPrincipalId]],
-    );
-    if (membership.rows[0]?.authorized !== true) {
-      throw new TaskReadinessApprovalSnapshotConflictError("The task's accountable owner is no longer an active organization member.");
     }
 
     const provenanceResult = await client.query<PlanTaskApprovalProvenance>(
@@ -375,6 +375,13 @@ export class PostgresTaskRepository implements TaskRepositoryPort {
       return await withTenantTransaction(this.pool, task.organizationId, async (client: Pick<PoolClient, "query">) => {
         const readinessLockKey = task.organizationId + ":task.ready:" + task.id;
         await client.query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))", [readinessLockKey]);
+        if (task.accountableOwnerPrincipalId) {
+          await this.assertActiveMemberships(client, task.organizationId, [task.accountableOwnerPrincipalId], "owner");
+        }
+        if (task.assigneePrincipalId) {
+          await this.assertActiveMemberships(client, task.organizationId, [task.assigneePrincipalId], "assignee");
+        }
+
         const locked = await client.query<TaskRow>(
           `SELECT ${taskSelectColumns} FROM public.tasks WHERE organization_id=$1::uuid AND id=$2::uuid FOR UPDATE`,
           [task.organizationId, task.id],
@@ -382,13 +389,6 @@ export class PostgresTaskRepository implements TaskRepositoryPort {
         const current = locked.rows[0];
         if (!current || Number(current.version) !== expectedVersion) return null;
         if (current.readinessApproval?.state === "requested") throw new TaskReadinessApprovalPendingError();
-
-        if (task.accountableOwnerPrincipalId) {
-          await this.assertActiveMemberships(client, task.organizationId, [task.accountableOwnerPrincipalId], "owner");
-        }
-        if (task.assigneePrincipalId) {
-          await this.assertActiveMemberships(client, task.organizationId, [task.assigneePrincipalId], "assignee");
-        }
 
         const updated = await client.query<TaskRow>(
           `UPDATE public.tasks SET

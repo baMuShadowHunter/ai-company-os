@@ -9,7 +9,7 @@ import { withTenantTransaction } from "./tenant-transaction.ts";
 interface PlannerRow {
   readonly items: unknown;
   readonly version: number | string;
-  readonly updatedAt: Date | string;
+  readonly updated_at: Date | string;
 }
 
 function toTimestamp(value: Date | string): string {
@@ -43,7 +43,7 @@ export class PostgresPersonalPlannerRepository implements PersonalPlannerReposit
   async get(organizationId: string, principalId: string): Promise<PersonalPlannerDocument> {
     return withTenantTransaction(this.pool, organizationId, async (client: Pick<PoolClient, "query">) => {
       const result = await client.query<PlannerRow>(
-        "SELECT items, version, updated_at AS \\"updatedAt\\" " +
+        "SELECT items, version, updated_at  " +
         "FROM public.personal_planner_documents " +
         "WHERE organization_id = $1::uuid AND principal_id = $2::uuid",
         [organizationId, principalId],
@@ -53,7 +53,7 @@ export class PostgresPersonalPlannerRepository implements PersonalPlannerReposit
       return {
         items: toItems(row.items),
         version: Number(row.version),
-        updatedAt: toTimestamp(row.updatedAt),
+        updatedAt: toTimestamp(row.updated_at),
       };
     }, { principalId });
   }
@@ -72,14 +72,14 @@ export class PostgresPersonalPlannerRepository implements PersonalPlannerReposit
             "(organization_id, principal_id, items, version, created_at, updated_at) " +
             "VALUES ($1::uuid, $2::uuid, $3::jsonb, 1, clock_timestamp(), clock_timestamp()) " +
             "ON CONFLICT (organization_id, principal_id) DO NOTHING " +
-            "RETURNING items, version, updated_at AS \\"updatedAt\\"",
+            "RETURNING items, version, updated_at ",
             [organizationId, principalId, serialized],
           )
         : await client.query<PlannerRow>(
             "UPDATE public.personal_planner_documents " +
             "SET items = $3::jsonb, version = version + 1, updated_at = clock_timestamp() " +
             "WHERE organization_id = $1::uuid AND principal_id = $2::uuid AND version = $4 " +
-            "RETURNING items, version, updated_at AS \\"updatedAt\\"",
+            "RETURNING items, version, updated_at ",
             [organizationId, principalId, serialized, expectedVersion],
           );
 
@@ -88,7 +88,7 @@ export class PostgresPersonalPlannerRepository implements PersonalPlannerReposit
       return {
         items: toItems(row.items),
         version: Number(row.version),
-        updatedAt: toTimestamp(row.updatedAt),
+        updatedAt: toTimestamp(row.updated_at),
       };
     }, { principalId });
   }

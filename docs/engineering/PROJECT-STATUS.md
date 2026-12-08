@@ -904,3 +904,33 @@ No production changes, deployments or external runtime actions were performed. T
 6. Continue exact Python/Cargo license resolution, vendored notices, package-level mixed-license clarity and artifact-level SBOM/notice generation.
 
 No workflows, external actions, installs, Docker/Podman builds, container runs or deployments were performed. The Company OS remains a documentation-backed build effort, not a connected production MVP.
+
+## 2026-12-08 continuation checkpoint — ECC auto-update trust and recovery Batch 20
+
+### Verified documentation state
+
+- Documentation branch: `docs/engineering-master-record`; PR #12 remains the existing draft documentation PR to `dev`.
+- Batch 20 report added: `docs/engineering/ECC-SUPPORTING-CODE-AUDIT-BATCH-20.md` (report commit `79a1d7c725efff66c8f68d36db26c88a997cd5ce`).
+- Canonical `ECC-REFERENCE-AUDIT.md` updated for Batch 20 (index commit `198718d0a6b5dc78255e63a4b17ead4ccfaed142`).
+- No ECC upstream source, Company OS implementation or production files were changed.
+
+### Audit progress and decisions
+
+- ECC skills: **328/328** individually reviewed at the pinned upstream revision.
+- ECC agents: **72/72** individually reviewed at the pinned upstream revision.
+- Supporting-code audit is ongoing; Batches 16–20 now have dedicated reports and canonical index entries.
+- Batch 20 deepens the prior Batch 4 auto-update finding. The source-root validator checks local package name and expected files, not canonical upstream remote/signature provenance. The updater records no check that stored `repoUrl`/`repoCommit` match the checkout being updated.
+- Update calls `git fetch --all --prune` and `git pull --ff-only`; it does not restrict the remote/branch or validate a trusted signer. The regression fixture exercises one local bare remote only.
+- There is no inspected dirty-worktree precondition or signed commit/tag validation before executing the freshly updated installer script.
+- Reinstallation runs separately for each target; partial completion is possible if a later target fails. The inspected tests cover individual Git/install failures but not multi-target rollback/reconciliation.
+- Positive controls retained: explicit-only command invocation, dry-run path, request/hook-consent reconstruction, argv-based subprocess calls, and explicit propagation of subprocess exit/signal failures.
+- This is static source/test review. Tests were read but not executed; no Git remote was contacted and no update/install was run.
+
+### Next work
+
+1. Continue remaining command/runtime integration paths, prioritizing explicit external side effects, provider egress, package execution and user-consent boundaries without duplicating MCP/memory batches 10–12.
+2. Reconcile all earlier static findings into the Company OS authorization/capability matrix: source identity, approval, outbound data class, scopes, tenant binding, retry/idempotency and recovery.
+3. Continue exact Python/Rust dependency license and artifact notice work, mixed-license package disclosure, installer/adapter coverage and signed release provenance.
+4. Keep PR #9 and PR #14 draft until independent security/code review; no implementation PR merge or deployment without separate CEO authorization.
+
+No production changes, deployments, live migrations, installations or external runtime actions were performed. The Company OS remains a documentation-backed build effort, not a connected production MVP.

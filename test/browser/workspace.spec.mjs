@@ -385,21 +385,31 @@ test("planner assigns a safe default priority to entries saved before priority s
   await page.evaluate(() => {
     localStorage.setItem("company-os.personal-planner.v1", JSON.stringify({
       format: "company-os-planner", version: 1,
-      items: [{ id: "legacy-note", title: "Legacy planner note", kind: "note", date: "",
-        startTime: "", endTime: "", details: "Saved before priorities existed.", status: "open",
-      }],
+      items: [
+        { id: "legacy-note", title: "Legacy planner note", kind: "note", date: "",
+          startTime: "", endTime: "", details: "Saved before priorities existed.", status: "open",
+        },
+        { id: "legacy-note-two", title: "Another legacy note", kind: "note", date: "",
+          startTime: "", endTime: "", details: "Also has no timestamp fields.", status: "open",
+        },
+      ],
     }));
   });
   await page.reload();
   await page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: /Planner & notes/ }).click();
   await expect(page.getByText("Legacy planner note", { exact: true })).toBeVisible();
-  await expect(page.locator(".planner-priority.medium")).toContainText("Medium");
-  await page.getByRole("button", { name: "Edit" }).click();
+  await expect(page.getByText("Another legacy note", { exact: true })).toBeVisible();
+  await expect(page.locator(".planner-priority.medium")).toHaveCount(2);
+  const firstLegacyCard = page.locator(".planner-note-list .planner-entry").filter({ hasText: "Legacy planner note" });
+  await firstLegacyCard.getByRole("button", { name: "Edit" }).click();
   await page.getByRole("button", { name: "Save changes" }).click();
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("company-os.personal-planner.v1") || "{}"));
-  expect(saved.items[0].priority).toBe("medium");
-  expect(Number.isFinite(Date.parse(saved.items[0].createdAt))).toBe(true);
-  expect(Number.isFinite(Date.parse(saved.items[0].updatedAt))).toBe(true);
+  expect(saved.items).toHaveLength(2);
+  for (const item of saved.items) {
+    expect(item.priority).toBe("medium");
+    expect(Number.isFinite(Date.parse(item.createdAt))).toBe(true);
+    expect(Number.isFinite(Date.parse(item.updatedAt))).toBe(true);
+  }
 });
 
 test("local Founder planner view has no automated WCAG 2.1 AA violations", async ({ page }) => {

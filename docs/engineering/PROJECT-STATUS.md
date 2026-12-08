@@ -1024,3 +1024,35 @@ No production changes, deployments, installations, live migrations, external mod
 4. Keep PR #9 and PR #14 draft until independent security/code review; no implementation PR merge or deployment without separate CEO authorization.
 
 No production changes, deployments, live migrations, external model calls, RFQ/API requests or Git remote writes were performed. The Company OS remains a documentation-backed build effort, not a connected production MVP.
+
+## 2026-12-08 continuation checkpoint — ECC enterprise and publishing integrations Batch 24
+
+### Verified documentation state
+
+- Documentation branch: `docs/engineering-master-record`; PR #12 remains open, draft and unmerged against `dev`.
+- Batch 24 report added: `docs/engineering/ECC-SUPPORTING-CODE-AUDIT-BATCH-24.md` (report commit `0d1c334ff2b2f9499160953740bcfe2b71318033`).
+- Canonical `ECC-REFERENCE-AUDIT.md` updated for Batch 24 (index commit `6c9c74cb06e6a7c4c8eb5e8d66a58a51e70b6f50`).
+- No upstream ECC source, Company OS implementation or production file was changed.
+
+### Audit progress and decisions
+
+- ECC skills: **328/328** individually reviewed at the pinned upstream revision.
+- ECC agents: **72/72** individually reviewed at the pinned upstream revision.
+- Supporting-code audit is ongoing; Batches 16–24 have dedicated reports and canonical index entries.
+- Jira MCP is pinned to mcp-atlassian 0.21.0 and ticket content is explicitly untrusted, but Jira comments/updates/transitions are external writes. The comment path lacks a pre-post preview/approval gate, and the direct REST example trusts configurable JIRA_URL when sending Basic auth.
+- Email Ops requires draft-first, explicit per-send confirmation and Sent verification. This skill is workflow guidance; the actual provider transport and OAuth scope depend on the host.
+- Google Workspace Ops is likewise host-tool guidance. The inspected MCP manifest did not expose a dedicated Google Drive/Docs/Sheets/Slides server; actual OAuth scopes and write/delete/share semantics remain host-dependent.
+- Social Publisher requires a validated full post schedule and explicit approval before apply, and repeats approval if the schedule changes. It warns that passing the workspace key on the CLI exposes it through process listing/history and says the user should log in themselves. Its exact npm package 0.1.12 provenance/source commit was not verified in this audit.
+- Discord release announcement is automatically triggered after a successful Release workflow. It has narrow GitHub workflow permissions, default-branch checkout, strict webhook host validation, mention suppression and idempotency receipts. No dedicated Discord announcement test file was found in the inspected tree.
+- Messages Ops keeps message retrieval separate from outbound reply.
+- Static review only. No Jira, mail, Google, SocialClaw, Discord or release operation was executed; no tests were run.
+
+### Next work
+
+1. Continue remaining installed MCP and external service paths, including GitHub/Confluence/Supabase and any unpinned package-based servers in mcp-servers.json, mapping tool scope and mutating operations.
+2. Verify exact third-party package provenance and version/integrity for MCP servers; distinguish a pinned package version from a locked transitive graph and verified publisher.
+3. Reconcile the authorization matrix across read, draft, update, comment, transition, send, publish, delete, upload, share, RFQ and deploy actions; each needs explicit account, tenant, payload, approval and recovery evidence.
+4. Continue first-party design synthesis: user confirmation boundaries, pre-egress redaction, host/backend capability profiles, source identity, per-target recovery and auditable action receipts.
+5. Keep PR #9 and PR #14 draft until independent security/code review; no implementation PR merge or deployment without separate CEO authorization.
+
+No production changes, deployments, external API requests, provider mutations, live migrations or Git remote writes were performed. The Company OS remains a documentation-backed build effort, not a connected production MVP.

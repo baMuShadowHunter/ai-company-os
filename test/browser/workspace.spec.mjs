@@ -405,11 +405,14 @@ test("planner assigns a safe default priority to entries saved before priority s
   await page.getByRole("button", { name: "Save changes" }).click();
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("company-os.personal-planner.v1") || "{}"));
   expect(saved.items).toHaveLength(2);
-  for (const item of saved.items) {
-    expect(item.priority).toBe("medium");
-    expect(Number.isFinite(Date.parse(item.createdAt))).toBe(true);
-    expect(Number.isFinite(Date.parse(item.updatedAt))).toBe(true);
-  }
+  const editedLegacy = saved.items.find(item => item.id === "legacy-note");
+  const untouchedLegacy = saved.items.find(item => item.id === "legacy-note-two");
+  expect(editedLegacy.priority).toBe("medium");
+  expect(Number.isFinite(Date.parse(editedLegacy.createdAt))).toBe(true);
+  expect(Number.isFinite(Date.parse(editedLegacy.updatedAt))).toBe(true);
+  expect(untouchedLegacy.priority).toBe("medium");
+  expect(untouchedLegacy.createdAt).toBeUndefined();
+  expect(untouchedLegacy.updatedAt).toBeUndefined();
 });
 
 test("local Founder planner view has no automated WCAG 2.1 AA violations", async ({ page }) => {

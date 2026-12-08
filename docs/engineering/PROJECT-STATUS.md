@@ -1360,3 +1360,25 @@ No external account, cloud storage, production database or deployment was used b
 - Temporary validation PR #21 is closed unmerged. PR #4 stays open/draft and remains based on PR #3; no merge or production action occurred.
 
 The separate Planner backup remains distinct from the main workspace backup; Google/cloud sync, recurrence, background notifications and cross-device persistence remain unimplemented.
+
+
+## 2026-12-08 final Personal Planner integrity checkpoint
+
+### PR #4 current implementation
+
+- Parent/child relationship: PR #4 `feat/personal-planner-priorities` is based on PR #3 `feat/personal-planner-daily-workboard-ci`. Current base SHA is `d57489a3d5d461cb0410061507027f09f63fbfe0`; current PR #4 head is `55bea47eadcb5fca9f593d1d6387efbff22716cf`. GitHub compare reports zero commits behind and the correct PR #3 merge base.
+- Strict validation: real calendar date validation, time formatting/range checks, required start when end is set, unique IDs, valid supplied timestamps, 180-character title limit and 12,000-character details limit.
+- Failed-save safety: state changes construct a candidate list, write that candidate to localStorage first, and only then replace in-memory items or run UI callbacks. A failed storage/quota write leaves the prior saved and visible state unchanged; a later retry is tested.
+- Legacy data: old entries may have no `createdAt`/`updatedAt`. Those fields remain absent on untouched records; validation permits absence but rejects malformed supplied values. Note sorting is null-safe and deterministic using priority, available update/create timestamp and title. Editing an old record stamps that record only.
+- Playwright coverage verifies impossible dates, invalid/reversed time ranges, duplicate IDs, invalid timestamps, oversized fields, preserved local data, failed write followed by successful retry, multiple timestamp-less legacy notes and accessibility.
+
+### Exact-head verification
+
+- Full configured GitHub Actions run [#48043813418 (#513)](https://github.com/baMuShadowHunter/ai-company-os/actions/runs/48043813418) passed on exact head `55bea47eadcb5fca9f593d1d6387efbff22716cf`.
+- Passed stages: dependency audit, strict type-check, React production build, domain/HTTP API tests, Chromium browser interaction/accessibility, PostgreSQL tenant/principal proof, isolated work-management migration, isolated durable approval/import schema, WorkerInstance alternative-model proof, authorization transaction proof and PostgreSQL transaction-helper test.
+- The conditional `Commit generated package lock on dev` step was skipped because this was a PR validation event; generated-lockfile artifact preservation passed.
+- The final legacy behavior was adjusted after CI #507 revealed that an older fixture deliberately omits timestamps. The final non-destructive implementation keeps those fields absent on untouched records and sorts safely; this final design is the one validated by run #513.
+- Temporary validation PR #21 is closed unmerged. Canonical PR #4 remains open/draft/unmerged, based on PR #3. Both #3 and #4 have no submitted independent review.
+- Planner scope remains browser/device-local with a dedicated backup; no Google/cloud sync, recurring schedules, background notifications, inclusion in the main workspace backup, live account operation or deployment is claimed.
+
+No production or external side effect was performed by this checkpoint.

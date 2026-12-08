@@ -88,6 +88,11 @@ jobs:
           POSTGRES_CONTAINER_ID: ${{ job.services.postgres.id }}
         run: bash scripts/test-work-management-migration.sh
 
+      - name: Apply and verify owner-scoped Personal Planner cloud schema in isolated PostgreSQL database
+        env:
+          POSTGRES_CONTAINER_ID: ${{ job.services.postgres.id }}
+        run: bash scripts/test-personal-planner-migration.sh
+
       - name: Apply and verify durable approval and import-ledger schemas in isolated PostgreSQL database
         env:
           POSTGRES_CONTAINER_ID: ${{ job.services.postgres.id }}

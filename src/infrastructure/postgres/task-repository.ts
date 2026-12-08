@@ -233,6 +233,24 @@ export class PostgresTaskRepository implements TaskRepositoryPort {
     client: Pick<PoolClient, "query">,
     input: { readonly organizationId: string; readonly taskId: string; readonly actorPrincipalId: string; readonly expectedTaskVersion: number; readonly payloadHash: string; readonly payloadSnapshot: string; readonly occurredAt: string },
   ): Promise<{ readonly taskId: string; readonly planId: string; readonly workItemId: string; readonly previousVersion: number; readonly newVersion: number }> {
+    // Read the accountable owner without locking the task, then lock that
+    // principal's active tenant membership before taking the task row lock.
+    // Task edits use the same membership-before-task order; reversing it here
+    // can deadlock an edit that already holds the owner membership row.
+    const identity = await client.query<{ accountableOwnerPrincipalId: string | null }>(
+      `SELECT accountable_owner_principal_id AS "accountableOwnerPrincipalId"
+       FROM public.tasks WHERE organization_id=$1::uuid AND id=$2::uuid`,
+      [input.organizationId, input.taskId],
+    );
+    const ownerPrincipalId = identity.rows[0]?.accountableOwnerPrincipalId;
+    if (!ownerPrincipalId) throw new TaskReadinessApprovalConflictError("The task no longer has an accountable owner.");
+
+    const membership = await client.query<{ authorized: boolean }>(
+      "SELECT public.company_os_lock_active_tenant_principals($1::uuid,$2::uuid[]) AS authorized",
+      [input.organizationId, [ownerPrincipalId]],
+    );
+    if (membership.rows[0]?.authorized !== true) throw new TaskReadinessApprovalConflictError("The accountable owner is no longer an active organization member.");
+
     const selected = await client.query<TaskRow>(
       `SELECT ${taskSelectColumns} FROM public.tasks WHERE organization_id=$1::uuid AND id=$2::uuid FOR UPDATE`,
       [input.organizationId, input.taskId],
@@ -245,14 +263,11 @@ export class PostgresTaskRepository implements TaskRepositoryPort {
       [input.organizationId, input.taskId],
     );
     const task = toTask(row, criteria.rows);
+    if (task.accountableOwnerPrincipalId !== ownerPrincipalId) {
+      throw new TaskReadinessApprovalConflictError("The task's accountable owner changed while the readiness decision was being applied. Refresh and review the task again.");
+    }
     if (task.version !== input.expectedTaskVersion) throw new TaskReadinessApprovalConflictError("The task version changed after the CEO reviewed it.");
     if (task.state !== "draft" || task.requiresCeoApproval !== true) throw new TaskReadinessApprovalConflictError("The task is no longer a Draft task requiring CEO approval.");
-    if (!task.accountableOwnerPrincipalId) throw new TaskReadinessApprovalConflictError("The task no longer has an accountable owner.");
-    const membership = await client.query<{ authorized: boolean }>(
-      "SELECT public.company_os_lock_active_tenant_principals($1::uuid,$2::uuid[]) AS authorized",
-      [input.organizationId, [task.accountableOwnerPrincipalId]],
-    );
-    if (membership.rows[0]?.authorized !== true) throw new TaskReadinessApprovalConflictError("The accountable owner is no longer an active organization member.");
 
     const provenanceResult = await client.query<PlanTaskApprovalProvenance>(
       `SELECT l.plan_id AS "planId",l.work_item_id AS "workItemId",l.source_plan_version AS "sourcePlanVersion",

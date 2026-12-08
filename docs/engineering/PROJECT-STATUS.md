@@ -1299,3 +1299,38 @@ No implementation PR was merged, no branch setting changed, no live migration/wr
 - All open implementation PRs remain drafts and no independent review submissions are recorded. CI success does not replace that review gate.
 
 No product release, branch-protection setting, live database, cloud account or external integration was changed by this checkpoint.
+
+
+## 2026-12-08 synchronized approval-chain integration checkpoint
+
+### Branch synchronization completed
+
+The stale parent-base relationship in the implementation stack has been repaired using forward merge commits, with each merge preserving its existing branch history and using the prior branch head as its first parent plus the refreshed parent head as its second parent. No force-push or commit-history rewrite was used.
+
+| PR | Branch head after sync | Base branch | Base SHA after sync |
+|---|---|---|---|
+| #1 | `d9f1009f8be6a78e49c81cad968a70e899e18e50` | `dev` | `efc4b04dd495950a49e55895a3bf7dae8008c967` |
+| #5 | `38fa9effdb05cb90c280c683f901e0a2fd644e3f` | PR #1 branch | `d9f1009f8be6a78e49c81cad968a70e899e18e50` |
+| #7 | `ea9f774a18d5961399a374868f5b65a533916a43` | PR #5 branch | `38fa9effdb05cb90c280c683f901e0a2fd644e3f` |
+| #9 | `6ecb3e3cbdc8c37e78a4d2ee0ea9d193c279abf5` | PR #7 branch | `ea9f774a18d5961399a374868f5b65a533916a43` |
+| #14 | `420adce28b1d2e722dd7456329753b7ee8e8b3a6` | PR #9 branch | `6ecb3e3cbdc8c37e78a4d2ee0ea9d193c279abf5` |
+
+For every child branch, GitHub commit comparison reports the latest parent head as its merge base and zero commits behind. Each parent update consisted of the five verified workspace-import expiry-hardening files. Before each merge, the imported five-file delta was compared with that child's own changed-file set; no path overlaps were found. The Git tree entries were overlaid from the verified parent tree and the merge commit was advanced with an expected-head lease. PR #5, #7, #9 and #14 remain open, draft and unmerged.
+
+### Final synchronized-stack CI
+
+- Temporary PR #18 targeted `dev` at the exact final PR #14 head `420adce28b1d2e722dd7456329753b7ee8e8b3a6`.
+- Full configured GitHub Actions run [#48040884126](https://github.com/baMuShadowHunter/ai-company-os/actions/runs/48040884126) completed successfully on that exact head.
+- Passed: dependency audit, strict TypeScript check, React production build, domain and HTTP API tests, Chromium browser interaction/accessibility tests, PostgreSQL principal/tenant proof, isolated work-management migration, durable approval/import schema proof, real PostgreSQL workspace-import execution integration, WorkerInstance alternative-model proof, authorization transaction proof and transaction-helper tests.
+- The conditional `Commit generated package lock on dev` step was skipped because this was a pull-request event; generated-lockfile artifact preservation passed. No other configured stage was skipped.
+- Temporary PR #18 is closed unmerged. The canonical implementation remains in PRs #1/#5/#7/#9/#14. Their descriptions now record the forward sync and exact final-stack CI result.
+- All canonical implementation PRs remain draft and open. Review submissions remain absent; a passing CI workflow is not independent security review, CEO merge approval or production acceptance.
+
+### Expiry clock consistency — follow-up policy review, not a declared defect
+
+- PR #1 now uses PostgreSQL `clock_timestamp()` for workspace-import approval verification and final consumption; this is required by the import executor contract and passed exact-head CI #504 plus the full synchronized-stack CI #505.
+- The generic approval domain currently evaluates `decide` and `consume` against an injected application-service timestamp. Its implementation record requires expiry/revocation checks immediately before provider dispatch but does not prescribe one shared database/application clock policy for all approval types.
+- Do not label this a reproduced exploit or silently expand PR #1's scope. Before enabling broader autonomous actions, decide and document the authoritative clock for generic request creation, CEO decisions, expiry transitions and consumption; then add database/concurrency tests if the decision requires database-clock enforcement.
+- No generic approval clock change, new production migration, live Supabase operation, OAuth connection, external provider action or deployment was made in this checkpoint.
+
+No implementation PR was merged and no production or external side effect was performed.

@@ -769,3 +769,41 @@ All work above remains non-production. The Company OS is not yet a connected wor
 4. Reconcile the stacked PR #1 → #5 → #7 → #9 → #14 chain before considering integration.
 
 All work remains non-production. The Company OS is not yet a connected working MVP or a production-ready autonomous company.
+
+
+## 2026-12-08 continuation checkpoint — ECC supporting-code Batch 16
+
+### Verified repository and PR state
+
+- Documentation branch: `docs/engineering-master-record`; current PR #12 head after the Batch 16 report and reference-index updates: `048b57cb81674b1a4a056477566f2770f84caf7d`; base: `dev` at `efc4b04dd495950a49e55895a3bf7dae8008c967`.
+- **PR #9 — high-risk task readiness approval:** open, draft, unmerged at `532e59a9fb4d398536f2738e751575b767f1a189`; configured CI #47638576853 passed on that exact head; independent reviews: zero.
+- **PR #14 — serialize task edits with readiness requests:** open, draft, unmerged at `781a652f2aef1e80cb3f9852495267e341fab0c9`; configured CI #47998927691 passed on that exact head; independent reviews: zero.
+- **PR #12 — engineering master record:** open, draft, unmerged; documentation branch only. Latest branch contains Batch 16 report, Batch 16 reference-index entry and this status checkpoint.
+- No PR was merged. No production writes, live migrations, production data sync, deployment, external observer run, package install or upstream test execution was performed.
+
+The green runs for PR #9 and PR #14 are configured isolated CI evidence for their exact implementation commits. They are not independent review, target-environment acceptance, production verification or authorization to merge.
+
+### ECC audit progress
+
+- Skill definitions: **328/328** individually reviewed at the pinned upstream commit.
+- Agent definitions: **72/72** individually reviewed at the pinned upstream commit.
+- Supporting-code audit: ongoing; Batch 16 is `docs/engineering/ECC-SUPPORTING-CODE-AUDIT-BATCH-16.md`.
+- Batch 16 reviewed session summary/LLM processing, session retention and replay, Stop-time notifications, observer-generated instincts, observer PID shutdown, cost log/snapshot retention, and per-host event/adapter coverage.
+- New decisions recorded:
+  - A bounded transcript excerpt submitted to the Claude CLI is still a data-processing event; separate disclosure, redaction, provider and data-class policy are required.
+  - Desktop notification previews need explicit user control because assistant text can appear on lock/shared displays.
+  - Model-generated instincts must remain untrusted/proposed until human review before becoming active instructions or organizational knowledge.
+  - Observer shutdown must verify process identity, not only numeric PID liveness, before signaling.
+  - Cost retention must cover the append-only `costs.jsonl` log as well as derived per-session snapshots.
+  - Host capabilities must be recorded and tested per event; Codex/Qoder, Antigravity, Cursor and Claude do not have equivalent hook surfaces or semantics.
+- Existing positive controls were also recorded: bounded summaries, historical-only replay, configurable session retention, the gated v1 Stop nudge, atomic/private snapshot files, and Antigravity's specific fail-closed pre-tool bridge.
+- Batch 16 is static source/configuration/test review. Test source was read but not executed; no PID-reuse signal, transcript disclosure incident, notification exposure, observer extraction or retention failure was reproduced.
+
+### Next work
+
+1. Continue remaining registered hook and host-adapter paths; reconcile generated installer output with checked-in manifests before claiming deployed event coverage.
+2. Continue dependency, license, publisher and contributor provenance checks; record verified, unverified and not-applicable evidence separately.
+3. Continue first-party capability/authorization/data-lifecycle mapping: process identity and fencing; reviewed memory promotion; provider/data-class consent; retention/deletion; host/event capability status.
+4. Keep PR #9 and PR #14 draft until independent security/code review covers authorization revalidation, transaction rollback, task/approval lock ordering and stale-snapshot rejection. Do not merge any implementation PR without separate CEO approval.
+
+All work remains non-production. The Company OS is not yet a connected working MVP or a production-ready autonomous company.

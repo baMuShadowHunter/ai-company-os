@@ -994,3 +994,33 @@ No production changes, deployments, installations, live migrations, external mod
 4. Keep PR #9 and PR #14 draft until independent security/code review; no implementation PR merge or deployment without separate CEO authorization.
 
 No production changes, deployments, installations, live migrations, external model calls or Git remote operations were performed. The Company OS remains a documentation-backed build effort, not a connected production MVP.
+
+## 2026-12-08 continuation checkpoint — ECC Itô authority and credential-origin Batch 23
+
+### Verified documentation state
+
+- Documentation branch: `docs/engineering-master-record`; PR #12 remains open, draft and unmerged against `dev`.
+- Batch 23 report added: `docs/engineering/ECC-SUPPORTING-CODE-AUDIT-BATCH-23.md` (report commit `f9b9083fd1dadb05320c5c11026ce489b58d59f3`).
+- Canonical `ECC-REFERENCE-AUDIT.md` updated for Batch 23 (index commit `1344ac30252b1595a571fa88d16c65df0fe5659c`).
+- No upstream ECC source or Company OS implementation/production file was changed.
+
+### Audit progress and decisions
+
+- ECC skills: **328/328** individually reviewed at the pinned upstream revision.
+- ECC agents: **72/72** individually reviewed at the pinned upstream revision.
+- Supporting-code audit is ongoing; Batches 16–23 have dedicated reports and canonical index entries.
+- The Itô baskets keyed client attaches ITO_API_KEY after scheme validation, but ITO_MARKET_API_URL can be overridden to any HTTPS host. The current tests reject foreign HTTP but do not reject foreign HTTPS. A host allowlist is needed before the bearer header is constructed. No request or key transmission was performed.
+- The Itô compute skill requires explicit buyer authority before an RFQ, but the local ECC bridge forwards the find command and hard constraints without requiring a machine-verifiable approval reference. The canonical backend may provide additional safeguards, but its source repository could not be inspected through public GitHub API in this review (404); server-side controls remain unverified.
+- ECC checks the canonical Itô executable's absolute path and trailing directory segments but does not verify its Git remote, source commit, tag signature or artifact digest. Installation instructions clone the external repository without an immutable commit pin.
+- Positive controls retained: PATH collision rejection, no API key on device login/logout or live node qualification, command-specific environment allowlists, GET-only keyed basket client, anonymous data reads without credentials, unsupported compute verbs fail before spawning, and explicit double opt-in/target/config validation for node qualification.
+- Read-only market data, authenticated RFQ submission, device authentication and live node qualification remain distinct capabilities requiring separate scopes and approvals.
+- Static review only. Tests were read but not executed; no credential, API request, RFQ, booking, login, logout, node qualification or payment operation occurred.
+
+### Next work
+
+1. Continue the remaining external integration surface: Jira, email, Google Workspace, social publishing and Discord announcement paths; map read vs write actions and outbound payload scope.
+2. Check provider credential destination validation and account/tenant binding for each API integration; review idempotency, confirmation and recovery for sends/updates.
+3. Reconcile findings into the Company OS integration authorization matrix, including source provenance, explicit approval, provider egress, payload redaction, side-effect class, execution capability and rollback.
+4. Keep PR #9 and PR #14 draft until independent security/code review; no implementation PR merge or deployment without separate CEO authorization.
+
+No production changes, deployments, live migrations, external model calls, RFQ/API requests or Git remote writes were performed. The Company OS remains a documentation-backed build effort, not a connected production MVP.

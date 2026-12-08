@@ -964,3 +964,33 @@ No production changes, deployments, live migrations, installations or external r
 5. Keep PR #9 and PR #14 draft until independent security/code review; no implementation PR merge or deployment without separate CEO authorization.
 
 No production changes, deployments, installations, live migrations, external model calls or Git remote operations were performed. The Company OS remains a documentation-backed build effort, not a connected production MVP.
+
+## 2026-12-08 continuation checkpoint — ECC review consent, data egress and push approval Batch 22
+
+### Verified documentation state
+
+- Documentation branch: `docs/engineering-master-record`; PR #12 remains open, draft and unmerged against `dev`.
+- Batch 22 report added: `docs/engineering/ECC-SUPPORTING-CODE-AUDIT-BATCH-22.md` (report commit `53f3b63c322f8cda34e46ead099ff308b684d4c6`).
+- Canonical `ECC-REFERENCE-AUDIT.md` updated for Batch 22 (index commit `15e747ace5a80770973e1bc03aa053d2801eebc4`).
+- No upstream ECC source, Company OS implementation or production file was changed.
+
+### Audit progress and decisions
+
+- ECC skills: **328/328** individually reviewed at the pinned upstream revision.
+- ECC agents: **72/72** individually reviewed at the pinned upstream revision.
+- Supporting-code audit remains ongoing; Batches 16–22 have dedicated reports and canonical index entries.
+- Astra's underlying CLI requires explicit consent before calling Codex, but the slash-command workflow supplies the consent flag itself and does not mark the command as user-invocation-only. A human approval of the exact transfer is not independently represented.
+- Astra collects diffs or explicit full-file contents for transmission without a pre-egress secret scan/redaction layer. Existing repo containment, symlink protection and 200 KB truncation are positive controls but do not prevent credentials in selected content from leaving the machine.
+- Santa Loop selects an external reviewer based on installed CLI availability and transmits full review context without a separate provider/payload consent gate. Command frontmatter lacks a user-invocation-only restriction.
+- Santa Loop uses Codex's explicit read-only sandbox; Gemini and Antigravity invocations do not prove an equivalent boundary. Its documentation itself acknowledges the permission uncertainty.
+- Santa Loop's happy path runs git push automatically after dual PASS; quality approval is not a separate user authorization to publish.
+- Positive controls and precise static-only evidence boundaries are recorded in Batch 22. Tests were read but not executed; no diff was transmitted, no model called, no fix applied, and no remote push performed.
+
+### Next work
+
+1. Continue remaining outbound-data, provider, credential and action paths; distinguish provider reachability from action authorization and actual data transfer.
+2. Map consent, pre-egress redaction, backend capability profiles and publish approvals into the Company OS integration authorization matrix.
+3. Reconcile previous batch findings into the first-party design: source/update trust, reviewed memory promotion, license and artifact provenance, process identity, retention, and per-host capability semantics.
+4. Keep PR #9 and PR #14 draft until independent security/code review; no implementation PR merge or deployment without separate CEO authorization.
+
+No production changes, deployments, installations, live migrations, external model calls or Git remote operations were performed. The Company OS remains a documentation-backed build effort, not a connected production MVP.

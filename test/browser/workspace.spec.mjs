@@ -387,7 +387,7 @@ test("planner assigns a safe default priority to entries saved before priority s
       format: "company-os-planner", version: 1,
       items: [{ id: "legacy-note", title: "Legacy planner note", kind: "note", date: "",
         startTime: "", endTime: "", details: "Saved before priorities existed.", status: "open",
-        createdAt: "2026-12-06T09:00:00.000Z", updatedAt: "2026-12-06T09:00:00.000Z" }],
+      }],
     }));
   });
   await page.reload();

@@ -872,3 +872,35 @@ All Batch 18 findings are static lock/manifest/workflow and exact upstream licen
 5. Keep PR #9 and PR #14 draft until independent security/code review; do not merge implementation PRs without separate CEO approval.
 
 No production changes, deployments or external runtime actions were performed. The Company OS remains a documentation-backed build effort, not a connected production MVP.
+
+## 2026-12-08 continuation checkpoint — ECC Actions and container supply-chain Batch 19
+
+### Verified documentation state
+
+- Documentation branch: `docs/engineering-master-record`; PR #12 remains the existing draft documentation PR to `dev`.
+- Batch 19 report added: `docs/engineering/ECC-SUPPORTING-CODE-AUDIT-BATCH-19.md` (report commit `a21176592db1635020776ca15510f53eee13f8b8`).
+- Canonical `ECC-REFERENCE-AUDIT.md` updated for Batch 19 (index commit `5972c705ebaeb614573c8a600fcfc2f899494c4e`).
+- No upstream ECC files were modified. No implementation or production branch was modified.
+
+### Audit progress and decisions
+
+- ECC skills: **328/328** individually reviewed at the pinned upstream revision.
+- ECC agents: **72/72** individually reviewed at the pinned upstream revision.
+- Supporting-code audit remains ongoing; Batches 16–19 are committed reports and indexed in the canonical audit record.
+- GitHub Actions: manual review of 15 workflow files found **80/80** `uses:` references pinned to full 40-hex commit SHAs. The current workflow security validator does not enforce this pin format, so automated regression protection should be added.
+- Remaining CI reproducibility drift includes hosted `*-latest` runners, floating Node/Python/Ruby patch channels, pnpm major selectors, `yarn@stable`, default Bun setup and apt repository resolution.
+- Plugin-setup test Docker image uses digest-pinned Node/Ubuntu bases and exact direct npm versions, but apt packages and its transitive global npm tree are not fully locked.
+- The separate context-profile Podman test image defaults to mutable `node:22-bookworm-slim`; Codex `0.154.0` is a direct version pin but its transitive install graph has no committed lock/integrity record. Final test runtime is network-disabled and does not mount host credentials.
+- Source-clone `install.sh`/`install.ps1` use `npm install --ignore-scripts` when dependencies are absent. Script suppression is retained as a positive control; this is not a frozen install.
+- Existing workflow security validator covers privileged checkout, credential persistence, OIDC/cache, dependency scripts and npm signature requirements. No Docker/Podman or workflow execution was performed.
+
+### Next work
+
+1. Add explicit full-SHA `uses:` validation to the workflow security validator and tests; keep the 80 current pins.
+2. Decide which runner/toolchain selectors need patch-level pinning and where a deliberate moving compatibility lane is appropriate.
+3. Pin the context-profile test image by digest and record the complete Codex dependency graph; retain its opt-in/test-only boundary.
+4. Review the explicitly invoked Claude Code `install.cjs` at the exact pinned package version and capture complete transitive graph notices for the plugin setup harness.
+5. Reconcile source-clone install lock semantics; consider `npm ci --ignore-scripts` when strict reproducibility is intended.
+6. Continue exact Python/Cargo license resolution, vendored notices, package-level mixed-license clarity and artifact-level SBOM/notice generation.
+
+No workflows, external actions, installs, Docker/Podman builds, container runs or deployments were performed. The Company OS remains a documentation-backed build effort, not a connected production MVP.

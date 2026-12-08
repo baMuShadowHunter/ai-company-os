@@ -2,13 +2,13 @@
 
 **Source:** [affaan-m/ECC](https://github.com/affaan-m/ECC)  
 **Branch audited:** `main`  
-**Audit date:** 2026-12-06  
+**Audit date:** 2026-12-08  
 **Audit type:** Repository-tree inventory plus targeted source, workflow, security, memory, and test review  
 **Decision:** Reuse selected engineering patterns conceptually; do not import ECC wholesale.
 
 ## 1. Scope and evidence
 
-GitHub's recursive tree API returned **4,951 blob entries** with `truncated=false`. The tree contains (among other top-level groups) 660 files under `skills/`, 646 under `tests/`, 416 under `scripts/`, 1550 under `docs/`, 72 under `agents/`, 122 under `rules/`, 99 under `commands/`, 24 under `src/`, and 10 under `hooks/`. Counts are path-prefix counts from the tree, not unique conceptual modules.
+GitHub's recursive tree API returned **4,951 blob entries** (6,756 total tree entries) with `truncated=false`. The blob tree contains (among other top-level groups) 660 files under `skills/`, 646 under `tests/`, 416 under `scripts/`, 1550 under `docs/`, 72 under `agents/`, 122 under `rules/`, 99 under `commands/`, 24 under `src/`, and 10 under `hooks/`. Counts are path-prefix counts from the tree, not unique conceptual modules.
 
 Reviewed source material included:
 - Root `README.md`, `AGENTS.md`, and `package.json`.
@@ -417,3 +417,18 @@ The Codex adapter copies `.codex/user-config.example.toml` to user `.codex/confi
 ## Supporting-code audit — Batch 13: host agent permission profiles
 
 Static review is recorded in [ECC-SUPPORTING-CODE-AUDIT-BATCH-13.md](./ECC-SUPPORTING-CODE-AUDIT-BATCH-13.md). OpenCode defines 27 agents, default build agent with write/edit/bash, reviewers with read+bash but write/edit false, and security-reviewer with write/edit/bash. MCP tools are set to ask, but no Bash command allowlist/read-only sandbox was found in the inspected config. Codex explorer/reviewer/docs-researcher explicitly set read-only sandbox; yolo profile is no-approval workspace-write but comments say it requires explicit user selection. Recommendation: runtime-enforced read-only reviewer isolation and separate reviewer/remediator identities.
+
+
+## Supporting-code audit — Batch 14: hook enforcement and failure semantics
+
+Static review is recorded in [ECC-SUPPORTING-CODE-AUDIT-BATCH-14.md](./ECC-SUPPORTING-CODE-AUDIT-BATCH-14.md). The batch inspected the pinned Context Gate, GateGuard, `run-with-flags` / plugin bootstrap control flow, Claude/Codex/Qoder/Antigravity/Cursor hook manifests, and relevant test source.
+
+Key findings and decisions:
+
+- Context Gate's opt-in `enforce` mode injects a prompt instruction at UserPromptSubmit; it does not itself block tools, cancel work, write or verify a checkpoint, or close the session. Context-window inference and auto-compaction settings further constrain whether its threshold is reached.
+- GateGuard explicitly allows an operation if per-session state cannot be persisted, to avoid a permanent retry loop. Its optional denial cap also passes ordinary new paths after its configured limit; sensitive and hard-linked targets retain stronger checks. These are documented product choices, not reproduced exploits. This is not a substitute for server-side authorization.
+- In-process hook `run()` exceptions are converted to empty stdout/exit 0, as are several bootstrap failures. An absent decision can therefore become pass-through; wrapper failure behavior differs from the legacy child-process path.
+- Host registrations differ: inspected Codex and Qoder manifests register SessionStart only; Antigravity uses a distinct PreToolUse bridge; Cursor has its own broader event set. Feature presence in one host manifest does not prove effective protection in another.
+- First-party adoption: use prompt hooks for coaching and continuity only; enforce authorization, cancellation, budgets and failure-unknown handling in the Company OS control plane/runtime; track integration capabilities per host.
+
+No hooks, scripts, tests, packages or host runtimes were executed. These are static findings, not reproduced incidents. The ECC supporting-code audit remains incomplete.

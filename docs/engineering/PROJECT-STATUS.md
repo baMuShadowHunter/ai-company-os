@@ -1266,3 +1266,12 @@ No production changes, deployment, OAuth connection, external API request, Jira/
 7. Continue ECC/provider integration review as a secondary stream and translate only verified findings into first-party requirements.
 
 No implementation PR was merged, no branch setting changed, no live migration/write occurred, and no production or external provider action was performed.
+
+
+## 2026-12-08 PR #14 lock-order investigation — closed without product change
+
+- Rechecked PR #14 after the interrupted session. Current head is `1a90089aca03e488884c022c8d6f2fa0a5cbe86a`; current source tree is `23f8d345defc3fdcb6179a00f29b67b519a1f449`.
+- The current tree is identical to the tree at the previously fully CI-validated commit `781a652f2aef1e80cb3f9852495267e341fab0c9`; full configured run #47998927691 passed on that tree.
+- A temporary CEO-decision-vs-edit lock-order test was added during investigation, then fully reverted. PostgreSQL membership helpers use compatible `FOR SHARE` locks, so the suspected membership-lock deadlock was not substantiated.
+- Temporary CI-only PR #16 is closed unmerged. Its run #48037369975 failed only in the exploratory test because the test reserved both connections in a `max:2` pool and then attempted another pool-backed repository read, leading to a connection acquisition timeout. The implementation code and test were removed; the failed experiment is not a failure of the retained PR #14 tree.
+- PR #14 remains open/draft/unmerged pending independent review. No merge, production action or branch setting change occurred.

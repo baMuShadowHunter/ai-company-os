@@ -197,7 +197,7 @@ export function PersonalPlanner({ accessToken, organizationId }: Props) {
     setDetails(item.details);
     setError("");
     setNotice("");
-    document.getElementById("personal-planner-title")?.focus();
+    globalThis.document.getElementById("personal-planner-title")?.focus();
   };
 
   const changeStatus = async (item: PlannerItem) => {

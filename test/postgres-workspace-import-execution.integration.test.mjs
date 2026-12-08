@@ -184,10 +184,6 @@ test("real PostgreSQL: atomic create, dependent task/criteria, concurrent replay
     );
     assert.deepEqual(lockedMemberships.rows[0].principal_ids, [actorId, executorId].sort());
 
-    const command = (fixture) => ({
-      organizationId, approvalRequestId: fixture.approvalRequestId,
-      expectedApprovalVersion: 2, executorPrincipalId: executorId,
-    });
     const [first, second] = await Promise.all([
       repository.execute(command(fixtures[0])),
       repository.execute(command(fixtures[0])),

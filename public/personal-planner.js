@@ -49,13 +49,9 @@ function validItem(x){
   validTimeRange(x.startTime,x.endTime)&&["open","done"].includes(x.status)&&
   ["urgent","high","medium","low"].includes(x.priority)&&
   typeof x.details==="string"&&x.details.length<=12000&&
-  validTimestamp(x.createdAt)&&validTimestamp(x.updatedAt);
+  (x.createdAt===undefined||validTimestamp(x.createdAt))&&(x.updatedAt===undefined||validTimestamp(x.updatedAt));
 }
-const LEGACY_TIMESTAMP="1970-01-01T00:00:00.000Z";
-function normalizeItem(x){
- const createdAt=x?.createdAt??LEGACY_TIMESTAMP;
- return {...x,priority:x?.priority??"medium",createdAt,updatedAt:x?.updatedAt??createdAt};
-}
+function normalizeItem(x){return {...x,priority:x?.priority??"medium"};}
 function validItems(list){
  return Array.isArray(list)&&list.every(x=>validItem(normalizeItem(x)))&&
   new Set(list.map(x=>x.id)).size===list.length;
@@ -120,7 +116,7 @@ function renderAgenda(){
  if(!entries.length)list.append(node("div","Nothing planned for this date yet. Add a task, event or note above.","empty"));entries.forEach(x=>list.append(renderEntry(x)));panel.append(head,list);return panel;
 }
 function renderNotes(){
- const panel=node("section",undefined,"planner-panel"),head=node("div",undefined,"panel-head"),list=node("div",undefined,"planner-note-list"),notes=items.filter(x=>x.kind==="note").sort((a,b)=>priorityRank[a.priority]-priorityRank[b.priority]||b.updatedAt.localeCompare(a.updatedAt));
+ const panel=node("section",undefined,"planner-panel"),head=node("div",undefined,"panel-head"),list=node("div",undefined,"planner-note-list"),notes=items.filter(x=>x.kind==="note").sort((a,b)=>priorityRank[a.priority]-priorityRank[b.priority]||(b.updatedAt??"").localeCompare(a.updatedAt??""));
  head.append(node("h3","Notes & ideas"),node("span","No date required"));if(!notes.length)list.append(node("div","No notes yet. Choose Note / idea in Quick capture.","empty"));notes.forEach(x=>list.append(renderEntry(x)));panel.append(head,list);return panel;
 }
 function render(){

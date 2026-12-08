@@ -55,6 +55,13 @@ export type TaskServiceResult =
   | { readonly ok: true; readonly task: Task; readonly event?: TaskTransitionEvent }
   | { readonly ok: false; readonly code: TaskServiceErrorCode; readonly message: string };
 
+export class TaskReadinessApprovalPendingError extends Error {
+  constructor() {
+    super("This task is awaiting a CEO readiness decision. Its reviewed contract cannot be changed until the request is resolved or expires.");
+    this.name = "TaskReadinessApprovalPendingError";
+  }
+}
+
 export class TaskConflictError extends Error {
   constructor() { super("Task identity already exists in this organization."); this.name = "TaskConflictError"; }
 }
@@ -223,6 +230,9 @@ export class TaskService {
       if (!saved) return { ok: false, code: "version_conflict", message: "Task version changed before the update could be committed." };
       return { ok: true, task: saved, event: result.event };
     } catch (error) {
+      if (error instanceof TaskReadinessApprovalPendingError) {
+        return { ok: false, code: "approval_pending", message: error.message };
+      }
       if (error instanceof TaskVersionConflictError) {
         return { ok: false, code: "version_conflict", message: error.message };
       }

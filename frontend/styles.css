@@ -153,3 +153,5 @@
  .personal-planner-entry-actions{width:100%;justify-content:flex-start}
  .personal-planner-panel .panel-heading{flex-direction:column}
 }
+
+.auth-panel[hidden]{display:none}

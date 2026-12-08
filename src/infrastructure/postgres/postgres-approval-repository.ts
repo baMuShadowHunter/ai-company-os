@@ -119,6 +119,10 @@ const QUALIFIED_RETURNING = `r.id, r.organization_id AS "organizationId", r.requ
  r.consumed_at AS "consumedAt", r.created_at AS "createdAt", r.updated_at AS "updatedAt"`;
 
 export interface TaskReadinessApprovalApplier {
+  validateReadinessRequestInTransaction(
+    client: Pick<PoolClient, "query">,
+    input: { readonly organizationId: string; readonly taskId: string; readonly requesterPrincipalId: string; readonly payloadHash: string; readonly payloadSnapshot: string },
+  ): Promise<void>;
   applyApprovedReadinessInTransaction(
     client: Pick<PoolClient, "query">,
     input: { readonly organizationId: string; readonly taskId: string; readonly actorPrincipalId: string; readonly expectedTaskVersion: number; readonly payloadHash: string; readonly payloadSnapshot: string; readonly occurredAt: string },
@@ -163,13 +167,22 @@ export class PostgresApprovalRepository {
     const snapshot = validateSnapshot(input.command, input.snapshot);
     return withTenantTransaction(this.pool, input.draft.organizationId, async (client: Pick<PoolClient, "query">) => {
       if (snapshot.actionType === TASK_READINESS_APPROVAL_ACTION) {
+        if (snapshot.target.resourceType !== "task") throw new TypeError("Task readiness approvals must target a task resource.");
+        if (!this.taskReadinessApplier) throw new ApprovalTaskReadinessUnavailableError();
         const lockKey = input.draft.organizationId + ":task.ready:" + snapshot.target.resourceId;
         await client.query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))", [lockKey]);
+        await this.taskReadinessApplier.validateReadinessRequestInTransaction(client, {
+          organizationId: input.draft.organizationId,
+          taskId: snapshot.target.resourceId,
+          requesterPrincipalId: input.draft.requesterPrincipalId,
+          payloadHash: snapshot.payloadHash,
+          payloadSnapshot: snapshot.payloadSnapshot,
+        });
         const existing = await client.query<{ id: string; payloadHash: string }>(
           `SELECT id,payload_hash AS "payloadHash" FROM public.approval_requests
            WHERE organization_id=$1::uuid AND action_type=$2 AND target_resource_type='task'
              AND target_resource_id=$3 AND state='requested' AND expires_at>now()
-           ORDER BY created_at DESC,id DESC LIMIT 1 FOR UPDATE`,
+           ORDER BY created_at DESC,id DESC LIMIT 1`,
           [input.draft.organizationId,TASK_READINESS_APPROVAL_ACTION,snapshot.target.resourceId],
         );
         if (existing.rows[0]) {

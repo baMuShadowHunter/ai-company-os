@@ -839,3 +839,36 @@ All work remains non-production. The Company OS is not yet a connected working M
 5. Keep PR #9 and #14 draft until independent security/code review; do not merge implementation PRs without separate CEO approval.
 
 No production changes, deployment, upstream source modifications, or live service executions were performed. The Company OS remains a documentation-backed build effort, not a connected production MVP.
+
+## 2026-12-08 continuation checkpoint — ECC dependency and release-provenance Batch 18
+
+### Verified documentation state
+
+- Documentation branch: `docs/engineering-master-record`; PR #12 remains the existing draft documentation PR to `dev`.
+- Batch 18 report added: `docs/engineering/ECC-SUPPORTING-CODE-AUDIT-BATCH-18.md` (report commit `259ab40dd72d409199d4c306bc6e710bc0576af4`).
+- Canonical `ECC-REFERENCE-AUDIT.md` updated for Batch 18 (index commit `4fcbf887d0c37c82d7dfe667dbf951b9934a71a4`).
+- No upstream ECC source was modified; no implementation, production or deployment change was made.
+
+### Audit progress and decisions
+
+- ECC skills: **328/328** individually reviewed at the pinned upstream revision.
+- ECC agents: **72/72** individually reviewed at the pinned upstream revision.
+- Supporting-code audit: ongoing; Batches 16–18 now have dedicated reports and entries in the canonical reference index.
+- Root npm lock: 304 dependency package paths. Three missing license metadata rows are all dev-only and were independently reconciled to exact upstream package licenses: `entities@4.5.0` BSD-2-Clause, `mdurl@2.0.0` MIT (including a Joyent/Node URL-parser notice), and `punycode.js@2.3.1` MIT.
+- OpenCode has a separate 12-dependency lock with license metadata; Yarn lock has checksum-backed external resolutions but no license identifiers.
+- Rust `ecc2/Cargo.lock` pins 331 package entries but has no license metadata. Default features vendor OpenSSL 3.6.2 through git2; rusqlite uses bundled SQLite. Exact crate/license and embedded-notice inventory remains open.
+- Python provider, skill and Taste dependency manifests are not fully version/lock pinned; the inspected tree has no Python resolved lockfile. Functional CI and wheel building do not substitute for license reporting.
+- npm releases have strong exact-artifact SHA-256, packed lifecycle, npm provenance and registry-integrity checks, with a separate SLSA provenance workflow. CI also checks npm signatures, production advisories and supply-chain IOC/advisory sources. No actual automated file-aware SBOM/license report was found in the inspected workflows.
+- PI Core is a 138-skill MIT-labeled subset and excludes the separate CC BY-SA OSINT skill. Root npm mixed-license disclosure remains the distinct issue documented in Batch 17.
+
+All Batch 18 findings are static lock/manifest/workflow and exact upstream license-source observations. No install, package build, release, Rust binary, SBOM, dependency-license scan or legal review was run.
+
+### Next work
+
+1. Resolve all 331 Rust crate license expressions from exact locked sources; specifically inspect OpenSSL and bundled SQLite notices in the intended artifact.
+2. Define pinned/resolved Python environments for build/release paths and inventory license notices for the actual wheels.
+3. Inspect exact npm/plugin/release package contents and determine whether release notices/SBOM should be generated and shipped for the mixed-license package.
+4. Continue review of external GitHub Actions, downloaded tools/assets, Docker base images and installer-time fetches; distinguish action pinning from runtime download integrity.
+5. Keep PR #9 and PR #14 draft until independent security/code review; do not merge implementation PRs without separate CEO approval.
+
+No production changes, deployments or external runtime actions were performed. The Company OS remains a documentation-backed build effort, not a connected production MVP.

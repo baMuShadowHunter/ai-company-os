@@ -12,4 +12,7 @@ PSQL=(docker exec -i "$POSTGRES_CONTAINER_ID" psql -X -v ON_ERROR_STOP=1 -U post
 "${PSQL[@]}" < supabase/migrations/20261208000100_personal_planner_cloud_sync.sql
 "${PSQL[@]}" < db/proof/011-personal-planner-migration-assertions.sql
 
-echo "Personal Planner owner-scoped RLS, RBAC grants, cross-principal isolation and tenant isolation proofs passed."
+DATABASE_URL="postgresql://postgres:postgres@127.0.0.1:5432/$DB" \
+  node --test test/postgres/personal-planner-repository.integration.test.mjs
+
+echo "Personal Planner owner-scoped RLS, RBAC grants, repository persistence/CAS, cross-principal isolation and tenant isolation proofs passed."

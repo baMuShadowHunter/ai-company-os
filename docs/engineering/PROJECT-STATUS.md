@@ -2,7 +2,7 @@
 
 > **Purpose:** Durable, evidence-based handoff for every ChatGPT/engineering session. Read this file before repository work; update it after every meaningful implementation batch, CI result, architecture decision, or handoff.
 >
-> **Last verified against GitHub:** 2026-12-08 (UTC), after exact-head CI verification of PR #9 (#47638576853) and follow-up PR #14 (#47998927691); both passed; independent reviews remain pending
+> **Last verified against GitHub:** 2026-12-08 (UTC), repository-wide review of main/dev, all eight open PRs, exact-head CI jobs for PR #9 and PR #14, and the current product/architecture baseline; independent reviews remain pending
 > **Tracking branch:** `docs/engineering-master-record` (proposed via PR; based on `dev`)
 > **Product owner:** Founder & CEO
 > **Repository:** https://github.com/baMuShadowHunter/ai-company-os
@@ -26,122 +26,152 @@
 
 ## 2. Current executive checkpoint
 
-**Product target:** L3 Autonomous Company / AI Company Operating System. The Founder & CEO sets goals and approves consequential decisions; managers plan and coordinate; qualified specialists execute bounded work; independent reviewers verify deliverables; the CEO receives evidence-based reports.
+**Product target:** L3 Autonomous Company / AI Company Operating System. The Founder & CEO defines goals and approves consequential decisions; managers plan and coordinate; qualified specialists execute bounded work; independent reviewers verify deliverables; the CEO receives evidence-backed reports.
 
-**Honest product status:** A substantial local Founder workspace and backend foundations exist. The system is **not yet a connected working MVP or a production-ready autonomous company**. No live Supabase production write, deployment, or PR merge is evidenced in this checkpoint.
+**Verified state as of 2026-12-08 (GitHub live check):** the repository has a substantive development codebase and a local Founder workspace, plus backend/domain/database foundations. It is **not yet a connected, end-to-end AI Company OS MVP**. No PR has been merged from the current open PR set; no live production migration, production write, cloud synchronization, external connector operation or deployment is evidenced here.
 
-### Latest high-priority result
+### Repository and branch truth
 
-- PR #7 approved-plan-to-draft-task conversion: configured CI run **#470 passed** on `a25654c92d5c0b3a982d45cf230556c2a94f9432` per its prior verification record.
-- PR #9 high-risk task readiness approval: current implementation head is `0660edbb64a284b34c83f8332a32b9274624e2af`, stacked on PR #7. Browser tests, type-check, build, dependency audit, domain/API tests, PostgreSQL principal/tenant proof, work-management migration proof, approval/import schema proof, workspace-import execution, WorkerInstance proof and authorization transaction proof all passed on recent full-head runs. The most recent completed full-head run **#47637561678** passed 53 of 54 PostgreSQL integration tests; the sole failure was approval inbox pagination supplying four bind values while LIMIT/OFFSET were emitted as numeric literals rather than placeholders. Fixed the SQL to use bound `$3` and `$4` placeholders. Latest full-head CI [#47638025801](https://github.com/baMuShadowHunter/ai-company-os/actions/runs/47638025801) is **passed** on the corrected head: dependency audit, type-check, build, API/domain tests, browser tests, principal/tenant proof, work-management migration proof and approval/import schema proof have passed; workspace-import execution integration proof is currently running. Later worker, authorization and PostgreSQL transaction-helper stages remain pending. Do not mark PR #9 verified until this run and every final database stage pass.
-- Earlier root causes are preserved in the session log: stale one-step browser test; main PostgreSQL proof omitted existing approval migrations; runtime attempted `FOR SHARE` against SELECT-only RBAC/immutable tables; append-only plan-task links were unnecessarily row-locked; an SQL fixture accidentally gave the org-two principal a second org-one membership. Each was corrected without weakening authorization, tenant isolation or immutable evidence.
-- Existing `20261205000200_company_approval_foundation.sql` already seeds `approval.decide`; no duplicate permission migration is retained. The main PostgreSQL proof now applies the existing approval schema migrations.
-- PR #11 is closed and unmerged. PR #13 was temporarily reopened after a documentation-only commit advanced PR #9's head; validation runs #47638576853 and #47638574782 are in progress. Close PR #13 again after the current head is verified; never merge it.
-- PR #9, PR #7, PR #5 and PR #1 remain draft/stacked and unmerged. No production migration, live Supabase write or deployment has been performed.
+- Repository: `baMuShadowHunter/ai-company-os` (public; not archived).
+- Default branch: `main` at `478f1452f121252d2519d3e7aa63d0b8bd2fee5e`.
+- Integration/development branch: `dev` at `efc4b04dd495950a49e55895a3bf7dae8008c967`.
+- The recursive `dev` tree at this commit returned 291 tracked files without truncation. It includes `src/` application, domain, infrastructure and interface layers; `frontend/`; `supabase/migrations/`; `db/proof/`; `test/`; scripts and product/architecture documentation.
+- The default-branch README is stale relative to the development branch: it still says the repository was empty at the start and that implementation choices are not finalized. The substantive product/source tree and current operating instructions are on `dev`. Treat `dev` as the active engineering baseline; reconcile the default-branch landing page through a dedicated, reviewed repository-maintenance change.
+- GitHub reports `dev` as unprotected, with protection disabled and no required status-check contexts. This is a repository-governance gap; do not mistake successful PR CI for enforced branch protection.
+- The durable master record is maintained on `docs/engineering-master-record` through PR #12. It is intentionally separate from product code and is not the active integration branch.
 
-## 3. Pull request and branch register
+### Current product maturity — do not conflate code, CI and a working product
 
-Last checked on 2026-12-06. All listed open PRs were draft and unmerged.
+| Area | Verified state | What is not yet proven / complete |
+|---|---|---|
+| Founder workspace | Local browser workspace exists; React 19 + TypeScript + Vite pilot at `/app/`, legacy workspace at `/`; projects, tasks, workforce profiles, Today/overview, planning and local backup flows exist | Browser-local persistence is not cloud persistence; local records are not the canonical API store |
+| Cloud identity and workspace | Supabase Auth/token verification and tenant identity-context foundations exist; authenticated cloud project/task read-only snapshot UI and API slice exist | Live account sign-in and database reads remain unverified in the recorded evidence; no bidirectional sync, conflict resolution or cloud write journey |
+| Work management | Task/project domains, application services and PostgreSQL repository prototypes exist; authenticated route slices and isolated DB proofs exist | Cross-layer status mapping, full production authorization/service integration, complete audit/outbox and task/review lifecycle still need work |
+| Manager planning | Provider-neutral plan validation/service and PostgreSQL proposal persistence foundations exist; Gemini role-design/provider adapter exists | No live Gemini call is verified; AI managers do not autonomously plan from organization knowledge or dispatch workers |
+| CEO approvals and task readiness | PR #1/#5/#7/#9 implement import approval, plan decisions, plan-to-Draft conversion and separate high-risk task readiness approval on stacked branches; PR #14 adds a race-safe edit/request lock | These PRs remain open and unmerged. CI is isolated proof, not independent review, production configuration or permission to merge |
+| Personal Planner | PR #3/#4 implement a local-first planner and priorities on separate branches | Both remain open/unmerged; no Google Calendar/Tasks/Keep sync, notifications, recurrence or cross-device persistence |
+| Assignment and delegation | Workforce position/profile and department foundations exist; plan work-items contain accountable manager and suggested-specialist metadata | A verified specialist assignment/delegation service and complete manager-led orchestration are not implemented end to end |
+| Worker execution | Attempt/run/WorkerInstance and authorization domain prototypes plus isolated PostgreSQL proof exist | No production claim repository/SQL claim transaction, dispatcher, credential issuer, isolated runtime, broker-enforced capability path or recovery loop |
+| Evidence and independent QA | Task contracts and evidence-oriented design/domain foundations exist | Evidence registry, artifact ingestion/verification, independent reviewer permission and complete submit → review → rework → completion flow remain gated/incomplete |
+| Knowledge Factory and memory | Hybrid Knowledge Factory, canonical PostgreSQL knowledge model, connectors, Loop/Graph Engineering and memory research/ADRs exist | No connected ingestion pipeline, canonical source registry, ACL-aware retrieval service, live operational adapters or organization memory product |
+| External integrations | ECC and provider research documents cover GitHub, Jira, email, Google Workspace, social/publishing, Discord and MCP/provider risks | Research does not mean connected integrations. No OAuth/API/provider mutation or production connector is evidenced |
+| CEO command centre | Local Founder views and approval/decision surfaces exist | No unified live command centre showing real execution, evidence, independent QA, cost and blocker data from a running workforce |
+| Production operations | Strict CI and isolated PostgreSQL/browser proofs exist | No production deployment, live migration, operational telemetry/runbooks or target-environment acceptance |
 
-| PR | Scope | Head branch / commit | Base | Latest known evidence | State |
-|---|---|---|---|---|---|
-| [#1](https://github.com/baMuShadowHunter/ai-company-os/pull/1) | Workspace import approval / principal binding and executor foundation | `feat/import-principal-approval-binding` / `8a5e455bd3e26bbd7f9af3dbdfa2a8599fdf78f8` | `dev` | CI #442 reported passed in prior engineering checkpoint | Draft; foundational dependency |
-| [#3](https://github.com/baMuShadowHunter/ai-company-os/pull/3) | Personal Planner / Daily Workboard | `feat/personal-planner-daily-workboard-ci` / `d57489a3d5d461cb0410061507027f09f63fbfe0` | `dev` | CI #449 reported passed | Draft |
-| [#4](https://github.com/baMuShadowHunter/ai-company-os/pull/4) | Planner priority levels | `feat/personal-planner-priorities` / `97f92f33241ff5c0a9de38f13864a524ff428a40` | `dev` | CI #457 passed per PR verification notes | Draft; depends on planner foundation |
-| [#5](https://github.com/baMuShadowHunter/ai-company-os/pull/5) | CEO manager-plan approve/reject/request-changes lifecycle | `feat/ceo-manager-plan-decisions-v1` / `e85821bf5a76bba90e65be1fc4859fbcd9c6dfdd` | PR #1 branch | CI #465 passed per PR verification notes | Draft; stacked on #1 |
-| [#7](https://github.com/baMuShadowHunter/ai-company-os/pull/7) | Approved manager plan → unassigned Draft tasks | `feat/approved-plan-draft-task-conversion` / `a25654c92d5c0b3a982d45cf230556c2a94f9432` | PR #5 branch | CI #470 passed; full configured suite including browser and isolated PostgreSQL proofs per PR body | Draft; stacked on #5 |
-| [#9](https://github.com/baMuShadowHunter/ai-company-os/pull/9) | Atomic CEO approval for high-risk task readiness | `feat/atomic-high-risk-task-readiness-approval` / `2f4284b16ace8ecb947e5139dec53746c81d0390` | PR #7 branch | CI #47637561678 passed 53/54 PostgreSQL integration tests; latest #47638025801 running after verified pagination placeholder fix | Draft; stacked on #7 |
-| [#11](https://github.com/baMuShadowHunter/ai-company-os/pull/11) | Temporary CI validation for PR #9 | same head as #9 | `dev` | Closed; not merged | Closed; not merged |
-| [#13](https://github.com/baMuShadowHunter/ai-company-os/pull/13) | Temporary CI validation: approval inbox pagination and task readiness | same head as #9 / `2f4284b16ace8ecb947e5139dec53746c81d0390` | `dev` | CI #47638025801 passed | Open temporarily for latest-head validation; close after result; never merge |
-| [#12](https://github.com/baMuShadowHunter/ai-company-os/pull/12) | Evidence-based engineering master record | `docs/engineering-master-record` / `67e67297a821d22314a61184074149d23e575db1` | `dev` | Current PR #9 head, latest CI and handoff checkpoint reconciled; review pending | Draft; not merged |
+### Latest implementation and CI evidence
 
-Previously reported closed validation/duplicate PRs: #6, #8 and #10. PR #10 was closed as duplicate of #7. Re-check live state before any cleanup action.
+- **PR #9 — atomic CEO approval for high-risk task readiness:** open, draft, unmerged at `532e59a9fb4d398536f2738e751575b767f1a189`, stacked on PR #7. GitHub Actions run [#47638576853](https://github.com/baMuShadowHunter/ai-company-os/actions/runs/47638576853) completed successfully on this exact head. The configured job passed dependency audit, TypeScript check, React build, domain/API tests, browser interaction/accessibility, PostgreSQL principal/tenant proof, work-management and approval/import schema migrations, workspace-import execution proof, WorkerInstance proof, authorization transaction proof and transaction-helper proof. The conditional “Commit generated package lock on dev” step was skipped because this was not a push to `dev`; artifact preservation succeeded.
+- **PR #14 — serialize task edits with readiness requests:** open, draft, unmerged at `781a652f2aef1e80cb3f9852495267e341fab0c9`, stacked directly on PR #9. GitHub Actions run [#47998927691](https://github.com/baMuShadowHunter/ai-company-os/actions/runs/47998927691) completed successfully on this exact head with the same configured validation stages passing. Its change uses one task-scoped PostgreSQL advisory lock for task edits and readiness-request creation, revalidates the requester/task/criteria/approved-plan provenance inside the request transaction, and adds a PostgreSQL race regression that asserts exactly one of concurrent edit/request operations wins.
+- The two green runs are CI evidence on the exact commits, not independent security review, live Supabase acceptance, production verification or authorization to merge. No submitted review exists on either PR.
+- **PR #7** reports full configured CI #470 passed on `a25654c92d5c0b3a982d45cf230556c2a94f9432`; **PR #5** reports CI #465 passed; **PR #1** reports CI #442 passed; **PR #3** reports CI #449 passed; **PR #4** reports CI #457 passed. These are PR-description evidence and should be rechecked against current workflow runs before any merge decision.
+- PR #13 and PR #15 were temporary CI-only validation PRs; both are closed and unmerged.
+- There are currently **eight open PRs**, all draft and unmerged: #1, #3, #4, #5, #7, #9, #12 and #14. The live review-submission endpoint returned zero review submissions for all eight. They are not independently reviewed or accepted.
+- No PR was merged in the live check. No live Supabase production write, production migration, cloud-sync enablement or deployment was performed.
 
-### Dependency graph
+### Dependency graph and merge safety
 
 ```text
-PR #1 — workspace import / principal foundation
+PR #1 — workspace-import approval / principal binding
   └── PR #5 — CEO manager-plan decisions
-        └── PR #7 — approved plan to unassigned Draft tasks
-              └── PR #9 — separate high-risk task readiness approval
+        └── PR #7 — approved plan → unassigned Draft tasks
+              └── PR #9 — high-risk task readiness approval
+                    └── PR #14 — serialize task edits vs readiness requests
 
-PR #3 — Personal Planner
+PR #3 — Personal Planner / Daily Workboard
   └── PR #4 — Personal Planner priorities
 
-PR #11 — temporary CI-only validation of PR #9; not part of the merge chain
+PR #12 — documentation-only engineering master record (based on dev)
+PR #13 / #15 — temporary CI-only validation; closed, unmerged
 ```
 
-## 4. Verified implementation inventory
+Preserve this stacked dependency order. Do not retarget or merge a child independently of its parent. A passing run for PR #14 does not mean the entire chain is integrated.
 
-### Founder workspace and governance foundations
+## 3. Verified implementation inventory
 
-- Local Founder workspace exists; React 19 + TypeScript + Vite pilot at `/app/`, legacy workspace retained at `/`.
-- Local projects/tasks/workforce and Founder views, filters, task contracts, backups and restore safety have been implemented in prior batches.
-- Organization-scoped identity, membership, role/permission foundations and tenant transaction helpers exist.
-- Durable approval records, immutable snapshots/event history, server-side permission checks and versioned decision patterns exist.
-- Manager planning and proposal validation foundations exist.
-- Gemini Developer API provider foundation exists; live runtime configuration and successful production API calls are not established.
+### Founder workspace and current product surface
 
-### Workspace import
+- The local Founder workspace has a portfolio/project view, task capture and status/priority signals, workforce role profiles, a Today queue, overview/attention roll-up, CEO decisions, manager planning briefs, Markdown daily brief export and JSON backup/restore.
+- The local UI deliberately distinguishes tracked-record indicators from AI judgments; it does not claim that a completed task contract proves the work itself is complete.
+- React 19 + TypeScript + Vite is the active frontend pilot at `/app/`; the legacy local workspace remains at `/`. This migration is not complete across all surfaces.
+- The Personal Planner and priority additions are in PR #3 and #4 and remain unmerged. The base local workspace and the separate Planner branch must not be conflated.
+- The authenticated Supabase identity context and cloud read-only project/task snapshot are separate from browser-local data. The first cloud view is explicitly read-only; no local-to-cloud import or general sync is implemented.
 
-- Read-only inventory and migration preview foundations exist.
-- Principal mapping, approval binding, append-only import ledger and authenticated reconciliation foundations are reported in PR #1.
-- CI #442 was reported passed in the earlier checkpoint.
-- A complete atomic import writer with live Supabase target writes, commit-time revalidation and operational recovery is **not** considered live/production complete.
-- No live database writes or cloud sync have been authorized.
+### Backend, database and authorization foundations
 
-### Manager planning and task lifecycle
+- Fastify 5 / strict TypeScript backend, domain/application/infrastructure layers, project/task contracts, provider-neutral manager plan validation, PostgreSQL repositories and tenant transaction helper exist.
+- Organization, department, workforce profile, principal/membership, approval, import-ledger, task and WorkerInstance schema/proof material exists in migrations and isolated PostgreSQL proof scripts.
+- Supabase Auth token verification and server-derived organization context have implementation foundations. Live account/database operation has not been established by the available CI evidence.
+- The complete authorization matrix remains a proposed product policy. Implemented checks in specific application and repository paths must not be mistaken for a fully deployed policy evaluator across every connector and worker action.
+- The transaction helper explicitly prohibits external network side effects inside its database transaction callback; uncertain commit outcomes require reconciliation, not blind retry.
 
-- PR #5: explicit CEO-only approve/reject/request-changes, reason/findings, optimistic version checks, append-only actor-attributed decision history, server-side authorization and browser review UI. CI #465 passed per PR body.
-- PR #7: atomic approved-plan conversion to unassigned Draft tasks; dependencies, acceptance criteria, evidence requirements, manager accountability and provenance preserved; idempotency and DB constraints/proofs. CI #470 passed.
-- PR #9: high-risk task approval snapshot, accountable-owner request, CEO-only atomic Ready transition and evidence UI are implemented on the branch, but latest CI #474 failed. Not complete/verified yet.
-- Even after high-risk approval, Ready must not assign a specialist or start execution.
+### Manager-plan and approval lifecycle
 
-### Personal Planner — local-first
+- Manager plans can be validated and persisted as proposals for CEO review in the backend foundations.
+- PR #5 adds CEO approve/reject/request-changes decisions with reason/findings, version checks and append-only decision history.
+- PR #7 converts approved plans into unassigned Draft tasks, preserving accountable-manager, suggested-specialist, acceptance criteria, evidence requirements, dependencies and source provenance.
+- PR #9 adds a distinct task-level approval for high-risk readiness. A successful transition to Ready does not assign a specialist, admit a worker or start execution.
+- PR #14 closes the edit-versus-readiness-request race by sharing a task-scoped lock and validating the exact current task/provenance snapshot in the transaction.
+- All four lifecycle extensions (#5/#7/#9/#14) are on unmerged stacked branches; do not report them as integrated into `dev` or `main`.
 
-- PR #3 implements manual tasks, events/meetings and notes; calendar, selected-day agenda, editing, delete, complete/reopen, JSON import/export and browser-local persistence.
-- PR #4 adds Urgent / High / Medium / Low priorities to tasks, events, reminders and notes. Legacy entries default to Medium. Agenda remains chronological; priority is visible rather than moving later commitments ahead of earlier events.
-- CI #449 and #457 were reported passed respectively.
-- Both PRs remain draft and unmerged in the last live check. Features on PR branches are not assumed present on `dev` or `main`.
-- Google Calendar/Tasks/Keep sync, background notifications, recurring schedule automation and cross-device cloud persistence are not implemented.
+### Execution, review and Knowledge Factory foundations
+
+- TaskExecutionRun, ExecutionAttempt, WorkerInstance and worker-authorization domain models/prototypes exist. The WorkerInstance alternative relational model has an isolated PostgreSQL proof included in CI.
+- The atomic execution claim/fencing contract explicitly says no claim repository or SQL claim transaction is implemented. Worker credential issuance, attempt-bound delivery, isolated runtime, capability broker, outbox/dispatcher, reclaim, cancellation and crash recovery remain implementation gates.
+- Task application service intentionally blocks review submission/decisions until an evidence registry, evidence verification and an independent-review authorization contract exist. Do not bypass this gate to make a demo appear complete.
+- Hybrid Knowledge Factory is the proposed direction: central synchronized historical knowledge with source identity/version/provenance/ACL/deletion state, while volatile operational status is read from authoritative systems at request time. ADRs remain proposed; no connector-backed ingestion/retrieval service is implemented.
+- Business workflow authority must remain separate from the agent graph runtime. LangGraph/Temporal/database-outbox selection is still open; do not infer a selected orchestration engine from comparative research.
+- The virtual office is later-stage UX, not a substitute for the task, identity, permission, execution and evidence backbone.
+
+## 4. Pull request and branch register
+
+Live state checked on 2026-12-08. All eight open PRs below are draft, unmerged and have zero submitted reviews.
+
+| PR | Scope | Head | Base | Evidence / state |
+|---|---|---|---|---|
+| [#1](https://github.com/baMuShadowHunter/ai-company-os/pull/1) | Workspace-import approval / principal binding | `feat/import-principal-approval-binding` — `8a5e455b` | `dev` | CI #442 reported passed; draft; no review |
+| [#3](https://github.com/baMuShadowHunter/ai-company-os/pull/3) | Local Personal Planner / Daily Workboard | `feat/personal-planner-daily-workboard-ci` — `d57489a3` | `dev` | CI #449 reported passed; draft; no review |
+| [#4](https://github.com/baMuShadowHunter/ai-company-os/pull/4) | Personal Planner priorities | `feat/personal-planner-priorities` — `97f92f33` | `dev` | CI #457 reported passed; draft; no review |
+| [#5](https://github.com/baMuShadowHunter/ai-company-os/pull/5) | CEO manager-plan decisions | `feat/ceo-manager-plan-decisions-v1` — `e85821bf` | PR #1 branch | CI #465 reported passed; draft; no review |
+| [#7](https://github.com/baMuShadowHunter/ai-company-os/pull/7) | Approved plan → unassigned Draft tasks | `feat/approved-plan-draft-task-conversion` — `a25654c9` | PR #5 branch | CI #470 reported passed; draft; no review |
+| [#9](https://github.com/baMuShadowHunter/ai-company-os/pull/9) | Atomic CEO high-risk task readiness approval | `feat/atomic-high-risk-task-readiness-approval` — `532e59a9` | PR #7 branch | CI #47638576853 passed; draft; no review |
+| [#12](https://github.com/baMuShadowHunter/ai-company-os/pull/12) | Engineering master record / ECC reference audit | `docs/engineering-master-record` — documentation branch | `dev` | Documentation-only; current branch now includes audit through Batch 28; draft; no review |
+| [#14](https://github.com/baMuShadowHunter/ai-company-os/pull/14) | Serialize task edits and readiness requests | `fix/atomic-task-readiness-request-lock` — `781a652f` | PR #9 branch | CI #47998927691 passed; draft; no review |
+
+Closed validation-only PRs: #13 (PR #9 CI) and #15 (PR #14 CI); neither was merged. Recheck every branch head and review state before any later integration action.
 
 ## 5. Delivery status by workstream
 
-Status labels are evidence classifications, not invented percentage estimates.
-
-| Workstream | Status | What remains before completion |
+| Workstream | Status | Next acceptance evidence |
 |---|---|---|
-| Local Founder workspace | Implemented foundation | Full CEO journeys, responsive/browser matrix, accessibility and UAT |
-| Identity / tenant authorization | Partial | Live Supabase Auth/session/token refresh/revocation and negative authorization matrix |
-| Workspace import | Partial; isolated proof reported | Complete transaction writer, live setup verification, recovery and explicit CEO authorization |
-| Manager proposal planning | Implemented foundation | Continue integration with execution lifecycle |
-| CEO plan decisions | Implemented on PR #5; CI #465 reported pass | Independent review and dependency-aware integration |
-| Approved plan → Draft tasks | Implemented on PR #7; CI #470 passed | Independent review and dependency-aware integration |
-| High-risk task readiness approval | Implemented on PR #9 branch; CI #474 failed | Diagnose browser failure, fix, rerun one full validation batch, obtain PostgreSQL proofs and review |
-| Specialist assignment/delegation | Not implemented / not verified | Capability matching, active identity validation, manager accountability and explicit assignment |
-| Durable worker execution | Not implemented / not verified | Queue, claim/lease, fencing, retries, cancellation, recovery and scoped runtime admission |
-| Evidence collection / independent QA | Not implemented end-to-end | Immutable artifacts, independent validators, rejection/rework loop and reviewer independence |
-| HR hiring/workforce lifecycle | Foundation exists | Workforce gap detection, hiring proposal, onboarding, capability verification and lifecycle controls |
-| Knowledge Factory | Architecture/research exists | Connectors, ingestion, provenance, ACL-aware retrieval, freshness/deletion and evaluation |
-| Persistent memory | Requirements/architecture only | Scope/consent/retention, provenance, correction/forget, conflict handling and leakage tests |
-| Gemini runtime / orchestration | Provider foundation only | Real API key/config validation, timeouts, budgets, retries, durable jobs and tool permission controls |
-| Supabase live integration | Partial foundations | Actual account setup, RLS, auth/session and isolated/live verification with CEO authorization |
-| CEO reporting / command centre | Partial UI foundation | Real task execution status, evidence, blockers, risks and decision-needed reports |
-| Security / production operations | Partial controls and CI | Threat review, logs/metrics, backup/restore, incident runbooks, performance, UAT and release approval |
+| Product definition / traceability | Documented baseline; MVP cutline still proposed | CEO confirms first pilot, users, success criteria and explicit non-goals |
+| Founder workspace | Local prototype implemented | Cross-browser/device UAT; improve task journeys; connect only after API and migration gates pass |
+| Secure control plane | Partial identity, tenant and authorization foundations | Live/staging Auth session, complete server policy evaluator, authenticated CRUD and negative tenant/permission tests |
+| Workspace import | Preview, approval binding and isolated execution foundations; PR #1 unmerged | Review exact payload/identity binding; provision staging executor only with CEO approval; atomic target+ledger write and rollback/reconciliation proof |
+| Manager planning | Validator/service/persistence foundations | Live provider request in a controlled test; verified source context, no-assumption behavior and CEO plan decision journey |
+| Plan/task approval chain | Implemented on unmerged PR branches; CI #9 and #14 passed exact head | Independent security/code review across #1 → #5 → #7 → #9 → #14, review threads resolved, branch ordering reconciled, CEO merge approval |
+| Personal Planner | Implemented on unmerged PR #3/#4 branches | Review; integrate main workspace backup/restore; decide timezone/notification/recurrence semantics before external sync |
+| Specialist assignment | Not implemented end to end | Active workforce principal/capability verification, explicit assignment permission, accountable manager and auditable reassignment |
+| Durable worker execution | Domain prototypes and proposed contracts | Resolve WorkerInstance credential issuer/delivery; implement atomic claim/lease/fencing, outbox/dispatcher, isolated runtime, action broker and crash/revocation proofs |
+| Evidence and independent QA | Task evidence/review foundations; route is intentionally gated | Canonical artifact registry, content/hash provenance, criterion-by-criterion verifier, independent reviewer identity and rework flow |
+| Hybrid Knowledge Factory | Proposed architecture / research only | One scoped connector prototype, canonical source/version/ACL/tombstone records, ACL-aware retrieval and deletion/freshness tests |
+| Gemini/model runtime | Provider adapter foundation only | Configured staging credential, one real request with timeout/budget/redaction, provider observability and safe failure behavior |
+| External integrations | Research and adapter inventory only | Per-provider account/tenant scope, exact read/write tools, credential destination binding, payload approval and audit receipts |
+| CEO command centre | Local UI foundations | Server-backed read models for live tasks, approvals, worker attempts, evidence, blockers and decisions |
+| Production readiness | Not established | Independent threat review, protected branches, secret handling, monitoring, backup/restore, incident runbooks, staging pilot and explicit release approval |
 
-**No overall completion percentage is assigned.** The workstreams have different scopes and dependencies; a single percentage would be misleading until a weighted, testable acceptance baseline is agreed.
+No overall completion percentage is assigned. A single percentage would conceal the difference between working local UI, isolated backend proofs, unmerged implementation branches and unbuilt runtime/knowledge capabilities.
 
-## 6. Immediate next engineering sequence
+## 6. Project-wide next engineering sequence
 
-1. **Validate PR #9 approval inbox pagination fix.** Run #47637561678 passed all stages except one PostgreSQL integration test: approval inbox list SQL interpolated numeric LIMIT/OFFSET positions while still binding four values. Query now uses `$3`/`$4` placeholders. Inspect CI #47638025801 passed all configured stages; next perform independent review of PR #9 and reconcile the stacked PR chain before any merge.
-2. Correct the root cause on the existing PR #9 head branch; preserve its stacked relationship to PR #7.
-3. Run one complete CI validation after the fix. Confirm browser/accessibility and every PostgreSQL stage execute and pass; a skipped DB stage is not a pass.
-4. Obtain independent security/code review for PR #9: requester/CEO identity, permission revocation races, immutable task snapshot, task/provenance locks, expected versions, duplicate/replay behavior and transaction rollback.
-5. Close temporary PR #11 after recording its validation outcome; never merge it.
-6. Continue with specialist assignment and manager delegation only after the approval gates are verified.
-7. Implement durable worker execution and independent evidence/QA as separate milestones.
-8. Continue Knowledge Factory, Gemini runtime and Supabase work only behind the documented tenant, permission, provenance and human-approval boundaries.
-9. Integrate Personal Planner after its draft PRs are reviewed and merged; do not mix personal notes with organization knowledge.
+1. **Restore an accurate single source of truth.** Keep this master record aligned with live branch/PR/CI states; refresh PR #12's description so it reflects the full documentation content through Batch 28 and the project-wide status, not only Batches 14–15.
+2. **Close the review gap before merging.** Obtain independent review for the stacked #1 → #5 → #7 → #9 → #14 chain. Prioritize principal binding, CEO authorization revalidation, immutability, advisory/row-lock order, transaction rollback, append-only evidence and the edit/request race. Obtain separate review for #3/#4. CI passing is not a substitute.
+3. **Protect the integration baseline.** Review and enable an appropriate branch-protection/ruleset policy for `dev` (required CI, review/approval and no force-push), and plan how `main` will become an accurate landing branch. Do not alter repository settings or merge changes without CEO authorization.
+4. **Select one supervised pilot before expanding integrations.** The MVP documents require a real pilot to be chosen before locking the first manager/specialist execution details. Do not assume the pilot is coding, Payil, school operations or another business workflow until the CEO explicitly selects it.
+5. **Complete the supervised human task lifecycle first.** Reconcile project/task API, UI/API state mapping, specialist assignment, task evidence/artifacts, independent review, rework and a truthful completion report. Keep task creation, readiness approval, assignment and execution as separate states.
+6. **Implement execution only after identity and runtime gates.** Resolve the attempt-scoped WorkerInstance credential issuer and delivery; then build claim/lease/fencing, outbox/dispatcher, scoped broker, isolated runtime, cancellation/revocation and recovery tests. Do not start a worker from Ready alone.
+7. **Prototype Knowledge Factory on a narrow approved scope.** Validate PostgreSQL canonical records and one source connector end to end, including source identity/version, source ACL, permission freshness, deletion/tombstone, citations and live reads for volatile facts. Keep model/vector retrieval as a derived index, not the source of truth.
+8. **Continue ECC/provider research as supporting work.** ECC skills and agents are fully inventoried; supporting-code audit is through Batch 28 and remains ongoing. Convert only validated findings into first-party capability/security requirements. Do not allow ECC batch count to become the product roadmap.
+9. **Keep all work non-production until gates pass.** No PR merge, production write, live migration, OAuth connection, cloud sync, external publish or deployment without required independent evidence and explicit CEO authorization.
 
 ## 7. ECC repository audit — reference, not dependency
 

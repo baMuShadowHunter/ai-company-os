@@ -1056,3 +1056,33 @@ No production changes, deployments, live migrations, external model calls, RFQ/A
 5. Keep PR #9 and PR #14 draft until independent security/code review; no implementation PR merge or deployment without separate CEO authorization.
 
 No production changes, deployments, external API requests, provider mutations, live migrations or Git remote writes were performed. The Company OS remains a documentation-backed build effort, not a connected production MVP.
+
+## 2026-12-08 continuation checkpoint — ECC MCP server lifecycle and provider scope Batch 25
+
+### Verified documentation state
+
+- Documentation branch: `docs/engineering-master-record`; PR #12 remains open, draft and unmerged against `dev`.
+- Batch 25 report added: `docs/engineering/ECC-SUPPORTING-CODE-AUDIT-BATCH-25.md` (report commit `5289d77643217d30e5009e2b223fc2f7b431ff0a`).
+- Canonical `ECC-REFERENCE-AUDIT.md` updated for Batch 25 (index commit `6881197dfc3d774fd14676e9fe8c600238d2212b`).
+- This status checkpoint records the latest findings; no upstream ECC source or Company OS product code was changed.
+
+### Audit progress and decisions
+
+- ECC skills: **328/328** individually reviewed at the pinned upstream revision.
+- ECC agents: **72/72** individually reviewed at the pinned upstream revision.
+- Supporting-code audit remains ongoing; Batches 16–25 have dedicated reports and canonical index entries.
+- GitHub: ECC still references the deprecated `@modelcontextprotocol/server-github` npm package without a version. GitHub's official guide says it was deprecated in April 2025. The current GitHub-owned server has strict read-only and fine-grained toolset/allowlist controls; replacing the package without configuring those controls would still expose write capabilities. Batch 25 distinguishes the optional copy-only catalog from the GitHub server registration in the Codex user-config example already traced in Batch 10.
+- Supabase: the reference catalog specifies a project ref but not `--read-only` or a feature allowlist. Current official server source shows read-only defaults false and project scoping only removes account tools; it does not remove project write capabilities. The commented Codex example uses a different/older package alias and is not active.
+- Firecrawl: ECC's catalog entry uses unpinned `npx firecrawl-mcp` with an API key. The current full server includes search, scrape, parse, crawl, map, agent and browser interaction; a fixed-scope hosted search-only endpoint is available separately. The exact package is not pinned in ECC.
+- Other catalog entries include unpinned local packages and hosted MCP endpoints. A catalog entry is not itself activation; actual host config and installation state must be checked independently. Prior Batches 10–12 remain the authority for default/adapter activation and memory-server behavior.
+- No MCP server was installed, no credentials supplied, no external MCP call made and no GitHub/Supabase/Firecrawl/Confluence data changed. External current documentation and upstream source were checked, but no package or provider tests were executed.
+
+### Next work
+
+1. Continue the remaining MCP and hosted provider entries: Confluence, Exa, Vercel, Cloudflare, ClickHouse, Parallel, Browser Use, ArcMira and Memxus; verify each package version, publisher/source, tool scope, tenant binding and outbound data.
+2. Reconcile all MCPs into a single first-party integration registry with lifecycle state (catalog/configured/installed/running/authenticated/authorized), package provenance, host allowlist, credential scope, tool allowlist, read/write boundary and approval policy.
+3. Revisit the default Codex and host configuration sync logic with the new provider-specific scope findings; avoid flattening catalog-only entries into active defaults.
+4. Reconcile prior findings into the Company OS authorization matrix: source/update trust, reviewed memory promotion, artifact licensing, process identity, retention, model permissions, outbound payload redaction, and publish/RFQ/database approvals.
+5. Keep PR #9 and PR #14 draft until independent security/code review; no implementation PR merge or deployment without separate CEO authorization.
+
+No production changes, deployments, installs, external API requests, MCP calls, live migrations or Git remote writes were performed. The Company OS remains a documentation-backed build effort, not a connected production MVP.

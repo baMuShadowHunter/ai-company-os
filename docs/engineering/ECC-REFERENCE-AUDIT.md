@@ -519,3 +519,22 @@ Key findings and evidence:
 Positive controls: full-SHA action refs, a workflow security validator/test suite, Windows ripgrep SHA-256 verification, plugin-setup image digests and direct package versions, default network-disabled/non-root/read-only test containers, and script-suppressed source-clone installs.
 
 This is static workflow/installer/container review only. No workflow, external action, network fetch, package install, Docker/Podman build or container run was performed. The supporting-code audit remains incomplete.
+
+## Supporting-code audit — Batch 20: auto-update trust root, Git provenance and partial recovery
+
+Static review is recorded in [ECC-SUPPORTING-CODE-AUDIT-BATCH-20.md](./ECC-SUPPORTING-CODE-AUDIT-BATCH-20.md), against pinned ECC commit `4adeee6732a12d1540f49a4d50a38ce8c97f9a53`.
+
+This deepens the auto-update provenance concern first recorded in Batch 4; it is not a newly reproduced exploit.
+
+Key findings and evidence:
+
+- The source-root guard checks for expected files and a local package name (`ecc-universal` or the legacy name). It does not authenticate a canonical Git remote, release/tag, signed commit, signer or publisher. A package name is mutable local metadata, not source identity.
+- Install-state can contain `repoUrl` and `repoCommit`; the updater does not compare those fields against the remote/current HEAD before fetching and executing the resulting checkout.
+- Update invokes `git fetch --all --prune` then `git pull --ff-only`. It does not explicitly select a canonical remote/branch or reject unexpected remotes; the pull follows local tracking configuration. The single-remote local fixture does not cover multiple remotes or tracking overrides.
+- The inspected updater does not require a clean worktree or verify an allowed signer/expected commit before executing the newly fetched `scripts/install-apply.js`.
+- Multiple valid targets are reinstalled sequentially. A later failure can leave earlier targets updated; no transaction/rollback across the target set is present in this updater path.
+- Positive controls: command marked `disable-model-invocation: true`; dry-run skips fetch/pull and is tested to leave the local repository unchanged; install request and hook-consent are reconstructed from install-state; subprocesses use argv arrays and propagate spawn/exit/signal failures; signal tests verify failed fetch/pull stops later stages.
+
+Recommended first-party controls: canonical remote/branch allowlist, signed release/commit and trusted signer verification, use of recorded repo provenance, clean-tree/user-change protection, explicit old/new source approval, restricted updater environment, and durable per-target staged/committed outcomes with reconciliation.
+
+Tests were read but not executed. No fetch, pull, remote contact, signature verification or target installation was performed. The high-level finding remains static and the overall supporting-code audit remains incomplete.

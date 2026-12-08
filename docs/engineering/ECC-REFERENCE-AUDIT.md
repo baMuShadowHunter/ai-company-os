@@ -502,3 +502,20 @@ Key findings and evidence:
 Positive controls: committed version/checksum locks, exact upstream license provenance for the three absent npm metadata fields, action/registry integrity controls, exact packed npm artifact verification and SLSA provenance. No installs, builds, `npm pack`, `cargo build`, Python wheel builds, SBOM generation or legal review were executed.
 
 Open work: resolve and assess all Cargo crate licenses and bundled-source notices; lock and scan release Python environments; inspect exact release package contents and emit file-aware license/SBOM notices. Supporting-code audit remains incomplete.
+
+## Supporting-code audit — Batch 19: GitHub Actions pins, installer bootstraps and container test inputs
+
+Static review is recorded in [ECC-SUPPORTING-CODE-AUDIT-BATCH-19.md](./ECC-SUPPORTING-CODE-AUDIT-BATCH-19.md), against pinned ECC commit `4adeee6732a12d1540f49a4d50a38ce8c97f9a53`.
+
+Key findings and evidence:
+
+- Manual enumeration of every `uses:` reference across the 15 checked-in workflow files found **80 references; all 80 use full 40-character commit SHAs**. No tag-only or branch-only action/reusable-workflow ref was found. This is positive current-state evidence, but the inspected workflow security validator does not have an explicit action-SHA pin rule, so this can regress without failing that validator.
+- Toolchain and runner inputs are less reproducible than the pinned action code: hosted `*-latest` runners, Node/Python/Ruby major/minor selectors, pnpm major selectors, `yarn@stable`, default Bun setup, and apt package repository resolution can move independently.
+- The plugin-setup Docker harness is opt-in test infrastructure. It pins Node/Ubuntu base image digests, Claude Code version and direct npm versions, and uses hardened default container settings; apt package versions and the global npm transitive graph remain time-dependent.
+- The context-profile Podman harness is also opt-in. Its default `node:22-bookworm-slim` image is mutable, and Codex `0.154.0` is installed during image build without a committed lock/integrity record for the complete dependency tree. The runner builds from a local `npm pack` archive, prints its SHA-256, and runs the final container without network/credentials.
+- Source-clone `install.sh` and `install.ps1` bootstrap with `npm install --ignore-scripts` when `node_modules` is missing. Script suppression is a useful control; `npm install` is not a frozen `npm ci` operation.
+- Existing workflow security validation already checks privileged PR checkout boundaries, credential persistence, OIDC/cache scope, lifecycle-script suppression and npm signature auditing. The NPMscan integration is pinned but intentionally warn-only; it supplements rather than blocks release.
+
+Positive controls: full-SHA action refs, a workflow security validator/test suite, Windows ripgrep SHA-256 verification, plugin-setup image digests and direct package versions, default network-disabled/non-root/read-only test containers, and script-suppressed source-clone installs.
+
+This is static workflow/installer/container review only. No workflow, external action, network fetch, package install, Docker/Podman build or container run was performed. The supporting-code audit remains incomplete.

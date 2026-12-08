@@ -49,9 +49,13 @@ function validItem(x){
   validTimeRange(x.startTime,x.endTime)&&["open","done"].includes(x.status)&&
   ["urgent","high","medium","low"].includes(x.priority)&&
   typeof x.details==="string"&&x.details.length<=12000&&
-  (x.createdAt===undefined||validTimestamp(x.createdAt))&&(x.updatedAt===undefined||validTimestamp(x.updatedAt));
+  validTimestamp(x.createdAt)&&validTimestamp(x.updatedAt);
 }
-function normalizeItem(x){return {...x,priority:x?.priority??"medium"};}
+const LEGACY_TIMESTAMP="1970-01-01T00:00:00.000Z";
+function normalizeItem(x){
+ const createdAt=x?.createdAt??LEGACY_TIMESTAMP;
+ return {...x,priority:x?.priority??"medium",createdAt,updatedAt:x?.updatedAt??createdAt};
+}
 function validItems(list){
  return Array.isArray(list)&&list.every(x=>validItem(normalizeItem(x)))&&
   new Set(list.map(x=>x.id)).size===list.length;

@@ -15,6 +15,7 @@ import type { ApprovalPayloadSnapshot, ApprovalService } from "../../application
 import { ApprovalForbiddenError, ApprovalHumanDecisionRequiredError } from "../../application/approvals/approval-service.ts";
 import { ApprovalVersionConflictError } from "../../infrastructure/postgres/postgres-approval-repository.ts";
 import type { WorkspaceImportReconciliationService } from "../../application/workspace-import-reconciliation-service.ts";
+import type { PersonalPlannerService } from "../../application/personal-planner/personal-planner-service.ts";
 import { ImportReconciliationForbiddenError } from "../../application/workspace-import-reconciliation-service.ts";
 import { createOrganizationContextGuard, readBearerCredential } from "./organization-context-guard.ts";
 import { resolveCredentialPrincipal } from "../../application/identity/organization-context-service.ts";
@@ -29,6 +30,7 @@ export interface ApiDependencies {
   readonly tasks?: TaskService;
   readonly approvals?: ApprovalService;
   readonly importReconciliation?: WorkspaceImportReconciliationService;
+  readonly personalPlanner?: PersonalPlannerService;
 }
 const healthResponseSchema = { type: "object", additionalProperties: false, required: ["status"], properties: { status: { type: "string", enum: ["ok", "ready", "not_ready"] } } } as const;
 const gapBodySchema = {
@@ -127,6 +129,63 @@ export function buildApiApp(dependencies: ApiDependencies): FastifyInstance {
       if (!context) return reply.code(500).send({ error: { code: "IDENTITY_CONTEXT_MISSING", message: "Authenticated organization context was not established.", requestId: request.id } });
       return { principalId: context.principalId, principalKind: context.principalKind, organizationId: context.organizationId };
     });
+
+    if (dependencies.personalPlanner) {
+      const plannerItemSchema = {
+        type: "object",
+        additionalProperties: false,
+        required: ["id", "title", "kind", "date", "startTime", "endTime", "details", "status"],
+        properties: {
+          id: { type: "string", minLength: 1, maxLength: 120 },
+          title: { type: "string", minLength: 1, maxLength: 180 },
+          kind: { type: "string", enum: ["task", "event", "reminder", "note"] },
+          priority: { type: "string", enum: ["urgent", "high", "medium", "low"], default: "medium" },
+          date: { type: "string", pattern: "^$|^\\\\d{4}-\\\\d{2}-\\\\d{2}$" },
+          startTime: { type: "string", pattern: "^$|^([01]\\\\d|2[0-3]):[0-5]\\\\d$" },
+          endTime: { type: "string", pattern: "^$|^([01]\\\\d|2[0-3]):[0-5]\\\\d$" },
+          details: { type: "string", maxLength: 12000 },
+          status: { type: "string", enum: ["open", "done"] },
+          createdAt: { type: "string", maxLength: 64 },
+          updatedAt: { type: "string", maxLength: 64 },
+        },
+      } as const;
+
+      app.get("/api/v1/personal-planner", { preHandler: identityGuard }, async (request, reply) => {
+        const context = request.organizationContext;
+        if (!context) return reply.code(401).send({ error: { code: "AUTHENTICATION_REQUIRED", message: "Authenticated organization context is required.", requestId: request.id } });
+        const result = await dependencies.personalPlanner!.read(context);
+        if (!result.ok) return reply.code(result.code === "forbidden" ? 403 : 400)
+          .send({ error: { code: result.code.toUpperCase(), message: result.message, requestId: request.id } });
+        return { document: result.document };
+      });
+
+      app.put<{ Body: { expectedVersion: number; items: unknown[] } }>("/api/v1/personal-planner", {
+        preHandler: identityGuard,
+        schema: {
+          body: {
+            type: "object",
+            additionalProperties: false,
+            required: ["expectedVersion", "items"],
+            properties: {
+              expectedVersion: { type: "integer", minimum: 0 },
+              items: { type: "array", maxItems: 2000, items: plannerItemSchema },
+            },
+          },
+        },
+      }, async (request, reply) => {
+        const context = request.organizationContext;
+        if (!context) return reply.code(401).send({ error: { code: "AUTHENTICATION_REQUIRED", message: "Authenticated organization context is required.", requestId: request.id } });
+        const result = await dependencies.personalPlanner!.replace(context, request.body.expectedVersion, request.body.items);
+        if (!result.ok) {
+          const status = result.code === "forbidden" ? 403 : result.code === "version_conflict" ? 409 : 400;
+          return reply.code(status).send({
+            error: { code: result.code.toUpperCase(), message: result.message, requestId: request.id },
+            ...(result.currentVersion !== undefined ? { currentVersion: result.currentVersion } : {}),
+          });
+        }
+        return { document: result.document };
+      });
+    }
     if (dependencies.importReconciliation) {
       app.post<{ Body: {
         sourceWorkspaceId: string; sourceRecordKind: "project" | "task"; sourceRecordId: string;

@@ -934,3 +934,33 @@ No workflows, external actions, installs, Docker/Podman builds, container runs o
 4. Keep PR #9 and PR #14 draft until independent security/code review; no implementation PR merge or deployment without separate CEO authorization.
 
 No production changes, deployments, live migrations, installations or external runtime actions were performed. The Company OS remains a documentation-backed build effort, not a connected production MVP.
+
+## 2026-12-08 continuation checkpoint — ECC external CCG runtime and permission Batch 21
+
+### Verified documentation state
+
+- Documentation branch: `docs/engineering-master-record`; PR #12 remains the existing draft documentation PR to `dev`.
+- Batch 21 report added: `docs/engineering/ECC-SUPPORTING-CODE-AUDIT-BATCH-21.md` (report commit `b75d709c2b10123c0d74f4bfc1e29e5a16c925b5`).
+- Canonical `ECC-REFERENCE-AUDIT.md` updated for Batch 21 (index commit `d36412c908ce3913db241e81f89a4cea73c34e8e`).
+- No ECC upstream files or Company OS implementation/production files were changed.
+
+### Audit progress and decisions
+
+- ECC skills: **328/328** individually reviewed at the pinned upstream revision.
+- ECC agents: **72/72** individually reviewed at the pinned upstream revision.
+- Supporting-code audit remains ongoing; Batches 16–21 have dedicated reports and canonical index entries.
+- ECC's four multi-model commands depend on an external `npx ccg-workflow` runtime without a version pin. The npm v3.7.4 package has repository metadata and registry-reported verified SLSA provenance, but that does not bind ECC's unqualified npx command to v3.7.4.
+- CCG v3.7.4 separately downloads the codeagent-wrapper executable from Cloudflare R2 first, then a mutable GitHub Release tag named `preset`. The inspected installer does not verify a checksum/signature and the post-download check does not compare the reported version string to the expected version. The external npm attestation does not automatically authenticate this binary.
+- CCG's tagged Codex backend adds `--dangerously-bypass-approvals-and-sandbox` unless `CODEX_REQUIRE_APPROVAL=true`; ECC's multi-model examples do not set that variable or pass a read-only sandbox. The ECC prompt statement that external models have zero filesystem write access is not enforced by the default Codex backend inspected.
+- The external wrapper also has different permission behavior across Claude, Gemini, Antigravity and other backends. This is a capability/authorization mismatch, not a reproduced file modification. No model or wrapper was run.
+- No npx installation, binary download, checksum/signature verification, model API call, wrapper execution or repository mutation occurred.
+
+### Next work
+
+1. Continue remaining external execution and command surfaces, with particular attention to model egress, secret redaction, automatic command invocation and remote-push consent.
+2. Compare Astra Review's explicit CLI consent and Codex isolation against command-level invocation controls; audit the scope collector for sensitive files and redaction.
+3. Review Santa Loop's external model selection, permission enforcement and push-after-PASS behavior.
+4. Map each Company OS integration by provider, action, outbound data class, credential scope, sandbox/permission profile, human approval and recovery behavior.
+5. Keep PR #9 and PR #14 draft until independent security/code review; no implementation PR merge or deployment without separate CEO authorization.
+
+No production changes, deployments, installations, live migrations, external model calls or Git remote operations were performed. The Company OS remains a documentation-backed build effort, not a connected production MVP.

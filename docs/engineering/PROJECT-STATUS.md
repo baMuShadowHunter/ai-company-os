@@ -1334,3 +1334,16 @@ For every child branch, GitHub commit comparison reports the latest parent head 
 - No generic approval clock change, new production migration, live Supabase operation, OAuth connection, external provider action or deployment was made in this checkpoint.
 
 No implementation PR was merged and no production or external side effect was performed.
+
+
+## 2026-12-08 Personal Planner data-integrity hardening — verified
+
+- PR #4 remains a child of PR #3: branch `feat/personal-planner-priorities`, base `feat/personal-planner-daily-workboard-ci`, whose head is `d57489a3d5d461cb0410061507027f09f63fbfe0`. PR #4's current head is `a7b5ed2dbbbf27af28d5dc19c20768c4bd90cc5a`; the comparison has zero commits behind and the correct PR #3 merge base.
+- `public/personal-planner.js` now validates actual Gregorian date keys, time ranges and unique IDs at local-load, backup-import, and persistence boundaries. Invalid or duplicate-ID data fails closed and is not overwritten.
+- Planner mutations now build a candidate array, write it to localStorage, and only then update in-memory state. A failed write does not leave a hidden mutation that can be persisted by a later action.
+- Added Playwright regressions for impossible dates, reversed/missing time ranges, duplicate IDs, backup preservation and a failed-storage write followed by a successful retry.
+- Exact-head full configured CI [#48042145112](https://github.com/baMuShadowHunter/ai-company-os/actions/runs/48042145112) passed. This included dependency audit, TypeScript, React build, domain/API tests, browser interaction/accessibility, PostgreSQL tenant/principal, work-management and approval/import schema, WorkerInstance, authorization transaction and transaction-helper proofs.
+- Temporary validation PR #19 is closed unmerged. PR #4 remains draft, open and stacked on PR #3; independent reviews remain outstanding.
+- The Planner is intentionally still browser/device-local, with its own backup file. It is not included in the main Founder workspace backup, and it has no Google/cloud sync, recurring schedules, background notifications or cross-device persistence. Do not imply otherwise.
+
+No external account, cloud storage, production database or deployment was used by this change.

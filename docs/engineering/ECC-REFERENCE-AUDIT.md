@@ -599,3 +599,19 @@ Key findings:
 Positive controls: pinned Jira MCP version, ticket-content untrusted-data policy, email send approval and Sent verification, social post list preview/reapproval, Discord webhook origin validation, mention suppression, bounded rate-limit retry and receipt state machine, and narrow post-release workflow permissions.
 
 All review is static. No provider request, Jira mutation, mail send, Google Workspace write, social publication, asset upload, Discord announcement, release workflow or test execution occurred. Supporting-code audit remains incomplete.
+
+## Supporting-code audit — Batch 25: MCP server lifecycle, deprecated GitHub package and provider tool scope
+
+Static review is recorded in [ECC-SUPPORTING-CODE-AUDIT-BATCH-25.md](./ECC-SUPPORTING-CODE-AUDIT-BATCH-25.md), against pinned ECC commit `4adeee6732a12d1540f49a4d50a38ce8c97f9a53`.
+
+Key findings:
+
+- ECC's GitHub MCP examples use `@modelcontextprotocol/server-github` without a version. GitHub's current official install guide explicitly says this npm package was deprecated in April 2025. The current GitHub-owned server is separate and supports strict `--read-only`, toolsets and individual-tool allowlists. Its default toolsets include issues, pull requests, repositories and user context; replacing the package without setting least-privilege controls would not itself be read-only.
+- GitHub's entry in `mcp-servers.json` is a copy-only catalog template, while the Codex user-config example separately registers the unpinned GitHub package. Batch 10 previously established the Codex config sync/copy path. The report preserves the distinction between a reference entry and an actual user-installed server.
+- ECC's local Supabase catalog entry uses `@supabase/mcp-server-supabase@latest --project-ref=...` but omits `--read-only` and `--features`. Current official Supabase source shows the CLI supports those flags, read-only defaults false, and default feature groups include project-level database, development, functions, branching and notebooks. Project scoping removes account-level tools but does not make project operations read-only. The Codex example has a commented safer Supabase sample using an older package alias; it is not an active registration.
+- ECC's Firecrawl catalog entry uses unversioned `npx firecrawl-mcp` with an API key. The current package exposes search/scrape/parse/crawl/map/agent and browser interaction (click/type/fill); the service receives search targets and requested page content. Its fixed-scope hosted search-only endpoint is a different, narrower option. Current npm package is 3.42.0; ECC does not pin it.
+- Additional catalog entries remain unpinned or externally hosted (Context7, Magic UI, token optimizer, Confluence, Exa, Vercel, Cloudflare, ClickHouse, Parallel, ArcMira, Memxus, Browser Use, etc.). They are not all active by catalog membership; activation must be checked in the relevant host's installed configuration. Batch 25 inventories them without claiming every provider/tool was fully audited.
+
+Positive controls: catalog entries are explicitly copy-only; root Chrome DevTools is package-pinned; Codex template says install/run is a separate choice; GitHub, Supabase and Firecrawl each provide narrower capability options; previous Batches 10–12 cover activation and memory isolation.
+
+No MCP package was installed, no external API invoked, no credential supplied and no GitHub/Supabase/Firecrawl/Confluence data mutated. The supporting-code audit remains incomplete.

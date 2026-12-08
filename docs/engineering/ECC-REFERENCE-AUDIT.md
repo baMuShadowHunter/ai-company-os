@@ -467,3 +467,21 @@ Key findings and decisions:
 Positive controls include bounded summaries, historical-only prior-session injection, configurable session retention, a consent-gated v1 Stop nudge with session lease and one-time private marker, atomic/private cost snapshots, and Antigravity's fail-closed pre-tool bridge. These controls do not establish uniform cross-host behavior or retention of every underlying log.
 
 All findings are static source/configuration/test observations. Tests were read but not executed; no disclosure incident, PID-reuse signal, observer extraction or retention failure was reproduced. The overall supporting-code audit remains incomplete.
+
+
+## Supporting-code audit — Batch 17: license boundaries and attribution provenance
+
+Static review is recorded in [ECC-SUPPORTING-CODE-AUDIT-BATCH-17.md](./ECC-SUPPORTING-CODE-AUDIT-BATCH-17.md), against pinned ECC commit `4adeee6732a12d1540f49a4d50a38ce8c97f9a53`.
+
+Key findings and reconciliations:
+
+- OSINT attribution history was traced through the initial import, attribution-file shortening and later deletion. The dedicated `ATTRIBUTION.md` was removed in commit `ca149d4`, but the current `SKILL.md` footer carries the pinned THE HUNTER source revision, shoyann credit, jivoi/Awesome OSINT credit, CC BY-SA 4.0 statement, `LICENSE.txt` link and no-endorsement statement. Do not report this as confirmed lost attribution.
+- The OSINT skill is declared CC-BY-SA-4.0 and retains a local license text; the npm root package metadata says MIT and its publish allowlist includes `skills/osint-investigation/`. The README also broadly says ECC is MIT-licensed. This is a mixed-license consumer-disclosure concern for maintainer/legal review, not proof that the skill was relicensed or that the adaptation is invalid.
+- `context-and-decisions` explicitly attributes its adaptation to Matt Pocock's domain-modeling skill at pinned commit `c55ee46073ed923f86ce59a5eb3b6d895095d1b7`, retains the MIT notice, and mirrors identical source/license notices across canonical, Codex and Pi surfaces.
+- The pinned tree contains root ECC MIT, Pi-core MIT, Taste application MIT, Matt Pocock MIT (three copies), and OSINT CC BY-SA license files. A filename inventory is not a full code/assets/dependency license scan.
+- `CONTRIBUTING.md` links to the written skill adaptation policy. The inspected guidance does not establish whether a universal CLA/DCO or equivalent contributor-rights attestation exists; no contributor infringement is alleged.
+- Dependency and release-artifact license provenance remains open across npm, Python, Rust, vendored/generated files, media and fonts.
+
+Positive controls: exact upstream revision pins; file-level license metadata and local text; attribution preserved in the primary skill after the separate notice was removed; mirrored MIT notices; adaptation/dependency policy; official-distribution warning in the security policy.
+
+All findings are static repository/history/manifest observations. No package build, `npm pack`, SBOM, dependency license scanner, or legal review was performed. The full supporting-code audit remains incomplete.

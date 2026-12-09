@@ -398,12 +398,14 @@ test("cloud Planner captures tasks, events and notes and reloads the server copy
   await page.getByLabel("Start time").fill("11:00");
   await page.getByLabel("End time").fill("11:30");
   await page.getByRole("button", { name: "Add to Planner" }).click();
+  await expect(page.getByText("Planner entry saved to your private workspace.")).toBeVisible();
 
   await page.getByLabel("Title").fill("Idea: connect calendar later");
   await page.getByLabel("Type").selectOption("note");
   await page.getByLabel("Date", { exact: true }).fill("");
   await page.getByLabel("Details / notes").fill("Evaluate calendar sync after Planner QA.");
   await page.getByRole("button", { name: "Add to Planner" }).click();
+  await expect(page.getByText("Planner entry saved to your private workspace.")).toBeVisible();
   expect(readDocument().items).toHaveLength(3);
 
   await page.reload();

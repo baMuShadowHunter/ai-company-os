@@ -1598,3 +1598,39 @@ No reliable finish date can be claimed from the present evidence. The remaining 
 - The map is a logical migration contract only. It does not authorize SQL schema creation, import, production data changes or a Product table.
 - PR #25 now points at the mapping-document commit `f90accd5e9a04cfecb0ac0f239e57a93856f94bd` and remains open/draft/unmerged. No independent review has been recorded. The latest CI lookup for this docs-only commit returned no workflow run; the prior successful run #48228329898 was on the preceding PR head. No executable code changed in the mapping-document commit.
 - Next implementation milestone: replace the legacy organization/principal/membership persistence path with the single Founder workspace and server-derived actor model. The first-pass source map is ready to guide that work; the physical schema, API contracts and UI persistence wiring remain to be implemented and tested.
+
+
+## 2026-12-09 Vercel deployment reconciliation — Founder-supplied evidence
+
+This checkpoint corrects any earlier broad statement that no Vercel deployment exists.
+
+### What is verified
+
+- The Founder supplied a screenshot of the Vercel project `ai-company-os` Deployments page and the URL `https://ai-company-os-kappa-three.vercel.app/`.
+- The screenshot labels a deployment **Production / Ready** on branch `main`, commit `478f145`.
+- GitHub independently confirms the exact main commit is `478f1452f121252d2519d3e7aa63d0b8bd2fee5e`, dated 2026-12-06, and it is the current `main` head.
+- The full Git tree for this deployed commit contains exactly seven files: README, docs under `docs/engineering` and `docs/research`, and one PostgreSQL transaction test under `test/postgres`. It contains no `frontend/`, `src/`, `package.json`, `index.html`, `Dockerfile` or application build configuration.
+- The active application code is on `dev` and newer feature branches. GitHub compares `main` and `dev` as **diverged**: `dev` is 438 commits ahead and 4 commits behind `main`; their merge base is `3b382c6469eed19598e72fdf368349a60bb24734`.
+- PR #25 targets `dev`, not `main`, and remains open/draft/unmerged.
+- Attempts to retrieve the supplied Vercel URL from the current verification environment failed. The actual page content, deployed files, API responses, access controls, and database connectivity are therefore **not independently verified**.
+- Vercel plugin connection has not been confirmed. A connection suggestion was made so deployment settings and deployment metadata can be inspected directly after the Founder connects it.
+
+### Interpretation and action
+
+A Vercel dashboard status of Ready verifies that Vercel created a successful deployment for the reported commit. It does not, by itself, prove that the current Company OS application was built and served. Given that the exact source commit contains no app source/build files, the current production deployment may be using an unexpected root/build configuration or may be a successful empty/default deployment. Do not state that the current Founder workspace is live until the deployed artifact and actual page are inspected.
+
+Do not switch the Vercel Production Branch to `dev` or a feature branch yet. The old `dev` implementation has tenant/membership assumptions, while PR #25 removes app login but does not finish the Founder single-workspace persistence refactor. Deploying either without addressing private access and data boundaries could expose an unfinished or wrongly protected service.
+
+### Corrected deployment status
+
+- **Vercel deployment record:** exists; Production / Ready according to the Founder-supplied screenshot.
+- **Current Company OS application served at the supplied URL:** unverified.
+- **Deployment source:** confirmed as `main@478f1452f121252d2519d3e7aa63d0b8bd2fee5e`.
+- **Deployed source contains application code:** no; the inspected Git tree has only seven documentation/test files.
+- **Private gateway and approved-device access policy:** not configured/verified.
+- **Cross-device database persistence:** not delivered for the complete workspace.
+- **Data safety:** do not enter private Founder/company data into the URL until the actual deployment, access boundary and persistence path are verified.
+
+The Founder-private-access guide on `feat/founder-no-app-login` was updated in commit `51501de2a6d3bfb91c409251c68e7c615189600e` to record the same evidence and the warning not to change production branch settings before review.
+
+No Vercel settings, deployment, DNS, Git branch, production database or application data were changed by this checkpoint.

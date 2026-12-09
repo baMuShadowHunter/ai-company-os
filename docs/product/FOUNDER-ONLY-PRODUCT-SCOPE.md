@@ -65,3 +65,12 @@ This is a product requirement, not a claim that cloud sync is already running. C
 ## Existing implementation warning
 
 PR #22 was built under the previous multi-tenant assumption using Supabase Auth, organization selection, membership checks, principal-scoped Planner data and RBAC. Keep it unmerged as a reference. Rework the data/persistence boundary to the Founder-first model before merging or applying its migration. The owner email/password session implementation on the founder-private-HTTPS branch is also deferred for this phase. No production migration, deployment or browser-data import is authorized by this document alone.
+
+## Current persistence correction — 2026-12-09
+
+The no-app-login direction is only one part of the Founder-first design. The current repository still contains organization/principal/membership dependencies in its work-management and Planner persistence migrations. These must be replaced in the current application data path by the single-workspace model described in ADR 0023 and FOUNDER-SINGLE-WORKSPACE-DATA-MODEL.md.
+
+Do not treat a single seeded organization and membership as an acceptable substitute for the requested architecture. Do not merge PR #25 or apply its Planner migration to production until the authorization, transaction, repository and migration layers no longer require organization membership or tenant-scoped principal records for current-phase data.
+
+The intended canonical store covers projects, products, plans, tasks, notes, schedules, decisions, approvals, AI employee definitions, execution history and knowledge provenance. Browser-local records remain migration inputs only. The field-level mapping and schema are still to be designed and tested; this scope statement does not authorize a production write.
+

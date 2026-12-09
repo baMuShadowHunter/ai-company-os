@@ -1,6 +1,6 @@
 # AI Company OS
 
-> **Current access direction (2026-12-09):** No Company OS email/password login in this phase. The intended production access path is private HTTPS through Tailscale Serve on an always-on host; that host and device policy are not installed or acceptance-tested yet. The Vercel Preview serves the UI and API functions, but the APIs return `503 FOUNDER_DATABASE_NOT_CONFIGURED` because no restricted server-side `DATABASE_URL` is configured. The main React workspace has explicit, versioned cloud-sync/upload flows, but cross-device persistence is not live. The Founder-only schema migrations are in the feature branch and have passed isolated PostgreSQL CI; they are not applied to live Supabase. See [ADR 0022](docs/architecture/decisions/0022-no-app-login-private-network-access.md), [ADR 0024](docs/architecture/decisions/0024-private-founder-runtime-tailscale-serve.md), [Founder-only product scope](docs/product/FOUNDER-ONLY-PRODUCT-SCOPE.md) and the [engineering master record](docs/engineering/PROJECT-STATUS.md).
+> **Current release state (2026-12-09):** The Founder-only source and CI-tested MVP are merged into `main`. There is no Company OS email/password login in this phase. Production access is intended to be private HTTPS through Tailscale Serve on an always-on host; no host or device policy has been configured or acceptance-tested. The live Supabase project is on the Free plan, has only the original eight migrations, and does not yet contain the Founder schema. No restricted server-side `DATABASE_URL` is configured. The current Vercel Production deployment is from a workflow-only commit and returns 404; available older previews are not the merged release and fail closed without a database. Cross-device persistence is not live. See [ADR 0022](docs/architecture/decisions/0022-no-app-login-private-network-access.md), [ADR 0024](docs/architecture/decisions/0024-private-founder-runtime-tailscale-serve.md), [Founder-only product scope](docs/product/FOUNDER-ONLY-PRODUCT-SCOPE.md) and the [engineering master record](docs/engineering/PROJECT-STATUS.md).
 
 
 A personal AI-powered company operating system for one founder/operator to run a portfolio of products and projects with AI executives, managers and specialist employees. The system should help its owner operate the full company lifecycle—from deciding what to build, to engineering, marketing, content/editing, finance, operations and reviewing outcomes—with clear human control and evidence-backed execution.
@@ -14,7 +14,7 @@ The local UI supports project portfolio management, task tracking, AI workforce 
 ```bash
 git clone https://github.com/baMuShadowHunter/ai-company-os.git
 cd ai-company-os
-git switch dev
+git switch main
 npm install
 npm run start
 ```
@@ -25,7 +25,7 @@ The Founder workspace also includes **Personal Planner** for tasks, events/meeti
 
 Keep the terminal running while using the workspace. The server binds to loopback only; it is not exposed to your network. Export a JSON backup regularly. Browser local storage is not cloud sync and can be lost if browser data is cleared.
 
-**Current limitations:** The live Supabase project still contains the older identity/workforce/RBAC foundations; they are not the runtime model for the current Founder-only application. The new private `company_os` workspace, Planner and Founder/AI actor-approval migrations exist in the feature branch and pass isolated PostgreSQL CI, but have not been applied to live Supabase. The local Fastify server and Vercel Node functions use a server-derived singleton Founder context; without a restricted `DATABASE_URL`, the APIs return a safe 503 and data remains browser-local. The Founder approval domain, PostgreSQL repository, Founder-only inbox/decision API and RLS proofs are implemented and CI-tested in the branch, but cannot operate against live data until the approved private database runtime is connected. No AI execution runtime is active to submit approval requests or execute approved actions. The private Tailscale device boundary is proposed but not configured. Provider integrations and the Knowledge Factory are not live. Do not enter private Founder records into the public Preview or expose secrets.
+**Current limitations:** The live Supabase project still contains the older identity/workforce/RBAC foundations; they are not the runtime model for the current Founder-only application. The new private `company_os` workspace, Planner and Founder/AI actor-approval migrations are merged to `main` and pass isolated PostgreSQL CI, but have not been applied to live Supabase. The local Fastify server and Vercel Node functions use a server-derived singleton Founder context; without a restricted `DATABASE_URL`, the APIs fail closed and data remains browser-local. The Founder approval domain, PostgreSQL repository, Founder-only inbox/decision API and RLS proofs are implemented and CI-tested, but cannot operate against live data until the private database runtime is connected. No AI execution runtime is active to submit approval requests or execute approved actions. The private Tailscale device boundary is proposed but not configured. Provider integrations and the Knowledge Factory are not live. Do not enter private Founder records into the public Preview or expose secrets.
 
 More details: [Local founder workspace guide](docs/guides/local-founder-workspace-v0.1.md).
 
@@ -37,7 +37,7 @@ More details: [Local founder workspace guide](docs/guides/local-founder-workspac
 | Runtime | Node.js 26.14+ | Implemented |
 | Backend language | TypeScript 5.9, strict mode | Implemented |
 | HTTP API | Fastify 5 | Implemented |
-| Database | Supabase PostgreSQL | Founder workspace, Planner and actor-based approval schema/migrations are CI-tested in the feature branch; not applied to live Supabase; restricted runtime credential not configured |
+| Database | Supabase PostgreSQL | Founder workspace, Planner and actor-based approval schema/migrations are merged to `main` and CI-tested; not applied to live Supabase; restricted runtime credential not configured |
 | App access | No Company OS login in this phase | Founder/actor context comes from the private database bootstrap; private tailnet access is proposed but not configured. Legacy Supabase Auth/organization membership code is deferred and not wired into the new Founder runtime |
 | Object storage | Supabase private Storage | Private bucket and server adapter foundation; resource authorization and artifact API integration remain |
 | AI provider | Gemini Developer API | Workforce role-design adapter; API key/model configuration and a live request are not yet verified |
@@ -188,7 +188,7 @@ The React workspace now has a versioned Founder cloud document API and explicit 
 ### Browser verification
 
 - `npm run test:e2e` runs Chromium end-to-end checks against the Vite development server and local API so the suite can exercise explicitly development-only browser-storage flows. Production-mode browser-write refusal is covered separately by frontend regression tests. The suite covers workspace navigation, project/task creation, backup restore confirmation, workforce charter creation, CEO decision approval, manager-plan approval boundaries, cloud import/conflicts, mobile layout and automated WCAG 2.1 AA rules.
-- The browser suite is part of the single GitHub Actions validation run for each substantial application batch. The current seven-test suite passed in CI run #266. These automated checks are not a full manual accessibility audit or real-device matrix. Supabase sign-in and identity API calls are mocked in the browser test; no live Supabase account or database is used by CI.
+- The browser suite is part of GitHub Actions. The merged `main` commit passed full validation in [run #48273667238](https://github.com/baMuShadowHunter/ai-company-os/actions/runs/48273667238), including 19 browser specs and the PostgreSQL migration/RLS/concurrency proofs. These automated checks are not a full manual accessibility audit or real-device matrix; Supabase is not used as the CI test database.
 
 
 ### Deferred legacy Supabase identity prototype (not the current access path)
@@ -199,4 +199,4 @@ The repository contains an earlier Supabase Auth / principal-membership prototyp
 - The new local Fastify server and Vercel Node functions resolve the singleton Founder context from the private `company_os.bootstrap_founder_context()` database function.
 - Legacy organization-scoped routes and repositories remain isolated as deferred code. They must be refactored to workspace/actor IDs before they are used by the Founder UI.
 - The new runtime rejects legacy Supabase browser-auth variables and `FOUNDER_WORKSPACE_ID` / `FOUNDER_PRINCIPAL_ID` environment aliases. Only a restricted TLS-protected `DATABASE_URL` is accepted server-side.
-- The live Supabase project still has only the initial eight migrations. The new Founder migrations are not applied; no live database connection is configured in Vercel.
+- The live Supabase project still has only the initial eight migrations. The Founder migrations are merged to `main` but not applied; no live database connection is configured in Vercel.

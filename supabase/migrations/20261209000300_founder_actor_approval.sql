@@ -394,6 +394,9 @@ ALTER TABLE company_os.approval_payload_snapshots FORCE ROW LEVEL SECURITY;
 ALTER TABLE company_os.approval_events ENABLE ROW LEVEL SECURITY;
 ALTER TABLE company_os.approval_events FORCE ROW LEVEL SECURITY;
 
+-- The Founder sees the complete inbox. The internal system actor needs
+-- access to reconcile broker-confirmed actions and expiry. An AI employee
+-- may see only approvals that it requested, including their snapshot/history.
 DROP POLICY IF EXISTS company_os_runtime_approval_owner ON company_os.approval_requests;
 CREATE POLICY company_os_runtime_approval_owner
   ON company_os.approval_requests
@@ -405,6 +408,10 @@ CREATE POLICY company_os_runtime_approval_owner
        WHERE actor.workspace_id = approval_requests.workspace_id
          AND actor.id = nullif(current_setting('app.actor_id', true), '')::uuid
          AND actor.status = 'active'
+         AND (
+           actor.actor_kind IN ('founder', 'system')
+           OR (actor.actor_kind = 'ai_employee' AND approval_requests.requester_actor_id = actor.id)
+         )
     )
   )
   WITH CHECK (
@@ -414,6 +421,10 @@ CREATE POLICY company_os_runtime_approval_owner
        WHERE actor.workspace_id = approval_requests.workspace_id
          AND actor.id = nullif(current_setting('app.actor_id', true), '')::uuid
          AND actor.status = 'active'
+         AND (
+           actor.actor_kind = 'system'
+           OR (actor.actor_kind IN ('founder', 'ai_employee') AND approval_requests.requester_actor_id = actor.id)
+         )
     )
   );
 
@@ -424,19 +435,35 @@ CREATE POLICY company_os_runtime_approval_snapshot_owner
   USING (
     workspace_id = nullif(current_setting('app.workspace_id', true), '')::uuid
     AND EXISTS (
-      SELECT 1 FROM company_os.actors AS actor
-       WHERE actor.workspace_id = approval_payload_snapshots.workspace_id
+      SELECT 1
+        FROM company_os.approval_requests AS approval
+        JOIN company_os.actors AS actor
+          ON actor.workspace_id = approval.workspace_id
          AND actor.id = nullif(current_setting('app.actor_id', true), '')::uuid
+       WHERE approval.workspace_id = approval_payload_snapshots.workspace_id
+         AND approval.id = approval_payload_snapshots.approval_request_id
          AND actor.status = 'active'
+         AND (
+           actor.actor_kind IN ('founder', 'system')
+           OR (actor.actor_kind = 'ai_employee' AND approval.requester_actor_id = actor.id)
+         )
     )
   )
   WITH CHECK (
     workspace_id = nullif(current_setting('app.workspace_id', true), '')::uuid
     AND EXISTS (
-      SELECT 1 FROM company_os.actors AS actor
-       WHERE actor.workspace_id = approval_payload_snapshots.workspace_id
+      SELECT 1
+        FROM company_os.approval_requests AS approval
+        JOIN company_os.actors AS actor
+          ON actor.workspace_id = approval.workspace_id
          AND actor.id = nullif(current_setting('app.actor_id', true), '')::uuid
+       WHERE approval.workspace_id = approval_payload_snapshots.workspace_id
+         AND approval.id = approval_payload_snapshots.approval_request_id
          AND actor.status = 'active'
+         AND (
+           actor.actor_kind IN ('founder', 'system')
+           OR (actor.actor_kind = 'ai_employee' AND approval.requester_actor_id = actor.id)
+         )
     )
   );
 
@@ -447,19 +474,35 @@ CREATE POLICY company_os_runtime_approval_event_owner
   USING (
     workspace_id = nullif(current_setting('app.workspace_id', true), '')::uuid
     AND EXISTS (
-      SELECT 1 FROM company_os.actors AS actor
-       WHERE actor.workspace_id = approval_events.workspace_id
+      SELECT 1
+        FROM company_os.approval_requests AS approval
+        JOIN company_os.actors AS actor
+          ON actor.workspace_id = approval.workspace_id
          AND actor.id = nullif(current_setting('app.actor_id', true), '')::uuid
+       WHERE approval.workspace_id = approval_events.workspace_id
+         AND approval.id = approval_events.approval_request_id
          AND actor.status = 'active'
+         AND (
+           actor.actor_kind IN ('founder', 'system')
+           OR (actor.actor_kind = 'ai_employee' AND approval.requester_actor_id = actor.id)
+         )
     )
   )
   WITH CHECK (
     workspace_id = nullif(current_setting('app.workspace_id', true), '')::uuid
     AND EXISTS (
-      SELECT 1 FROM company_os.actors AS actor
-       WHERE actor.workspace_id = approval_events.workspace_id
+      SELECT 1
+        FROM company_os.approval_requests AS approval
+        JOIN company_os.actors AS actor
+          ON actor.workspace_id = approval.workspace_id
          AND actor.id = nullif(current_setting('app.actor_id', true), '')::uuid
+       WHERE approval.workspace_id = approval_events.workspace_id
+         AND approval.id = approval_events.approval_request_id
          AND actor.status = 'active'
+         AND (
+           actor.actor_kind IN ('founder', 'system')
+           OR (actor.actor_kind = 'ai_employee' AND approval.requester_actor_id = actor.id)
+         )
     )
   );
 

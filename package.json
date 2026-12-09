@@ -1,0 +1,41 @@
+{
+  "name": "ai-company-os",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Personal AI Company OS — local founder workspace and domain foundation",
+  "engines": {
+    "node": ">=26.14.0 <27"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env src/interfaces/http/server.ts",
+    "dev": "vite",
+    "dev:api": "node --env-file-if-exists=.env scripts/start-api-dev.mjs",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "test": "node --test test/*.test.mjs",
+    "test:postgres": "node --test --test-concurrency=1 test/postgres/*.integration.test.mjs",
+    "typecheck": "tsc --project tsconfig.json && tsc --project tsconfig.frontend.json",
+    "check": "npm run typecheck && npm run build && npm test",
+    "test:e2e": "playwright test",
+    "dev:workspace": "node scripts/start-workspace-dev.mjs"
+  },
+  "dependencies": {
+    "fastify": "5.12.8",
+    "pg": "8.23.1",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "@supabase/supabase-js": "2.105.0"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "@types/pg": "8.23.1",
+    "@types/react": "19.2.2",
+    "@types/react-dom": "19.2.2",
+    "@vitejs/plugin-react": "5.1.1",
+    "typescript": "5.9.3",
+    "vite": "7.3.8",
+    "@playwright/test": "^1.57.0",
+    "@axe-core/playwright": "^4.10.2"
+  }
+}

@@ -1,18 +1,84 @@
 # AI Company OS
 
-An evidence-driven project to build an AI-operated company workspace where a human CEO can assign goals and work, AI managers coordinate specialist agents, agents execute real tasks through approved tools, and the system preserves shared organizational knowledge and an auditable history.
+> **Current access direction (2026-12-09):** No Company OS email/password login in this phase. The intended production access path is private HTTPS through Tailscale Serve on an always-on host; that host and device policy are not installed or acceptance-tested yet. The Vercel Preview serves the UI and API functions, but the APIs return `503 FOUNDER_DATABASE_NOT_CONFIGURED` because no restricted server-side `DATABASE_URL` is configured. The main React workspace has explicit, versioned cloud-sync/upload flows, but cross-device persistence is not live. The Founder-only schema migrations are in the feature branch and have passed isolated PostgreSQL CI; they are not applied to live Supabase. See [ADR 0022](docs/architecture/decisions/0022-no-app-login-private-network-access.md), [ADR 0024](docs/architecture/decisions/0024-private-founder-runtime-tailscale-serve.md), [Founder-only product scope](docs/product/FOUNDER-ONLY-PRODUCT-SCOPE.md) and the [engineering master record](docs/engineering/PROJECT-STATUS.md).
+
+
+A personal AI-powered company operating system for one founder/operator to run a portfolio of products and projects with AI executives, managers and specialist employees. The system should help its owner operate the full company lifecycle—from deciding what to build, to engineering, marketing, content/editing, finance, operations and reviewing outcomes—with clear human control and evidence-backed execution.
+
+## Run the local founder workspace
+
+The local UI supports project portfolio management, task tracking, AI workforce role profiles, a date-aware Today queue, a founder overview, daily Markdown briefs and JSON backup/restore. Browser storage remains the local cache and recovery source. The main workspace can explicitly upload or sync to the private cloud API after the Founder database runtime is configured; that connection is not live yet.
+
+**Requirements:** Node.js `26.14.0` (see `.nvmrc`).
+
+```bash
+git clone https://github.com/baMuShadowHunter/ai-company-os.git
+cd ai-company-os
+git switch dev
+npm install
+npm run start
+```
+
+Open [http://127.0.0.1:4317](http://127.0.0.1:4317).
+
+The Founder workspace also includes **Personal Planner** for tasks, events/meetings, timed reminders and notes. A versioned server API and PostgreSQL repository are implemented, with a separate local backup/import flow and optimistic conflict checks. Planner cloud saves are unavailable until the private database connection is configured; it is not synchronized with Google Calendar, Google Tasks or Google Keep. Background notifications and recurring schedules are not included yet.
+
+Keep the terminal running while using the workspace. The server binds to loopback only; it is not exposed to your network. Export a JSON backup regularly. Browser local storage is not cloud sync and can be lost if browser data is cleared.
+
+**Current limitations:** The live Supabase project still contains the older identity/workforce/RBAC foundations; they are not the runtime model for the current Founder-only application. The new private `company_os` workspace, Planner and Founder/AI actor-approval migrations exist in the feature branch and pass isolated PostgreSQL CI, but have not been applied to live Supabase. The local Fastify server and Vercel Node functions use a server-derived singleton Founder context; without a restricted `DATABASE_URL`, the APIs return a safe 503 and data remains browser-local. The Founder approval domain, PostgreSQL repository, Founder-only inbox/decision API and RLS proofs are implemented and CI-tested in the branch, but cannot operate against live data until the approved private database runtime is connected. No AI execution runtime is active to submit approval requests or execute approved actions. The private Tailscale device boundary is proposed but not configured. Provider integrations and the Knowledge Factory are not live. Do not enter private Founder records into the public Preview or expose secrets.
+
+More details: [Local founder workspace guide](docs/guides/local-founder-workspace-v0.1.md).
+
+## Technology stack (verified current state)
+
+| Layer | Current implementation | Maturity |
+|---|---|---|
+| Browser UI | React 19 + TypeScript + Vite at `/app/`; legacy HTML/CSS/vanilla JS remains at `/` during migration | Local cache, explicit versioned cloud upload/sync UI, Preview built; live DB sync awaits private server configuration |
+| Runtime | Node.js 26.14+ | Implemented |
+| Backend language | TypeScript 5.9, strict mode | Implemented |
+| HTTP API | Fastify 5 | Implemented |
+| Database | Supabase PostgreSQL | Founder workspace, Planner and actor-based approval schema/migrations are CI-tested in the feature branch; not applied to live Supabase; restricted runtime credential not configured |
+| App access | No Company OS login in this phase | Founder/actor context comes from the private database bootstrap; private tailnet access is proposed but not configured. Legacy Supabase Auth/organization membership code is deferred and not wired into the new Founder runtime |
+| Object storage | Supabase private Storage | Private bucket and server adapter foundation; resource authorization and artifact API integration remain |
+| AI provider | Gemini Developer API | Workforce role-design adapter; API key/model configuration and a live request are not yet verified |
+| Tests | Node.js test runner, JavaScript `.mjs` tests, PostgreSQL integration proofs | Implemented; CI is the authoritative check |
+
+**Why GitHub may show JavaScript:** automated tests use `.mjs`, and the legacy workspace at `/` remains HTML/CSS/vanilla JavaScript while the React + TypeScript app at `/app/` is the active frontend pilot. Backend and application/domain layers are TypeScript `.ts`. The React migration is underway, not complete across every surface.
 
 ## Product direction
 
-The intended system should support:
+This is one Founder-owned private operating system, not a multi-tenant SaaS product in the current phase. It must be flexible enough to manage different kinds of work without being hardcoded to one product, company or industry.
 
-- A human CEO command center for goals, tasks, decisions, approvals, and reports.
-- An organization model with AI managers and specialist agents, configurable by role and project.
-- Project planning, task delegation, dependencies, execution tracking, reviews, and evidence-backed completion reports.
-- Work against existing software repositories, including code investigation, isolated changes, tests, and pull requests.
-- Shared company knowledge, project context, durable memory, and searchable decisions/documents.
-- Explicit permissions, budgets, audit trails, and human approval for consequential actions.
-- A later Claude Code handoff for independent review, refinement, and ongoing maintenance.
+It should support:
+
+- A founder/CEO workspace for goals, portfolio health, priorities, decisions, approvals, budgets and reports.
+- A configurable AI workforce representing executive responsibilities (such as CTO, CFO, COO and CMO), department managers and specialist employees. Titles describe responsibilities; permissions remain explicit and separately enforced.
+- A portfolio containing existing products, ongoing projects, internal initiatives, client/work engagements where applicable, and new products built from scratch.
+- Different project workstreams, including product discovery, research, software engineering, design, marketing, sales, finance, operations, documentation, media/content creation and editing.
+- Project-specific context, teams, plans, deliverables, repositories, tools, budgets, timelines and access boundaries.
+- Manager-led planning and delegation, specialist execution, independent review, evidence collection and CEO reporting.
+- Shared company knowledge and durable memory, with project context kept distinct where needed and source permissions respected.
+- Integrations with existing tools and products, while keeping the OS as the control plane for priorities, work, approvals and reporting.
+- Human approval for consequential actions, configurable budgets, least-privilege access and auditable external actions.
+
+## Operating model
+
+1. The owner sets company goals, priorities and constraints.
+2. The OS turns those into initiatives, projects and measurable work.
+3. AI executives/managers propose plans and coordinate specialist employees.
+4. Specialists execute within explicit task, project, tool and budget scopes.
+5. Deterministic checks and independent review verify deliverables.
+6. The OS presents evidence, risks, costs, blockers and decisions to the owner.
+7. The owner approves high-impact actions and changes direction when needed.
+
+AI roles are configurable workforce capabilities, not a claim that autonomous agents or a complete executive team are already implemented.
+
+## Product boundaries
+
+- The first intended operating environment is owner-controlled and may begin as a single-owner workspace. Do not assume public SaaS tenancy, billing, customer onboarding or multi-company administration is required.
+- Use projects, products and work-domain boundaries where they provide useful organization. Do not create company organizations, principal memberships or tenant/RBAC workflows in the current Founder-only phase.
+- Existing external products remain source systems for their own live operational data. The OS should integrate with them rather than pretend it owns or has synchronized data that it cannot verify.
+- A virtual office or visual org chart may help navigation later, but the core product is reliable work orchestration, portfolio/project management, shared knowledge, governance and reporting.
 
 ## Engineering principles
 
@@ -24,13 +90,113 @@ The intended system should support:
 6. Use least-privilege credentials, isolated execution environments, and human approval for high-impact actions.
 7. Never claim a task, test, deployment, or external action succeeded without verifiable evidence.
 
-## Current status
+## Delivery status\n\nSee [implementation progress and delivery roadmap v1](docs/product/implementation-progress-and-delivery-roadmap-v1.md) for the verified snapshot, completed foundations, missing capabilities, phased delivery gates and full Company OS acceptance flow.\n\n## Research and architecture status
 
-- Repository initialized on `main`.
-- Initial repository inspection found no existing source files; the repository was empty at the start of this work.
-- Architecture and implementation choices are not yet finalized.
-- See [`docs/research/landscape-2026-12-03.md`](docs/research/landscape-2026-12-03.md) for the first open-source landscape review.
+Research and proposed architecture are in progress. The `dev` branch contains domain and application prototypes, identity/organization context foundations, PostgreSQL proofs and project persistence work. These are bounded proofs, not a complete operating company product. No production-ready authentication provider, complete authorization engine, full project/task API, agent workforce runtime, workflow engine, Knowledge Factory or deployment stack has been completed. ADRs remain proposals unless explicitly marked otherwise.
+
+### Product charter
+
+- [Personal Company OS product charter v0.1](docs/product/personal-company-os-product-charter-v0.1.md) — owner, portfolio, AI workforce, operating model, boundaries and staged outcomes.
+
+### Research
+
+- [Platform stack evaluation v0.1](docs/research/platform-stack-evaluation-v0.1.md) — API, frontend, authentication, database, contracts and workspace candidates with provisional recommendations.
+- [Initial open-source landscape](docs/research/landscape-2026-12-03.md)
+- [External product, open-source and UX audit](docs/research/external-product-and-ux-audit-2026-12-04.md)
+- [GitHub project landscape](docs/research/github-project-landscape-2026-12-03.md)
+- [Source-code architecture audit](docs/research/source-code-architecture-audit-2026-12-03.md)
+- [Execution boundary deep dive](docs/research/execution-boundary-deep-dive-2026-12-03.md)
+- [Execution boundary, lease recovery and GitHub authority — deep dive 2](docs/research/execution-boundary-deep-dive-2-2026-12-03.md)
+- [Knowledge Factory architecture research](docs/research/knowledge-factory-architecture-research-2026-12-03.md)
+- [Knowledge storage and connector options](docs/research/knowledge-storage-and-connectors-2026-12-03.md)
+- [Task lease and recovery source audit](docs/research/task-lease-and-recovery-source-audit-2026-12-03.md)
+- [OpenHands Agent Canvas execution-boundary review](docs/research/openhands-agent-canvas-execution-boundary-2026-12-03.md)
+- [OpenHands runtime source verification](docs/research/openhands-runtime-source-verification-2026-12-03.md)
+- [Domain modeling and authorization research](docs/research/domain-modeling-and-authorization-2026-12-03.md)
+- [Orchestration engine comparison: LangGraph.js vs Temporal vs DB state machine](docs/research/orchestration-engine-comparison-2026-12-03.md)
+- [First executable stack compatibility research](docs/research/first-executable-stack-compatibility-v0.1.md)
+- [Runtime worker identity model review](docs/research/runtime-worker-identity-model-review-2026-12-03.md)
+- [Worker credential protocol comparison](docs/research/worker-credential-protocol-comparison-2026-12-03.md)
+
+### Architecture model
+
+- [Database schema blueprint v0.1 — first coding workflow](docs/architecture/database-schema-blueprint-v0.1.md)
+- [Identity and authorization implementation contract v1](docs/architecture/identity-and-authorization-implementation-contract-v1.md)
+- [Domain state-transition and concurrency test contract v1](docs/architecture/domain-state-transition-and-concurrency-test-contract-v1.md)
+- [Company OS domain model v1](docs/architecture/domain-model-v1.md)
+- [Logical entity relationship model v1](docs/architecture/logical-entity-relationship-model-v1.md)
+- [Authorization matrix v1](docs/architecture/authorization-matrix-v1.md)
+- [PostgreSQL tenant isolation and RLS contract v1](docs/architecture/postgresql-tenant-isolation-rls-contract-v1.md)
+- [Reliable event delivery and idempotency contract v1](docs/architecture/reliable-event-delivery-and-idempotency-contract-v1.md)
+- [Knowledge connector contract v1](docs/architecture/knowledge-connector-contract-v1.md)
+- [Control-plane and execution API contracts v1](docs/architecture/control-plane-execution-api-contract-v1.md)
+- [Core state machines v1](docs/architecture/state-machines-v1.md)
+- [Execution runtime contract v1](docs/architecture/execution-runtime-contract-v1.md)
+
+### Security and decisions
+
+- [Initial threat model](docs/security/threat-model-v1-2026-12-03.md)
+- [ADR 0001–0010](docs/architecture/decisions/) — proposed decisions; none are approved solely by being documented.
+
+### Product and UX
+
+- [CEO Workspace low-fidelity wireframes v0.1](docs/product/ceo-workspace-wireframes-v0.1.md)
+- [CEO Workspace UI/UX blueprint v0.1](docs/product/ceo-workspace-ux-blueprint-v0.1.md)
+- [MVP vertical slice v0.1](docs/product/mvp-vertical-slice-v0.1.md)
+- [UI-to-API contract and repository structure gap audit v0.1](docs/architecture/ui-api-contract-and-repository-structure-gap-audit-v0.1.md)
+- [API foundation execution plan v0.1](docs/architecture/api-foundation-execution-plan-v0.1.md)
+
+### Legacy organization-scoped Project/Task API (deferred)
+
+The existing `/api/v1/projects` and `/api/v1/tasks` endpoints/repositories are legacy organization/principal-scoped prototypes. They depend on the previous bearer-token and membership model and are deliberately not wired into the new Founder-only Fastify server. Do not configure or use them as a shortcut for the single-workspace schema. The current Founder APIs are `GET/PUT /api/v1/workspace` and `GET/PUT /api/v1/personal-planner`; they derive one Founder context from the private database bootstrap function and return `503 FOUNDER_DATABASE_NOT_CONFIGURED` until the restricted server-side database connection is configured.
+
+### Implementation records
+
+- [Supabase private Storage foundation v0.1](docs/implementation/supabase-private-storage-foundation-v0.1.md) — private artifact storage foundation; object access remains denied until authenticated resource authorization is integrated.
+- [Supabase Storage adapter v0.1](docs/implementation/supabase-storage-adapter-v0.1.md) — server-only private-bucket uploads and short-lived signed downloads, with resource authorization still required at the application boundary.
+
+See [implementation records](docs/implementation/README.md) for the exact scope and evidence of completed prototypes and proofs. Passing a proof does not imply production readiness.\n\n- [Company work-plan validation v0.1](docs/implementation/company-work-plan-validation-v0.1.md) — deterministic validation gate for manager-proposed multi-department work plans.
+- [Manager planning application service v0.1](docs/implementation/manager-planning-service-v0.1.md) — authorized, provider-neutral manager proposal flow that pauses for CEO review.
+- [Workforce profile domain core v0.1](docs/implementation/workforce-profile-domain-core-v0.1.md) — versioned role/profile lifecycle separate from principal identity.
+- [Workforce profile application service v0.1](docs/implementation/workforce-profile-application-service-v0.1.md) — authorized role management, principal assignment and reporting-line validation.
+- [Workforce profile PostgreSQL persistence proof v0.1](docs/implementation/workforce-profile-postgresql-persistence-proof-v0.1.md) — tenant-isolated workforce positions and charter history.
 
 ## Decision policy
 
-No framework, base repository, runtime, database, or deployment choice is considered approved merely because it appears in an early research note. Final decisions require a documented comparison against the product requirements, maintenance status, security model, compatibility, and license.
+No framework, base repository, runtime, database, or deployment choice is considered approved merely because it appears in an early research note. Final decisions require a documented comparison against the personal operating requirements, maintenance status, security model, compatibility, and license.
+
+## Branch policy
+
+- Research, architecture and implementation work happens on `dev`.
+- `main` remains the stable branch.
+- Changes reach `main` only through a reviewed pull request and explicit CEO approval.
+
+
+## Founder workspace frontend
+
+The existing workspace remains available at `/` while the React + TypeScript + Vite migration proceeds. The first React slice is available at `/app/` after a production build.
+
+- `npm run dev` starts the React workspace on `http://127.0.0.1:4317/app/`.
+- `npm run dev:api` starts the Fastify API on `http://127.0.0.1:4318`.
+- The legacy workspace remains available at `http://127.0.0.1:4317/legacy` during development.
+- `npm run build` creates the production frontend in `dist/`; the Fastify server serves it under `/app/`.
+- Both UIs share the existing `company-os.local.v1` browser data and `company-os-backup-v1` backup format.
+
+The React workspace now has a versioned Founder cloud document API and explicit upload/replace/sync flow, but the live database connection is not configured yet. Until the restricted server-side `DATABASE_URL` and approved private-host deployment exist, the browser copy remains the usable local cache. The Vercel Preview is staging only. AI employee execution and Knowledge Factory are not live. See [Founder persistence inventory](docs/architecture/FOUNDER-PERSISTENCE-REFACTOR-INVENTORY.md), [ADR 0023](docs/architecture/decisions/0023-founder-single-workspace-persistence.md) and [ADR 0024](docs/architecture/decisions/0024-private-founder-runtime-tailscale-serve.md).
+
+
+### Browser verification
+
+- `npm run test:e2e` runs Chromium end-to-end checks against the Vite development server and local API so the suite can exercise explicitly development-only browser-storage flows. Production-mode browser-write refusal is covered separately by frontend regression tests. The suite covers workspace navigation, project/task creation, backup restore confirmation, workforce charter creation, CEO decision approval, manager-plan approval boundaries, cloud import/conflicts, mobile layout and automated WCAG 2.1 AA rules.
+- The browser suite is part of the single GitHub Actions validation run for each substantial application batch. The current seven-test suite passed in CI run #266. These automated checks are not a full manual accessibility audit or real-device matrix. Supabase sign-in and identity API calls are mocked in the browser test; no live Supabase account or database is used by CI.
+
+
+### Deferred legacy Supabase identity prototype (not the current access path)
+
+The repository contains an earlier Supabase Auth / principal-membership prototype. It is not the current Founder-only runtime and must not be re-enabled as a shortcut:
+
+- No Company OS sign-in, browser bearer token, password flow or Supabase browser Auth is required in this phase.
+- The new local Fastify server and Vercel Node functions resolve the singleton Founder context from the private `company_os.bootstrap_founder_context()` database function.
+- Legacy organization-scoped routes and repositories remain isolated as deferred code. They must be refactored to workspace/actor IDs before they are used by the Founder UI.
+- The new runtime rejects legacy Supabase browser-auth variables and `FOUNDER_WORKSPACE_ID` / `FOUNDER_PRINCIPAL_ID` environment aliases. Only a restricted TLS-protected `DATABASE_URL` is accepted server-side.
+- The live Supabase project still has only the initial eight migrations. The new Founder migrations are not applied; no live database connection is configured in Vercel.

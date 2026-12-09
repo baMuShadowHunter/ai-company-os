@@ -402,7 +402,7 @@ export default function App() {
     } catch (error) { setNotice(error instanceof Error ? error.message : "The backup could not be read."); }
     finally { input.value = ""; }
   };
-  const confirmRestore = () => {
+  const confirmRestore = async () => {
     if (!restorePreview) return;
     try {
       if (workspace.recovery && workspace.recovery.raw !== null) {
@@ -410,19 +410,31 @@ export default function App() {
       } else if (!workspace.recovery) {
         download("company-os-pre-restore-safety-" + today + ".json", backupEnvelope(state));
       }
+      if (cloud.status === "linked") {
+        const saved = await writeCloudWorkspace(cloud.version, restorePreview.state);
+        window.localStorage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(restorePreview.state));
+        setWorkspace({ state: restorePreview.state, recovery: null });
+        setCloud({ status: "linked", version: saved.version, document: saved });
+        setRestorePreview(null);
+        setNotice("Backup restored to the private cloud workspace. The previous browser copy was downloaded.");
+        return;
+      }
       window.localStorage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(restorePreview.state));
       setWorkspace({ state: restorePreview.state, recovery: null });
       setRestorePreview(null);
-      setNotice("Backup restored. The previous data safety copy was downloaded.");
+      setNotice("Backup restored in this browser. Cloud storage is not linked, so this restore has not been uploaded.");
     } catch (error) {
-      setNotice("Restore failed; the current workspace remains available. " + (error instanceof Error ? error.message : ""));
+      if (error instanceof Error && "currentVersion" in error) await refreshCloud();
+      setNotice("Restore failed or the cloud changed during restore; the current workspace remains available. " + (error instanceof Error ? error.message : ""));
     }
   };
   const resetRecovery = () => {
     if (!workspace.recovery || !window.confirm("Permanently clear this browser's saved Company OS value and start a new empty workspace? Export the original value first if it is available. This cannot be undone.")) return;
     try {
       window.localStorage.removeItem(WORKSPACE_STORAGE_KEY);
-      setWorkspace(readWorkspace(window.localStorage)); setNotice("A new empty local workspace is ready.");
+      setWorkspace(readWorkspace(window.localStorage));
+      if (cloud.status === "linked") setCloud({ status: "conflict", version: cloud.version, document: cloud.document });
+      setNotice("A new empty browser workspace is ready. The cloud copy, if any, has not been changed.");
     } catch (error) { setNotice("The saved value could not be reset. " + (error instanceof Error ? error.message : "")); }
   };
 

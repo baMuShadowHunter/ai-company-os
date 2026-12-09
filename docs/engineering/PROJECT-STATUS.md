@@ -1634,3 +1634,54 @@ Do not switch the Vercel Production Branch to `dev` or a feature branch yet. The
 The Founder-private-access guide on `feat/founder-no-app-login` was updated in commit `51501de2a6d3bfb91c409251c68e7c615189600e` to record the same evidence and the warning not to change production branch settings before review.
 
 No Vercel settings, deployment, DNS, Git branch, production database or application data were changed by this checkpoint.
+
+
+## 2026-12-09 connected Vercel inspection — exact deployment and asset/API results
+
+This is the latest connected-account inspection and supersedes the earlier statement that direct deployment retrieval was unavailable.
+
+### Vercel project and production alias
+
+- Connected Vercel team: `bamu2`; project `ai-company-os`, ID `prj_1M65m5s2ouwuSdu2qE9PfrS87RwR`.
+- The supplied screenshot's Production/Ready deployment was `dpl_Ew4oCCcbygtj8cgdaUtRetMafSt6`, `main@478f1452f121252d2519d3e7aa63d0b8bd2fee5e`.
+- Supplied alias `https://ai-company-os-kappa-three.vercel.app/` returned HTTP **404 NOT_FOUND**.
+- Its build event log clones `main@478f145`, runs `vercel build`, then reports `Build Completed in /vercel/output [31ms]`; it has no dependency install or app build. Combined with the seven-file main tree, this production deployment does not contain/build the current app.
+- No production branch, alias, DNS, Vercel environment variable or project setting was changed.
+
+### Preview deployment and asset-path correction
+
+- Previous Founder preview `dpl_HHsDQRwvwhfrfG6nvf2UMy8JnuXE` built from `feat/founder-no-app-login@51501de2a6d3bfb91c409251c68e7c615189600e`. Root HTML returned 200 but referenced `/app/assets/index-Dm7bhuKb.js` and `/app/assets/index-Cs6VlnLB.css`; those asset paths returned 404. The corresponding files were served at `/assets/...`.
+- Changed `vite.config.ts` `base` from `/app/` to `/` on `feat/founder-no-app-login`, commit `288c07747fd371b6a603fdd15746344cc96fbd4d`.
+- Vercel created Preview `dpl_815X1Gwk8G1k4Py6eLwPab7PWNL3`, state **READY**, for the exact code commit above: [Founder feature preview](https://ai-company-pbibp9o1y-bamu2.vercel.app/).
+- Verified new preview root HTTP 200; HTML references `/assets/index-Dm7bhuKb.js` and `/assets/index-Cs6VlnLB.css`; both assets HTTP 200. This fixes the verified static asset-path mismatch. This was a preview-only source change; no Production alias promotion occurred.
+- Updated [private HTTPS deployment guide](https://github.com/baMuShadowHunter/ai-company-os/blob/feat/founder-no-app-login/docs/guides/private-https-deployment.md) in commit `942ccb4e46b19ec996bfa5a80478d8840cc26779` with connected deployment details, access configuration and remaining gaps.
+
+### Verified backend and persistence failures on Preview
+
+- The deployed feature-branch JS bundle contains browser storage key `company-os.local.v1` and UI copy `Local workspace` / `Saved in this browser.` Main workspace projects/tasks/people/decisions/plans therefore remain browser-local in this build.
+- The same bundle calls `/api/v1/personal-planner` for Planner GET/PUT.
+- On the new Preview, `/api/v1/personal-planner`, `/api/v1/health` and `/health` all return HTTP **404 NOT_FOUND**.
+- Build logs show the deployment runs `npm run build` → `vite build` and deploys static output. It does not compile/deploy the Fastify process in `src/interfaces/http/server.ts` as a Vercel API/function. The Fastify server remains a loopback-bound Node service.
+- Consequently the preview is not a usable cloud-backed Company OS: the static bundle/asset delivery is fixed, but its API routes are absent and the main records are still local-only. No private Founder data should be entered until the API and access boundary are in place.
+- Vercel build logs warn that `package.json` expects Node `>=26.14.0 <27` but the build image reports `v26.13.1`; build was READY despite `EBADENGINE`. Treat this as a release compatibility warning to resolve.
+
+### Vercel access settings read
+
+The project details response reported SSO protection enabled with deployment mode `all_except_custom_domains`, password protection disabled, and trusted-IP restriction disabled. This configuration has not been independently acceptance-tested for approved-device access or rejection of a non-enrolled device. It must not be treated as proof that Vercel currently meets the requested private HTTPS boundary.
+
+### Current corrected status
+
+| Layer | Verified status |
+|---|---|
+| Vercel project | Exists and connected |
+| Supplied Production alias | HTTP 404; not serving app |
+| Feature Preview root + static JS/CSS | HTTP 200 after Vite base fix |
+| Frontend no-app-login build | Present in Founder feature Preview |
+| Main workspace data persistence | Browser localStorage only |
+| Planner API on Vercel Preview | HTTP 404; no backend function deployed |
+| Single-Founder database schema | Not implemented end-to-end |
+| Private HTTPS device boundary | Settings inspected; device acceptance not proven |
+| Production release / alias promotion | Not done |
+
+The next Vercel work is not a production branch switch. First complete the Founder-only persistence/backend refactor, choose a supported private runtime topology (serverless API with tested lifecycle or a separately hosted always-on Fastify service behind a private gateway), resolve the asset/runtime build warnings, verify protected access from both devices and an unapproved device, then stage and test a Preview before requesting production-release approval.
+

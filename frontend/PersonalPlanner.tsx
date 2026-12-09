@@ -21,10 +21,6 @@ interface PlannerDocument {
   version: number;
   updatedAt: string | null;
 }
-interface Props {
-  accessToken: string;
-  organizationId: string;
-}
 interface LocalBackup {
   format: "company-os-planner";
   version: 1;
@@ -71,7 +67,7 @@ function sortBySchedule(items: PlannerItem[]): PlannerItem[] {
     a.title.localeCompare(b.title));
 }
 
-export function PersonalPlanner({ accessToken, organizationId }: Props) {
+export function PersonalPlanner() {
   const [document, setDocument] = useState<PlannerDocument>(emptyDocument);
   const [selectedDate, setSelectedDate] = useState(todayKey);
   const [loading, setLoading] = useState(true);
@@ -90,17 +86,15 @@ export function PersonalPlanner({ accessToken, organizationId }: Props) {
   const [details, setDetails] = useState("");
 
   const headers = useMemo(() => ({
-    authorization: "Bearer " + accessToken,
-    "x-organization-id": organizationId,
     accept: "application/json",
     "content-type": "application/json",
-  }), [accessToken, organizationId]);
+  }), []);
 
   const load = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
-      const response = await fetch("/api/v1/personal-planner", { headers, cache: "no-store" });
+      const response = await fetch("/api/v1/personal-planner", { headers, cache: "no-store", credentials: "same-origin" });
       if (!response.ok) throw new Error(await readError(response));
       const result = await response.json() as { document: PlannerDocument };
       setDocument(result.document);
@@ -133,6 +127,7 @@ export function PersonalPlanner({ accessToken, organizationId }: Props) {
       const response = await fetch("/api/v1/personal-planner", {
         method: "PUT",
         headers,
+        credentials: "same-origin",
         body: JSON.stringify({ expectedVersion: document.version, items: nextItems }),
       });
       if (response.status === 409) {
@@ -179,7 +174,7 @@ export function PersonalPlanner({ accessToken, organizationId }: Props) {
     const next = editingId
       ? document.items.map((row) => row.id === editingId ? item : row)
       : [item, ...document.items];
-    if (await persist(next, editingId ? "Planner entry updated and synced." : "Planner entry saved to your cloud account.")) {
+    if (await persist(next, editingId ? "Planner entry updated and synced across devices." : "Planner entry saved to your private workspace.")) {
       setSelectedDate(item.date || selectedDate);
       resetForm();
     }
@@ -209,7 +204,7 @@ export function PersonalPlanner({ accessToken, organizationId }: Props) {
   };
 
   const remove = async (item: PlannerItem) => {
-    if (!window.confirm("Delete “" + item.title + "” from your cloud Planner?")) return;
+    if (!window.confirm("Delete “" + item.title + "” from your private Planner?")) return;
     const next = document.items.filter((row) => row.id !== item.id);
     if (await persist(next, "Planner entry deleted.")) {
       if (editingId === item.id) resetForm();
@@ -245,7 +240,7 @@ export function PersonalPlanner({ accessToken, organizationId }: Props) {
     if (!localItems || newLocalItems.length === 0) return;
     const existingCount = localItems.length - newLocalItems.length;
     if (!window.confirm(
-      "Import " + newLocalItems.length + " new local Planner entries into the cloud? " +
+      "Import " + newLocalItems.length + " new local Planner entries into the private workspace? " +
       existingCount + " entries with IDs already present in the cloud will be left unchanged. " +
       "Your browser-local backup will not be deleted."
     )) return;
@@ -282,9 +277,9 @@ export function PersonalPlanner({ accessToken, organizationId }: Props) {
     <section className="panel personal-planner-panel" aria-labelledby="personal-planner-title">
       <div className="panel-heading">
         <div>
-          <span className="eyebrow">CLOUD-SYNCED · YOUR PRIVATE PLANNER</span>
+          <span className="eyebrow">SHARED PRIVATE WORKSPACE · SYNCED</span>
           <h2 id="personal-planner-title">Personal Planner</h2>
-          <p>Tasks, events, reminders and notes saved to your account and available on your other signed-in devices.</p>
+          <p>Tasks, events, reminders and notes are saved on the private server and shared across your signed-in devices.</p>
         </div>
         <button className="button secondary compact" type="button" onClick={() => void load()} disabled={loading || saving}>Refresh</button>
       </div>
@@ -293,7 +288,7 @@ export function PersonalPlanner({ accessToken, organizationId }: Props) {
         <div><strong>{openCount}</strong><span>Open items</span></div>
         <div><strong>{document.version}</strong><span>Cloud version</span></div>
       </div>
-      {loading && <p role="status">Loading your cloud Planner…</p>}
+      {loading && <p role="status">Loading your shared Planner…</p>}
       {error && <p className="auth-message error" role="alert">{error}</p>}
       {notice && <p className="auth-message success" role="status">{notice}</p>}
 
@@ -333,14 +328,14 @@ export function PersonalPlanner({ accessToken, organizationId }: Props) {
       </div>
 
       <div className="personal-planner-import">
-        <div><h3>Bring over this browser’s Planner</h3><p>Review local entries and explicitly merge new IDs into the cloud. Existing cloud entries are never replaced by this import.</p></div>
+        <div><h3>Bring over this browser’s Planner</h3><p>Review local entries and explicitly merge new IDs into the cloud. Existing existing workspace entries are never replaced by this import.</p></div>
         <div className="personal-planner-import-actions">
           <button className="button secondary" type="button" onClick={inspectLocal}>Inspect local entries</button>
           {localItems && <span>{localItems.length} local · {newLocalItems.length} new · {localItems.length - newLocalItems.length} already in cloud</span>}
           {localItems && newLocalItems.length > 0 && <button className="button primary" type="button" onClick={() => void importLocal()} disabled={saving}>Import {newLocalItems.length} entries</button>}
         </div>
       </div>
-      <p className="personal-planner-footnote">Saved to the AICompany database for your verified principal. Changes use a version check so an older phone or browser cannot silently replace newer work. The browser-local source is kept until you choose to manage it separately.</p>
+      <p className="personal-planner-footnote">Saved in your personal workspace database. Changes use a version check so an older phone or browser cannot silently replace newer work. The browser-local source stays on this device until you explicitly choose to import it.</p>
     </section>
   );
 }

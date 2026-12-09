@@ -1840,3 +1840,69 @@ This checkpoint supersedes the earlier state that only the Personal Planner API 
 7. Only after private access, live database persistence, backup/restore, RLS and cross-device acceptance pass should production branch/alias promotion be considered.
 
 No production Vercel settings, aliases, DNS, database schema, RLS policy, secrets, user data, or Git merge were changed in this work. The system is not yet a completed cloud-synced or private remote-access Company OS.
+
+
+## 2026-12-09 — Local Fastify runtime aligned and latest Founder Preview verified
+
+This checkpoint supersedes the earlier statement that only the Vercel Planner function existed or that the local Fastify server still needed legacy Founder organization/principal IDs.
+
+### Application and local-runtime changes
+
+- The current Founder feature branch uses a database-enforced singleton workspace and internal typed actors in the private `company_os` schema. Workspace and actor IDs are derived by `company_os.bootstrap_founder_context()`; browser-provided IDs are not authoritative.
+- The new private schema contains a versioned Planner document and a versioned JSONB snapshot for the five main workspace collections: projects, tasks, people/AI workforce profiles, CEO decisions and plans.
+- The full workspace snapshot preserves source record IDs, browser `workspaceId` provenance, original properties and unrecognized future fields. The database singleton workspace ID remains the access boundary.
+- The main React UI has explicit cloud states (checking, empty, linked, conflict, unavailable). Empty cloud requires user-confirmed first upload and a downloaded backup. If local and cloud copies differ, the UI shows a conflict; it does not silently select or replace either copy. Each save uses optimistic versions, and concurrent local edits are preserved.
+- The feature branch includes browser tests for initial upload, no automatic overwrite, cloud/local conflict handling, linked edits, and edits during an in-flight upload/restore.
+- Local `src/interfaces/http/server.ts` now uses the standalone Founder runtime config with only `DATABASE_URL`; it does not wire the legacy organization/principal Project/Task/Workforce/Approval repositories. Local Fastify routes provide the same Founder workspace and Planner APIs as Vercel, using the server-derived Founder context.
+- With no database connection configured, local Fastify and Vercel return explicit HTTP **503** `FOUNDER_DATABASE_NOT_CONFIGURED` for the Founder workspace and Planner routes. They do not return 404 or silently fall back to membership-scoped data.
+
+### Exact validation and deployment evidence
+
+- Application code SHA: `9f23b989d464bb5f8d065adff4c813e84db6d6db`.
+- GitHub Actions [#48239390978](https://github.com/baMuShadowHunter/ai-company-os/actions/runs/48239390978) completed **successfully** on that exact code SHA. TypeScript, frontend build, domain/HTTP tests, browser interaction/accessibility tests, Founder singleton and JSONB schema/RLS/CAS PostgreSQL proofs, and all existing isolated PostgreSQL proof jobs passed.
+- Vercel Preview deployment `dpl_71GhmhEupTxZePDDRoDugaUyeWKG` is **READY** for the same code SHA: [https://ai-company-5vc0i8d5l-bamu2.vercel.app/](https://ai-company-5vc0i8d5l-bamu2.vercel.app/).
+- Live HTTP checks on that exact Preview:
+  - `/`: HTTP 200
+  - `/app/`: HTTP 200
+  - actual JS asset `/app/assets/index-DaZ4aoyF.js`: HTTP 200
+  - actual CSS asset `/app/assets/index-Cs6VlnLB.css`: HTTP 200
+  - `/api/v1/workspace`: HTTP 503, `FOUNDER_DATABASE_NOT_CONFIGURED`
+  - `/api/v1/personal-planner`: HTTP 503, `FOUNDER_DATABASE_NOT_CONFIGURED`
+- Vercel environment inventory remains empty: `envs: []`, `hiddenProductionEnvCount: 0`. This means both Node functions execute but cannot connect to the database; cloud persistence is not yet live.
+- After the validated application SHA, the feature branch received `da80a9df42e45d24b9fa9e376eea167968236ac4` (deployment-guide runtime configuration correction) and `746fc86b3d944d07456ffedfb1004c5be1ba0674` (this exact runtime/verification guide addendum). Those documentation commits do not change the validated application code.
+- Temporary validation PRs were closed unmerged. Main implementation PR #25 remains open/draft/unmerged.
+
+### Live account and database boundaries rechecked
+
+- GitHub, Vercel and Supabase control-plane connectors continue to work. No connector OAuth disconnection was identified.
+- Supabase `AICompany` still has only the eight initial migrations; neither `20261209000100_founder_workspace_foundation.sql` nor `20261209000200_founder_workspace_document.sql` has been applied to live Supabase.
+- The live roles remain: `company_os_backend` LOGIN/NOBYPASSRLS; `company_os_runtime` NOLOGIN/NOBYPASSRLS; `postgres` CREATEROLE/BYPASSRLS. No live roles/grants were changed.
+- Supabase's critical RLS-disabled `public.permission_catalog` advisory remains open. No RLS policy or Auth setting was changed.
+- Vercel project SSO protection is enabled only for `all_except_custom_domains`; trusted-IP restriction and password protection are disabled. This is not proof of the required private device boundary. No private network gateway, approved-device allowlist or non-enrolled-device denial has been verified.
+- The GitHub repository remains public. No repository visibility, production domain/alias, Production branch, Vercel secret, live database schema/data, RLS, DNS, or Production deployment was changed.
+
+### Current implementation boundary and next steps
+
+| Area | Verified state |
+|---|---|
+| Founder workspace persistence model | Implemented as one versioned JSONB snapshot plus a structured Planner table in the private schema branch |
+| Local Fastify API | Aligned to the same Founder bootstrap/runtime; CI tested |
+| Vercel workspace and Planner functions | Deployed in Preview; both execute and safely return 503 without DB URL |
+| CI | Passed on application SHA `9f23b989...` |
+| Live Preview UI and asset routing | HTTP 200 |
+| Vercel server-side `DATABASE_URL` | Not configured |
+| Live Supabase Founder migrations | Not applied |
+| Main browser workspace data import | Not done; user-confirmed upload UI exists |
+| Old normalized Project/Task/Workforce/Approval/Import repositories | Still carry legacy organization/principal/membership assumptions; not the accepted final Founder model |
+| Private HTTPS and device allowlist | Not configured or acceptance-tested |
+| Production release | Not done |
+
+1. Complete backup/restore readiness for the live Supabase project and review both new migrations, grants and RLS policy behavior against the actual project before any production DDL. The isolated PostgreSQL proof is not a substitute for live approval.
+2. Choose and implement the private laptop/phone gateway with explicit device allowlisting. Verify approved devices and deny a non-enrolled device. Do not rely on SSO protection that excludes custom domains.
+3. Only after private access and migration approval, configure the restricted TLS-protected `DATABASE_URL` as a server-side Preview secret. Never put it in chat, Git or a browser-visible variable.
+4. Verify Preview DB bootstrap, workspace and Planner GET/PUT, version conflicts, backup/restore and actual cross-device behavior.
+5. Review whether structured normalized tables are needed for each workspace domain beyond the current lossless JSONB snapshot. Replace legacy organization/membership-bound repositories only through a deliberate Founder-only schema and tests; do not seed one org/member as a shortcut.
+6. Import existing browser state only after explicit Founder action, backup, validation and visible preview. No silent upload/overwrite.
+7. Only after private access, live database, RLS, backup/restore and cross-device acceptance pass should Production alias/branch changes be considered.
+
+The Company OS is **not yet a fully connected private cloud service**: the application routes are deployed and tested, but database runtime configuration and private device access remain unresolved. Production and live Supabase are unchanged.

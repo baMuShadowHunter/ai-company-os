@@ -1906,3 +1906,27 @@ This checkpoint supersedes the earlier statement that only the Vercel Planner fu
 7. Only after private access, live database, RLS, backup/restore and cross-device acceptance pass should Production alias/branch changes be considered.
 
 The Company OS is **not yet a fully connected private cloud service**: the application routes are deployed and tested, but database runtime configuration and private device access remain unresolved. Production and live Supabase are unchanged.
+
+
+## 2026-12-09 sync concurrency, local Fastify wiring and final test checkpoint
+
+- The Founder workspace application is now wired through both runtime forms: Vercel Node Functions (`api/v1/workspace.ts`, `api/v1/personal-planner.ts`) and the local Fastify server. Both use the private database bootstrap to resolve the singleton workspace and Founder actor. Legacy `FOUNDER_WORKSPACE_ID` / `FOUNDER_PRINCIPAL_ID` aliases are rejected by the new runtime config.
+- The React workspace uses a single versioned JSONB snapshot for Projects, Tasks, AI Workforce profiles, CEO Decisions and Plans/Reviews. It preserves all five source collections and unknown fields. The browser's old workspace ID remains only as source provenance.
+- Cloud synchronization is explicit: first upload requires Founder confirmation and a safety backup; an existing differing cloud copy is shown as a conflict; changing the selected copy downloads a backup; version conflicts never overwrite a newer cloud snapshot. Local edits made during an in-flight upload/save/restore are detected and retained for review.
+- Added browser coverage for first upload, full collection preservation, avoiding automatic overwrite, linked saves and an edit made while first upload is pending. Corrected the local Fastify workspace API test fixture.
+- Exact successful GitHub Actions run: [#48239390978](https://github.com/baMuShadowHunter/ai-company-os/actions/runs/48239390978), code SHA `9f23b989d464bb5f8d065adff4c813e84db6d6db`. The full job passed runtime verification, dependency audit, TypeScript, Vite build, domain/HTTP tests, browser interaction/accessibility tests, the Founder singleton/schema/RLS/JSONB/CAS PostgreSQL proof, and existing isolated PostgreSQL proofs.
+- Subsequent branch head `746fc86b3d944d07456ffedfb1004c5be1ba0674` only adds deployment/status documentation; no executable code changed after the validated code SHA.
+- Vercel Preview [https://ai-company-5vc0i8d5l-bamu2.vercel.app/](https://ai-company-5vc0i8d5l-bamu2.vercel.app/) serves the app and JS/CSS assets with HTTP 200. Both `/api/v1/personal-planner` and `/api/v1/workspace` execute and return HTTP 503 `FOUNDER_DATABASE_NOT_CONFIGURED`.
+- Vercel project environment inventory remains empty. No restricted `DATABASE_URL` is configured. Supabase `AICompany` remains healthy and its live migration inventory remains at the eight initial Dec 4 migrations; the two new Founder migrations are not live.
+- Production alias `ai-company-os-kappa-three.vercel.app` remains unchanged on old `main@478f145` and still returns 404. PR #25 remains open/draft/unmerged. No production branch/alias change, migration, import, DNS, secret or RLS setting was changed.
+- The live Supabase RLS-disabled `public.permission_catalog` advisory remains unresolved; leaked-password-protection warning also remains. Do not change either without an approved policy plan.
+
+### Remaining work in order
+
+1. Obtain explicit approval for a live migration plan, after creating a backup and proving restore; apply Founder migrations only after review.
+2. Securely create/configure the restricted `company_os_backend` Preview connection string with TLS in Vercel's server-side environment settings. Never paste the connection string into chat, Git or browser-visible variables.
+3. Verify bootstrap, Planner and workspace CRUD against Preview, including two-device version conflicts, backup/restore and database outage handling.
+4. Test the actual Founder laptop and phone through the chosen private HTTPS access boundary and verify a non-enrolled device is denied. Vercel SSO configuration has been inspected but is not the same as an accepted enrolled-device policy.
+5. Upload the browser workspace only through the explicit backup-backed import flow after live Preview persistence is proven.
+6. Complete migration of remaining legacy repositories/approval/execution/knowledge domains away from organization/principal-membership assumptions.
+7. Only after all these gates pass, consider a reviewed Production deployment. No reliable completion date can be claimed yet.

@@ -1,97 +1,74 @@
-# Private HTTPS deployment guide
+# Private access deployment guide — no Company OS login
 
-**Status:** deployment template added; do not expose a live server yet  
-**Target:** one Founder account, one shared personal workspace, one always-on application instance  
-**Access:** laptop and phone through one private HTTPS domain
+**Status:** architecture only; not deployed  
+**Target:** one Founder, one private application instance, one canonical database  
+**Application login:** none in the current phase  
+**Remote access:** private network gateway only; no public unauthenticated endpoint
 
-## Deployment topology
+## Required topology
 
-`Laptop / phone → HTTPS domain → Caddy → private Fastify app container → Supabase PostgreSQL over TLS`
+`Founder laptop / phone → private network gateway with HTTPS → loopback-only app port → Fastify app → Supabase PostgreSQL over TLS`
 
-- Caddy is the only service with host-published ports (80/tcp, 443/tcp and 443/udp). It obtains and renews the HTTPS certificate.
-- The Fastify app listens on port 4317 inside the Docker network. The app port is not published on the host.
-- The application server uses a restricted `company_os_backend` PostgreSQL login. The browser never receives a database URL, Supabase service key, model key or owner password.
-- The database remains hosted on Supabase for this phase. The hosting provider for the application server and the domain have not been selected.
-- The same app instance and database are used by both devices. No multi-user, customer, membership or tenant setup is being deployed.
+A private overlay such as Tailscale Serve is one candidate for the gateway. It is not currently configured or selected. The Founder must be able to approve the device membership/access policy before remote access is enabled.
 
-## Files added
+## Non-negotiable boundary
 
-- `Dockerfile`: Node 26 production image; type-check, frontend build and unit/API tests run in the image build stage.
-- `compose.yaml`: private app network, reverse proxy, published HTTPS ports, health checks and container hardening.
-- `Caddyfile`: HTTPS reverse proxy and security headers.
-- `.env.production.example`: placeholder template only; contains no usable passwords or provider secrets.
-- `scripts/generate-owner-password-hash.mjs`: masked terminal prompt that generates an Argon2id hash without printing the password.
+- Do not expose the app through a public Caddy reverse proxy, public tunnel or publicly reachable DNS endpoint while Company OS login is absent.
+- Do not enable Tailscale Funnel or any equivalent public-sharing mode.
+- Keep the app bound to host loopback. The current Docker compose template should publish only `127.0.0.1:4317`, not `0.0.0.0:4317`.
+- If a private gateway is not installed and verified, use the app locally on its host only.
+- HTTPS is transport encryption, not a substitute for access control.
+- A private network identity check is not a Company OS login. It controls which devices can reach the app; once admitted, those devices operate as the Founder.
 
-## Host preparation
+## Runtime configuration
 
-1. Provision one always-on Linux VM with Docker Engine and the Compose plugin. Use a provider and region selected by the Founder; no provider is assumed here.
-2. Register or use a domain controlled by the Founder. Create an A record to the VM's public IPv4 address. Create an AAAA record only when IPv6 is correctly configured end-to-end.
-3. Configure the host firewall to allow inbound TCP 80 and 443, plus UDP 443 for HTTP/3. Do not open 4317 or PostgreSQL to the public internet.
-4. Ensure outbound access from the app container to the Supabase database endpoint and any approved AI provider endpoints.
-5. Clone the repository branch only after the code review and required CI checks are complete.
+The app must receive the Founder context privately from the server environment. These are identifiers, not user credentials:
 
-## Configure the owner login
+- `FOUNDER_WORKSPACE_ID`
+- `FOUNDER_PRINCIPAL_ID`
 
-Run this on a trusted local machine with the repository and Node 26.14+:
+The server also requires `DATABASE_URL`, using the restricted `company_os_backend` database role with TLS. This DB credential is infrastructure access and must remain in the host secret store; it is not sent to the browser. Optional AI provider credentials are also server-only.
 
-```bash
-node scripts/generate-owner-password-hash.mjs
-```
+There must be no active `OWNER_EMAIL`, `OWNER_PASSWORD_HASH`, `SESSION_TTL_HOURS` or app login flow for this phase.
 
-The script prompts twice without displaying the entered password and prints one Argon2id PHC hash. Copy only that hash into the host's private `.env.production` file. The password previously shared in chat is exposed; do not reuse it.
+## Host deployment sequence — only after implementation review
 
-Copy the template on the host:
+1. Select an always-on host and private-network gateway; no provider is assumed.
+2. Install the gateway on the host and the Founder’s own laptop/phone.
+3. Configure the gateway's private access policy for only those devices. Do not use public sharing/Funnel.
+4. Bind the app to host loopback. Keep PostgreSQL and container-only ports unpublished.
+5. Configure the restricted DB connection and Founder context in a host-only secret/config file with restrictive permissions.
+6. Verify from a non-enrolled network/device that the app cannot be reached; verify from each approved device that the HTTPS private endpoint works.
+7. Verify no login page or password prompt appears. A direct visit should render the app only after the private gateway permits the request.
+8. Complete database backup/restore and migration acceptance before importing personal records.
 
-```bash
-cp .env.production.example .env.production
-chmod 600 .env.production
-```
+## Database readiness
 
-Set these values privately:
+The live AICompany Supabase project currently has only eight applied migrations, all from the initial private storage / identity / workforce / RBAC foundations. It does not yet have the complete personal Projects/Tasks/Planner schema needed for cross-device record persistence. No migration is applied by this guide.
 
-- `APP_DOMAIN`: the real domain whose DNS points to the VM.
-- `DATABASE_URL`: Supabase's server-side connection URL using the restricted `company_os_backend` role and TLS. Prefer `sslmode=verify-full` with the current Supabase CA certificate mounted read-only into the app container. `sslmode=require` is the minimum accepted by the current runtime check, but it does not validate the server hostname.
-- `OWNER_EMAIL`: the one owner sign-in email.
-- `OWNER_PASSWORD_HASH`: the newly generated Argon2id hash, never a plaintext password.
-- `OWNER_WORKSPACE_ID` and `OWNER_PRINCIPAL_ID`: the current single personal workspace and Founder actor IDs from the live database. Resolve them with a read-only query and confirm exactly one active result; do not accept IDs from a browser request.
-- `GEMINI_API_KEY` and `GEMINI_MODEL`: only when the relevant AI capabilities are ready and explicitly configured.
+Before any production migration:
+- design a Founder-first schema for projects, products, plans, tasks, notes, schedules, decisions, knowledge and activity/audit history;
+- trace existing repository foreign-key/RLS assumptions on the legacy organization/principal/membership tables;
+- add migration and real PostgreSQL integration/owner-boundary/concurrency tests;
+- inspect Supabase security advisories and fix the existing critical RLS warning on `public.permission_catalog` only through a reviewed policy design;
+- back up and prove restore;
+- get explicit approval before applying anything to the live database.
 
-Do not put `.env.production` in Git, GitHub Actions variables that are visible to build logs, a Docker image layer, browser code or an agent workspace. Use a host secret manager where available.
+Do not auto-upload browser-local data. First produce a preview, validate IDs/relationships, export a backup, and require the Founder to approve the import.
 
-## Database and migration gates
+## Existing unmerged work
 
-The live AICompany database currently has only the initial eight identity/RBAC migrations. It does not yet have the current Planner, project/task, approval or owner-session tables required for the complete shared workspace. This deployment template does not apply any migration.
+- PR #22 is built around Supabase Auth, organization membership and tenant/RBAC Planner storage; do not merge or apply it as-is.
+- The founder-private-HTTPS branch contains an owner email/password login and server-side session implementation. This is deferred and must not be enabled in the current phase.
+- Its owner-session migration has not been applied to the live database.
+- No public host, domain, DNS or private gateway has been configured.
 
-PR #22's old `20261208000100_personal_planner_cloud_sync.sql` and the old organization/RBAC implementation were built for the earlier multi-tenant assumption. Do not apply or merge that stack as-is. The current code still has compatibility dependencies on the seeded `personal-company` organization, Founder principal and membership record; that internal schema needs a deliberate Founder-only migration plan before live use.
+## Acceptance checks
 
-The new `20261209000100_founder_owner_sessions.sql` adds only the private session table. It must be reviewed and proven in an isolated database first. Before any production migration, also complete the one-owner schema/API conversion for Projects, Tasks, approvals and Planner; preserve existing local IDs and data; run migrations against a backup or isolated branch; inspect Supabase security/performance issues; and get explicit approval for production writes.
-
-## Launch checks
-
-Do not run `docker compose up -d` on a public host until all of the following are true:
-
-- The single-owner sign-in page, Argon2id verification, server-side sessions, logout/revocation and login throttling pass CI.
-- Same-origin checks block cross-site state-changing requests; the secure cookie has HttpOnly, Secure, SameSite=Strict, Path=/ and no Domain attribute.
-- Only Caddy publishes 80/443; the app port is private; the host firewall is verified.
-- The database migrations for every enabled API have passed isolated proofs and have a reviewed production order.
-- A recent backup exists and a restore drill has succeeded.
-- The new owner password is different from the one shared in chat.
-- Agent execution remains isolated and destructive, external, financial or irreversible actions still require owner approval.
-
-## Start / inspect
-
-Once those gates are satisfied and the Founder approves deployment:
-
-```bash
-docker compose config
-docker compose build
-docker compose up -d
-docker compose ps
-docker compose logs --tail=100 caddy app
-```
-
-Check the site at `https://APP_DOMAIN/` from both devices. Confirm HTTP redirects to HTTPS, the sign-in page is shown before login, logout invalidates the session, and a Planner edit on one device appears on the other. Keep the app's own port unpublished.
-
-## Current limitation
-
-This is a deployment architecture and container skeleton, not a deployed service. There is no domain, DNS zone, VM, host firewall or live application migration configured by this branch. The main Projects, Tasks, workforce profiles, plans and local decisions in the React workspace still use browser-local storage; only the Planner/approval API slice is being converted to server-backed owner sessions here. Those records need a separate non-destructive cloud migration before the entire workspace can be considered device-independent.
+- `docker compose config` resolves with the app host port restricted to loopback.
+- No public port 80/443 proxy is enabled by the Company OS compose file.
+- Health checks expose only minimal liveness/readiness.
+- Device allowlist works as intended; a non-approved device cannot reach the service.
+- App pages and state-changing APIs work without Company OS credentials inside the private network.
+- Project/task/Planner records save to PostgreSQL and changes made on one device are visible on the other.
+- Sensitive AI/external/destructive actions still pause for explicit owner approval.

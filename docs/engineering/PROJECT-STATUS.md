@@ -1430,3 +1430,32 @@ Not included in this slice: recurring schedules, background notification deliver
 - Full configured CI run [#48056407252 (#526)](https://github.com/baMuShadowHunter/ai-company-os/actions/runs/48056407252) passed on exact branch head `37944dde8e33750f3a88728fb53371763c8b7b94`. Planner adapter integration output: 1 test, 1 pass, 0 failures. All other configured stages passed too.
 - PR #22 remains an open draft child of PR #4, with no submitted independent review. Temporary validation PR #23 is closed unmerged.
 - No changes to live Supabase: Planner/work-management tables remain unapplied, no Planner data uploaded and no production deployment performed.
+
+
+## 2026-12-09 Founder clarification: personal-only product direction
+
+The Founder explicitly clarified that AI Company OS is for personal use only. There is no current intention or decision to sell, commercialize or operate it as a multi-customer SaaS. This direction supersedes the earlier assumption that the system needed a company/customer tenancy model.
+
+### Product constraints now in force
+
+- One owner (the Founder), one private Company OS instance, multiple personal devices.
+- One simple configured owner email/password login is enough as the UI entry gate. No public signup, customer accounts, organization discovery/membership workflow, staff accounts, roles, feature-level RBAC, tenant provisioning, SSO or billing.
+- Owner credentials are private runtime configuration. Never hardcode or commit the password. Store a strong password hash server-side; the password shared in chat must be rotated before use and is not reproduced in docs or source.
+- One canonical server-side database is shared by the owner's laptop and phone. Browser localStorage is a cache/import source, not the canonical copy.
+- Keep minimum protections for a private system: server-managed login session, HTTPS for internet access, secret isolation, login rate limiting, CSRF protection, backups, audit/evidence, isolated agent execution and owner approval for destructive/external/irreversible actions.
+- The absence of multi-user RBAC is not permission to expose the app or give agents unrestricted machine/database access.
+
+### Architecture/document updates
+
+- Added ADR 0020: docs/architecture/decisions/0020-founder-only-personal-company-os.md.
+- Added docs/product/FOUNDER-ONLY-PRODUCT-SCOPE.md.
+- Marked ADR 0016 (Supabase identity/org flow) and ADR 0019 (organization/principal-scoped Planner) as historical/superseded for this product direction.
+- Added a direction warning to the old Supabase runtime guide; it documents the current legacy code path, not the target design.
+- Draft PR #22 remains open but is explicitly marked DO NOT MERGE AS-IS. It contains an implementation based on the previous multi-tenant assumption and is reference material for the redesign, not the accepted architecture.
+- No implementation code, production database, runtime credential or deployment was changed by this clarification. The single-owner login and single-database data model still need to be implemented and tested.
+
+### One open deployment decision
+
+Choose whether the shared server should be reachable only from the owner's private network, or from anywhere over the internet through HTTPS. That choice determines the hosting and network exposure design. No provider or topology is selected yet.
+
+The Founder supplied a password in chat; it has not been copied to Git/docs or used in code. Treat it as exposed and rotate it before use.

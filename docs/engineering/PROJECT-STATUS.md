@@ -1723,3 +1723,57 @@ The next Vercel work is not a production branch switch. First complete the Found
 4. Verify API health, Planner and all workspace CRUD from the Preview, and prove approved device access plus denial of a non-enrolled device.
 5. Fix the Supabase RLS advisory only through an approved policy design. No automatic RLS enablement without policies.
 6. Only after those gates, stage a production release. Production branch and alias remain untouched.
+
+
+## 2026-12-09 correction — Founder Planner Vercel function now deployed in Preview
+
+This update supersedes earlier statements in the previous Vercel checkpoint that the current Preview has no Planner API route or that `/api/v1/personal-planner` returns 404.
+
+### What changed in the current Founder feature branch
+
+- Added the Founder-only private database foundation migration `20261209000100_founder_workspace_foundation.sql` in the feature branch. It creates the private `company_os` schema, database-enforced singleton workspace, typed Founder/AI/system actors, and a versioned Planner document with workspace/actor RLS. It deliberately has no organization/principal/membership FKs.
+- Added the transaction-local workspace/actor context helper, database bootstrap context provider, domain types and shared Planner validator, Founder-only Planner service/repository, and Vercel Node.js function `api/v1/personal-planner.ts`.
+- Added runtime configuration which accepts only a restricted `company_os_backend` PostgreSQL connection string with TLS and rejects legacy Founder ID aliases and deferred login/browser-auth variables.
+- Added tests for context bootstrap, runtime config, transaction safety, Planner validation, repository CAS, HTTP/function handlers, cross-origin write rejection, and the Vercel routing config.
+- The Vite route contract remains `/app/`; Vercel rewrites map nested app assets to the static output without breaking the existing Fastify `/app` integration test.
+
+### Exact CI and deployment evidence
+
+- Feature branch head: `2e879142849398e689d808ae8d2e8e3cef96c3f4`.
+- [GitHub Actions run #48236393727](https://github.com/baMuShadowHunter/ai-company-os/actions/runs/48236393727) completed **successfully** on that exact SHA. It includes type-check, build, all domain/HTTP tests, browser interaction/accessibility tests, existing PostgreSQL proofs and the new Founder singleton workspace/RLS migration proof.
+- Vercel Preview deployment `dpl_CnmMwnBu7VA2PxV53QsEkohde7iv` is **READY** for that exact SHA: [https://ai-company-nc8nvyj13-bamu2.vercel.app/](https://ai-company-nc8nvyj13-bamu2.vercel.app/).
+- Read-only HTTP checks verified `/`, `/app/`, the HTML-referenced JavaScript asset `/app/assets/index-jqvtL-zg.js`, and CSS asset `/app/assets/index-Cs6VlnLB.css` all return HTTP **200**.
+- The same Preview's `/api/v1/personal-planner` returns HTTP **503** with `FOUNDER_DATABASE_NOT_CONFIGURED`, rather than 404. This verifies the Vercel Node function is discovered and executed; it safely reports that its database runtime configuration is absent.
+- Vercel environment inventory remains `envs: []`, `hiddenProductionEnvCount: 0`. No `DATABASE_URL` or other runtime secret has been configured.
+- Updated [private HTTPS deployment guide](https://github.com/baMuShadowHunter/ai-company-os/blob/feat/founder-no-app-login/docs/guides/private-https-deployment.md) in feature commit `65157146f33f9d4d2b5c98505a0807e9b054a945` with this correction and the exact acceptance boundary.
+
+### Current implementation vs not yet delivered
+
+| Layer | Status |
+|---|---|
+| GitHub, Vercel, Supabase connector/account access | Verified working |
+| Vercel static Founder UI + asset paths | Preview HTTP 200 |
+| Vercel Planner Node function discovery | Verified; endpoint executes |
+| Founder-only singleton workspace / Planner migration | Added to branch; isolated PostgreSQL CI passed; not applied to live Supabase |
+| Founder context bootstrap / Planner transaction & repository | Implemented in branch and CI-tested |
+| Preview Planner database connectivity | Not configured; safe HTTP 503 |
+| Vercel environment variables | Empty; no secret added |
+| Main projects/tasks/workforce/decisions/plans | Still browser-local; full API/database integration not delivered |
+| Old project/task/approval/workforce repos | Still carry organization/principal/membership assumptions; not accepted as the final Founder-only model |
+| Supabase live schema/data | Unchanged; eight initial migrations remain |
+| Private HTTPS / approved-device policy | Not configured or acceptance-tested |
+| Production alias | Unchanged and still on old `main@478f145` deployment returning 404 |
+| Production promotion / merge / import | Not done |
+
+### Next safe implementation sequence
+
+1. Continue the single-Founder persistence refactor across Projects, Tasks, workforce profiles, Decisions, Plans/Reviews, approvals, import ledger and activity/evidence. Do not connect old organization/principal repositories to the new database by aliasing IDs.
+2. Complete schema and repository tests for all agreed current record domains; preserve stable IDs, source timestamps, relationships and unknown legacy fields.
+3. Decide how to host the Vercel runtime safely under the required private device access policy. The Preview API now works as a Vercel Function, but its outer protection and the no-app-login device boundary still need physical-device/non-enrolled-device acceptance.
+4. Back up the live database and review the new migration against the actual Supabase roles, grants, RLS and existing security advisories. The migration is still not applied to production.
+5. Configure the restricted `DATABASE_URL` server-side only after the migration/credential target is confirmed. Do not paste the value in chat, commit it, or place it in a browser-visible variable.
+6. Verify Preview database bootstrap, Planner GET/PUT, cross-device optimistic conflicts, backup/restore, and error isolation.
+7. Connect and migrate the main workspace records via a read-only source preview and an explicit Founder-approved import.
+8. Only after security, private-network access, data persistence and full acceptance tests pass should a Production deployment/alias change be considered.
+
+No Vercel project setting, Production alias, database schema, RLS policy, secret, live data or DNS was changed during this checkpoint. PR #25 remains open/draft/unmerged; production is not declared complete.

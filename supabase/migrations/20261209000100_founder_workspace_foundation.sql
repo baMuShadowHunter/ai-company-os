@@ -9,7 +9,9 @@ DECLARE
   backend_bypass_rls boolean;
   runtime_can_login boolean;
   runtime_bypass_rls boolean;
-  schema_owner_exists boolean;
+  schema_owner_can_login boolean;
+  schema_owner_is_superuser boolean;
+  schema_owner_bypass_rls boolean;
   backend_can_set_runtime boolean;
 BEGIN
   SELECT rolcanlogin, rolbypassrls
@@ -26,10 +28,17 @@ BEGIN
     RAISE EXCEPTION 'company_os_runtime role is required';
   END IF;
 
-  SELECT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'company_os_schema_owner')
-    INTO schema_owner_exists;
-  IF NOT schema_owner_exists THEN
-    RAISE EXCEPTION 'company_os_schema_owner role is required';
+  SELECT rolcanlogin, rolsuper, rolbypassrls
+    INTO schema_owner_can_login, schema_owner_is_superuser, schema_owner_bypass_rls
+    FROM pg_roles WHERE rolname = 'company_os_schema_owner';
+  IF NOT FOUND THEN
+    EXECUTE 'CREATE ROLE company_os_schema_owner NOLOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS';
+    SELECT rolcanlogin, rolsuper, rolbypassrls
+      INTO schema_owner_can_login, schema_owner_is_superuser, schema_owner_bypass_rls
+      FROM pg_roles WHERE rolname = 'company_os_schema_owner';
+  END IF;
+  IF schema_owner_can_login OR schema_owner_is_superuser OR schema_owner_bypass_rls THEN
+    RAISE EXCEPTION 'company_os_schema_owner must be NOLOGIN, NOSUPERUSER and NOBYPASSRLS';
   END IF;
 
   IF NOT backend_can_login OR backend_bypass_rls THEN
@@ -53,7 +62,12 @@ BEGIN
 END;
 $roles$;
 
+-- postgres has CREATEROLE but is not a superuser on Supabase. Temporarily
+-- grant membership so it can create/own the private schema and tables under
+-- the dedicated non-login owner role; revoke that membership at the end.
+GRANT company_os_schema_owner TO postgres;
 CREATE SCHEMA IF NOT EXISTS company_os AUTHORIZATION company_os_schema_owner;
+ALTER SCHEMA company_os OWNER TO company_os_schema_owner;
 REVOKE ALL ON SCHEMA company_os FROM PUBLIC, anon, authenticated, service_role;
 GRANT USAGE ON SCHEMA company_os TO company_os_backend, company_os_runtime;
 
@@ -211,3 +225,5 @@ COMMENT ON TABLE company_os.personal_planner_documents IS
   'Versioned Planner document scoped to the single Founder workspace; actor columns are provenance, not ownership memberships.';
 COMMENT ON FUNCTION company_os.bootstrap_founder_context() IS
   'Read-only server bootstrap for the singleton Founder workspace and active Founder actor; executable only by company_os_backend.';
+
+REVOKE company_os_schema_owner FROM postgres;

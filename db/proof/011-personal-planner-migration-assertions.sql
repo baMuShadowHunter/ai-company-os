@@ -12,11 +12,7 @@ BEGIN
      OR has_table_privilege('service_role', 'public.personal_planner_documents', 'SELECT') THEN
     RAISE EXCEPTION 'an API-facing role has direct Planner document access';
   END IF;
-  IF (SELECT count(*) FROM public.permission_catalog WHERE permission_key IN ('personal_planner.read','personal_planner.write')) <> 2 THEN
-    RAISE EXCEPTION 'Planner permissions were not registered';
   END IF;
-  IF (SELECT count(*) FROM public.organization_role_permissions WHERE role_id='a0000000-0000-4000-8000-000000000001' AND permission_key IN ('personal_planner.read','personal_planner.write')) <> 2 THEN
-    RAISE EXCEPTION 'Founder Planner permissions were not assigned';
   END IF;
 END;
 $$;

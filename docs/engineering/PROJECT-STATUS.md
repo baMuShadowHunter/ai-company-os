@@ -1520,3 +1520,71 @@ The Founder explicitly clarified that AI Company OS is for personal use only. Th
 Choose whether the shared server should be reachable only from the owner's private network, or from anywhere over the internet through HTTPS. That choice determines the hosting and network exposure design. No provider or topology is selected yet.
 
 The Founder supplied a password in chat; it has not been copied to Git/docs or used in code. Treat it as exposed and rotate it before use.
+
+
+## 2026-12-09 Founder workspace continuation — latest verified checkpoint
+
+This checkpoint supersedes older statements in this file wherever they conflict with the current Founder-only direction or ADR 0022/0023.
+
+### Confirmed current-phase product boundary
+
+- One Founder, one personal workspace, one canonical database, and multiple personal devices.
+- No customer accounts, staff accounts, organization-membership workflow, invitations, multi-tenant product architecture, or enterprise RBAC in the current phase.
+- The current application direction is **no Company OS app login**. The older paragraph above proposing a Founder email/password login is superseded by ADR 0022. Do not reintroduce owner login/session code unless the Founder explicitly changes this decision.
+- The Founder requires private HTTPS access from laptop and phone while away from the host. The access acceptance test must therefore prove the approved devices can connect from different physical networks. The gateway/provider and device-enrolment mechanism are not yet configured. Do not interpret “anywhere” as permission to expose an unauthenticated app publicly.
+- Preserve future extensibility at interfaces and domain boundaries only. Do not build customer, staff, membership, tenant-provisioning or RBAC systems now.
+- Product classification is not yet a separate domain entity: the present UI has project type=Product. Preserve that meaning; do not create a new Products table or lifecycle without a confirmed requirement.
+
+### Live repository state re-read
+
+- Repository: `baMuShadowHunter/ai-company-os`.
+- Current Founder direct-access PR: [PR #25](https://github.com/baMuShadowHunter/ai-company-os/pull/25), branch `feat/founder-no-app-login` → base `dev`; open, draft and unmerged.
+- PR #25 current head: `e0a8856ec2d223dc7ca3f01e034a0d5e1a2cdbc0`; base head: `efc4b04dd495950a49e55895a3bf7dae8008c967`.
+- Exact-current-head GitHub Actions lookup returned completed success run [#48228329898](https://github.com/baMuShadowHunter/ai-company-os/actions/runs/48228329898). This is CI evidence, not independent review, acceptance of the persistence architecture, deployment or production readiness.
+- PR #25 currently has zero submitted review records. It must remain draft/unmerged until the persistence and security architecture gaps below are addressed and reviewed.
+- PR #22 remains open/draft and is based on the earlier organization/principal-scoped Planner design. Do not merge it or apply its migration as-is.
+- The earlier implementation PR stack (#1, #3, #4, #5, #7, #9 and #14) also remains open/draft. Their CI evidence validates the legacy tenant-oriented code paths, not the accepted single-workspace target.
+- PR #25’s direct-access UI/config work is a useful baseline, but its current persistence implementation is not the final architecture.
+
+### Verified data-persistence map
+
+| Data area | Current state | What is still missing |
+|---|---|---|
+| Projects and tasks | Browser workspace state is read from and written to `localStorage`. Backend HTTP routes and PostgreSQL repositories exist. | Connect the UI to the canonical database APIs after the single-workspace schema and repository refactor. |
+| AI workforce profiles | Stored with the main browser workspace state; existing server-side workforce code still uses legacy organization/principal concepts. | Map profile/actor identity and reporting relationships into the single-workspace persistence design. |
+| CEO decisions and plans | Stored with the main browser workspace state. Existing planning/approval backend work is not an end-to-end cloud-backed UI flow. | Field-by-field data mapping, persistent repositories/API integration and history/evidence. |
+| Personal Planner | Cloud API/repository and compare-and-swap code exist in the current feature line. | Remove organization/principal tenancy dependencies, align schema, apply only after review/approval, and verify desktop/mobile behavior. |
+| Approvals and execution evidence | Some backend services, routes and migrations exist in the repository. | Rebase their persistence on Founder/workspace actors and validate immutable evidence and approval boundaries. |
+| Knowledge Factory | The domain is in the product direction and data-model checklist. | Source connectors, provenance-aware ingestion/indexing, retrieval, freshness and answer citations are not delivered as a working product capability. |
+
+Source inspection on PR #25 confirms the main React workspace calls `readWorkspace(window.localStorage)`, writes the complete workspace JSON document back to local storage, and displays “Saved in this browser.” The same UI fetches only the server-derived identity context; it does not yet load/save its projects, tasks, people, decisions or plans through the backend APIs.
+
+The current Planner repository still calls `withTenantTransaction` with `organizationId` and `principalId`. Project/task services and repositories also carry `organizationId`, `principalId`, membership checks and `app.organization_id`. This conflicts with ADR 0023’s accepted target. Renaming an organization ID to “workspace ID” without removing the membership/tenant dependency is not an acceptable refactor.
+
+### Live environment and safety boundary
+
+- The previous read-only Supabase inspection found eight applied initial migrations and no live project/task/Planner/approval/import-ledger tables. No production schema change or personal-data import has been made.
+- The existing `public.permission_catalog` RLS-disabled security advisory remains open; no policy or table change was made during this checkpoint.
+- No always-on host, domain or private HTTPS gateway is configured. The application remains local/loopback-only. No mobile/remote-access acceptance test has passed.
+- No production deployment, database migration, data import, repository-visibility change or PR merge was performed.
+- Infrastructure secrets such as the restricted PostgreSQL connection and model-provider keys remain server-only. They are not Company OS user credentials.
+
+### Current engineering work and next sequence
+
+The current work is the single-workspace persistence refactor, not another login implementation or a new tenant model.
+
+1. Complete the source-to-target field and relationship map for projects, tasks, AI workforce, plans, decisions, approvals, Planner and execution/audit records. Preserve IDs, unknown fields and real timestamps.
+2. Replace current application dependencies on organization membership and principal tenancy with one database-enforced Founder workspace and server-derived actor kinds/IDs. Keep old identity tables untouched until a separate safe removal plan is reviewed.
+3. Refactor transaction context, authorization interfaces, repositories, migrations and tests together. Do not use one organization plus one membership row as a shortcut.
+4. Connect the main React workspace to the database-backed APIs and use browser storage only as a cache or explicit import source.
+5. Add isolated PostgreSQL tests for singleton workspace boundaries, actor provenance, foreign keys, concurrency, rollback, backup/restore and cross-device version conflicts.
+6. Resolve the `permission_catalog` RLS advisory through a reviewed policy design; do not silently change production security settings.
+7. Produce a backup and read-only local-data import preview. Require explicit Founder approval before production migration or import.
+8. Configure a private HTTPS gateway that is reachable by the Founder’s approved laptop and phone from different networks. Verify a non-enrolled device cannot reach it; never use public unauthenticated ingress.
+9. Run end-to-end create/read/update tests on both devices and verify that changes are consistent.
+
+### Completion definition
+
+The Company OS is not complete merely because the UI renders, CI passes or a Planner endpoint exists. Current-phase completion requires: single-workspace persistence for all agreed record domains; verified browser/API integration; safe migration/import with backup and restore proof; private HTTPS access from both approved devices from different networks; security and concurrency tests; and explicit approval gates for consequential AI actions.
+
+No reliable finish date can be claimed from the present evidence. The remaining work includes a cross-cutting persistence redesign, full UI/API integration and infrastructure/device acceptance. Do not promise a same-day finish until those acceptance checks have actually passed. Re-estimate only after the source mapping and refactor scope are measured.

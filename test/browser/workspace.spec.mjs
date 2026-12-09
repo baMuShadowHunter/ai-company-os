@@ -646,7 +646,7 @@ test("linked workspace edits are written to the cloud with the current version",
   await page.getByLabel("Project key").fill("cloud-backed-project");
   await page.getByRole("button", { name: "Save project" }).click();
 
-  await expect(page.getByText("Saved to the private cloud workspace and cached in this browser.")).toBeVisible();
+  await expect(page.getByText("Saved to the private database and cached in this browser.")).toBeVisible();
   expect(api.writes).toHaveLength(1);
   expect(api.writes[0].expectedVersion).toBe(4);
   expect(api.writes[0].state.projects.some(project => project.name === "Cloud-backed project")).toBe(true);
@@ -696,7 +696,7 @@ test("an edit made while the first cloud upload is in flight is kept local and s
   await page.getByLabel("Project name").fill("Created during upload");
   await page.getByLabel("Project key").fill("created-during-upload");
   await page.getByRole("button", { name: "Save project" }).click();
-  await expect(page.getByText("Saved in this browser. The cloud workspace is not linked yet.")).toBeVisible();
+  await expect(page.getByText("Development-only browser save. This change is not stored in the shared database.")).toBeVisible();
 
   completeUpload();
   await expect(page.getByRole("heading", { name: "Review browser and cloud copies" })).toBeVisible();

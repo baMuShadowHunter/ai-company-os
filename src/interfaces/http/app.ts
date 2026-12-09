@@ -764,8 +764,10 @@ export function buildApiApp(dependencies: ApiDependencies): FastifyInstance {
       app.get("/api/v1/personal-planner", unavailable);
       app.put("/api/v1/personal-planner", unavailable);
     }
-    app.get("/api/v1/approvals", unavailable);
-    app.post("/api/v1/approvals", unavailable);
+    if (!dependencies.approvals && !dependencies.founderApprovals) {
+      app.get("/api/v1/approvals", unavailable);
+      app.post("/api/v1/approvals", unavailable);
+    }
   }
 
   return app;

@@ -1777,3 +1777,66 @@ This update supersedes earlier statements in the previous Vercel checkpoint that
 8. Only after security, private-network access, data persistence and full acceptance tests pass should a Production deployment/alias change be considered.
 
 No Vercel project setting, Production alias, database schema, RLS policy, secret, live data or DNS was changed during this checkpoint. PR #25 remains open/draft/unmerged; production is not declared complete.
+
+
+## 2026-12-09 final Founder workspace sync vertical slice — validated
+
+This checkpoint supersedes the earlier state that only the Personal Planner API existed. The main five-collection workspace document, Vercel endpoint and explicit React sync/import UI are now implemented on PR #25's Founder feature branch.
+
+### Current source and validation
+
+- Code commit validated: `7d15b1cb69fdaab37890ff91a6e261988e9613c6`.
+- Latest feature branch later received a docs-only deployment-guide checkpoint `f391fd45e73702c8ec61b317b148a6fe547efcb5`; it does not change the validated application code.
+- [PR #25](https://github.com/baMuShadowHunter/ai-company-os/pull/25) remains open, draft and unmerged, targeting `dev`.
+- [GitHub Actions run #48238608767](https://github.com/baMuShadowHunter/ai-company-os/actions/runs/48238608767) completed successfully on the exact application commit `7d15b1c`. All executable workflow steps passed: runtime verification, dependency audit, type-check, frontend build, API/domain tests, browser interaction/accessibility tests, Founder workspace singleton/RLS/JSONB/CAS PostgreSQL proof, existing work-management/Planner/approval/import-ledger proofs, WorkerInstance proof, authorization transaction proof and transaction-helper tests.
+- Latest exact-code Vercel Preview: [https://ai-company-kxls54m6x-bamu2.vercel.app/](https://ai-company-kxls54m6x-bamu2.vercel.app/), deployment `dpl_9GtRFd1BN7eZfP8hsDyLDrcJeYRk`, state **READY**.
+- Live Preview checks: `/`, `/app/`, actual hashed JS `/app/assets/index-TGvvtMMl.js`, and CSS `/app/assets/index-Cs6VlnLB.css` returned HTTP 200. Both `/api/v1/personal-planner` and `/api/v1/workspace` returned HTTP 503 `FOUNDER_DATABASE_NOT_CONFIGURED`, proving the function routes execute but the DB secret is not configured.
+- Updated [private HTTPS deployment guide](https://github.com/baMuShadowHunter/ai-company-os/blob/feat/founder-no-app-login/docs/guides/private-https-deployment.md) in commit `f391fd45e73702c8ec61b317b148a6fe547efcb5`.
+
+### What is implemented on the Founder feature branch
+
+- Two additive private-schema migrations:
+  - `20261209000100_founder_workspace_foundation.sql`: private `company_os` schema; exactly one database-enforced workspace; typed actors; server-only bootstrap function; RLS-protected versioned Planner document.
+  - `20261209000200_founder_workspace_document.sql`: one RLS-protected versioned JSONB document containing Projects, Tasks, AI Workforce, CEO Decisions and Plans/Reviews.
+- Founder workspace context provider and transaction helper use server-derived workspace/actor IDs and transaction-local RLS context. The new application model contains no organization/principal-membership foreign keys.
+- Founder Planner read/write APIs and main workspace document read/write API are Vercel Node functions.
+- The main React workspace has explicit cloud states: checking, empty cloud, linked, conflict, unavailable.
+- Empty cloud requires explicit upload with a safety backup. A differing local/cloud copy is presented as a conflict; the UI does not auto-select a winner. Each explicit replace/switch downloads a safety copy. Saves use optimistic version checks and preserve local edits when cloud is unavailable or stale.
+- The full existing JSON document and unknown source fields are kept verbatim; the browser's prior `workspaceId` is retained only as provenance. It is not used as the database workspace ID or authorization key.
+- Added browser tests cover first cloud upload, all five collections, unknown field preservation, no automatic import/overwrite when cloud differs, and versioned saves.
+
+### Still not live / not complete
+
+| Area | Current verified state |
+|---|---|
+| GitHub / Vercel / Supabase connector connections | Working |
+| Founder React UI on Vercel Preview | Static page and actual assets return HTTP 200 |
+| Planner and workspace Vercel Functions | Deployed; both safely return 503 because DB URL is absent |
+| Founder-only database migrations | In feature branch; isolated PostgreSQL CI passed |
+| Live Supabase migrations | Still exactly eight initial Dec 4 migrations; new Founder migrations not applied |
+| Vercel environment variables | Empty: `envs: []`, `hiddenProductionEnvCount: 0` |
+| Browser-to-cloud data upload | UI flow implemented but cannot run until DB is connected |
+| Existing personal browser data | Not imported |
+| Projects/tasks/workforce/decisions/plans cloud persistence | Backend/API and UI vertical slice implemented in branch; live database path not configured |
+| Private laptop/phone access | Not acceptance-tested; no private gateway/device allowlist verified |
+| Production alias | Still old `main@478f145`, no promotion or reassignment |
+| Merge / production deploy / production migration | Not done |
+
+### Live database facts rechecked
+
+- Supabase `AICompany` migration inventory still lists only the eight initial migrations dated Dec 4, 2026. No production schema/data change was made.
+- Vercel project environment inventory still reports no environment variables and no hidden production variables.
+- The restricted DB roles are confirmed: `company_os_backend` is LOGIN and NOBYPASSRLS; `company_os_runtime` is NOLOGIN and NOBYPASSRLS. The live `postgres` role has BYPASSRLS, which is relevant to the migration's fixed SECURITY DEFINER bootstrap owner. No role or grant was changed.
+- Supabase's previously identified RLS-disabled `public.permission_catalog` critical advisory and leaked-password protection warning remain open. No production security setting was changed.
+
+### Next ordered work
+
+1. Review the two new Founder-only migrations and their isolated PostgreSQL evidence against actual Supabase role/grant behavior. Prepare a backup and prove restore. Do not apply them to live Supabase until explicitly approved.
+2. Configure a server-only Preview `DATABASE_URL` using the restricted `company_os_backend` role with TLS, directly in Vercel—not in chat, Git, or any browser-visible `VITE_*` variable. This action has not occurred.
+3. Verify database bootstrap, Planner GET/PUT, workspace GET/PUT, backup/restore and two-device optimistic conflicts against Preview.
+4. Confirm Vercel SSO/session protection and test access from the actual approved laptop and phone, and denial from a non-enrolled device. Do not infer this from a generic READY deployment.
+5. Complete cloud-backed write/read verification and import the actual browser workspace only through the explicit upload action after backup and Founder approval.
+6. Continue replacing legacy organization/principal/membership-based repositories and routes for Projects, Tasks, approvals, workforce and execution history. The new workspace snapshot API is the first complete Founder persistence slice; older backend domains remain partly legacy.
+7. Only after private access, live database persistence, backup/restore, RLS and cross-device acceptance pass should production branch/alias promotion be considered.
+
+No production Vercel settings, aliases, DNS, database schema, RLS policy, secrets, user data, or Git merge were changed in this work. The system is not yet a completed cloud-synced or private remote-access Company OS.

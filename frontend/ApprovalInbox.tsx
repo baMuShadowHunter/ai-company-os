@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-interface ApprovalContext { principalId: string; principalKind: string; organizationId: string; }
+interface ApprovalActor { principalId: string; principalKind: string; }
 interface ApprovalItem {
   approval: {
     id: string; requesterPrincipalId: string; state: string; version: number;
@@ -21,7 +21,7 @@ async function readError(response: Response): Promise<string> {
   try { const body = await response.json() as { error?: { message?: string } }; return body.error?.message ?? "The approval request could not be completed."; }
   catch { return "The approval API returned an unreadable response."; }
 }
-export function ApprovalInbox({ accessToken, context }: { accessToken: string; context: ApprovalContext }) {
+export function ApprovalInbox({ actor }: { actor: ApprovalActor }) {
   const [items, setItems] = useState<ApprovalItem[]>([]);
   const [total, setTotal] = useState(0);
   const [offset, setOffset] = useState(0);
@@ -36,21 +36,22 @@ export function ApprovalInbox({ accessToken, context }: { accessToken: string; c
   useEffect(() => {
     let active = true;
     setLoading(true); setError("");
-    const headers = { authorization: "Bearer " + accessToken, "x-organization-id": context.organizationId, accept: "application/json" };
-    fetch("/api/v1/approvals?state=requested&limit=50&offset=" + offset, { headers, cache: "no-store" })
+    const headers = { accept: "application/json" };
+    fetch("/api/v1/approvals?state=requested&limit=50&offset=" + offset, { headers, cache: "no-store", credentials: "same-origin" })
       .then(async response => { if (!response.ok) throw new Error(await readError(response)); return await response.json() as InboxResponse; })
       .then(result => { if (!active) return; setItems(current => offset === 0 ? result.page.items : [...current, ...result.page.items]); setTotal(result.page.total); })
       .catch(reason => { if (active) setError(reason instanceof Error ? reason.message : "The approval inbox could not be loaded."); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [accessToken, context.organizationId, offset, refresh]);
+  }, [offset, refresh]);
   const loadHistory = async (approvalRequestId: string) => {
     if (Object.prototype.hasOwnProperty.call(histories, approvalRequestId) || historyLoadingId) return;
     setHistoryLoadingId(approvalRequestId); setHistoryError("");
     try {
       const response = await fetch("/api/v1/approvals/" + approvalRequestId + "/events", {
-        headers: { authorization: "Bearer " + accessToken, "x-organization-id": context.organizationId, accept: "application/json" },
+        headers: { accept: "application/json" },
         cache: "no-store",
+        credentials: "same-origin",
       });
       if (!response.ok) throw new Error(await readError(response));
       const result = await response.json() as { events: ApprovalEvent[] };
@@ -61,7 +62,7 @@ export function ApprovalInbox({ accessToken, context }: { accessToken: string; c
   };
   const decide = async (item: ApprovalItem, outcome: "approved" | "rejected") => {
     const approval = item.approval;
-    if (context.principalKind !== "human" || approval.requesterPrincipalId === context.principalId || busyId) return;
+    if (actor.principalKind !== "human" || approval.requesterPrincipalId === actor.principalId || busyId) return;
     const reason = outcome === "rejected" ? window.prompt("Why are you rejecting this request?") : null;
     if (outcome === "rejected" && (!reason || !reason.trim())) return;
     if (outcome === "approved" && !window.confirm("Approve this exact, immutable action snapshot? This records your decision; it does not execute the action.")) return;
@@ -69,7 +70,8 @@ export function ApprovalInbox({ accessToken, context }: { accessToken: string; c
     try {
       const response = await fetch("/api/v1/approvals/" + approval.id, {
         method: "PATCH",
-        headers: { authorization: "Bearer " + accessToken, "x-organization-id": context.organizationId, "content-type": "application/json", accept: "application/json" },
+        headers: { "content-type": "application/json", accept: "application/json" },
+        credentials: "same-origin",
         body: JSON.stringify({ expectedVersion: approval.version, command: { type: "decide", outcome, reason, findings: [] } }),
       });
       if (!response.ok) throw new Error(await readError(response));

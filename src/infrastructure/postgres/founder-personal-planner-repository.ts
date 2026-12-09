@@ -24,6 +24,12 @@ function toTimestamp(value: Date | string): string {
   return date.toISOString();
 }
 
+function assertFounderContext(context: FounderWorkspaceContext): void {
+  if (!context || context.actorKind !== "founder") {
+    throw new Error("Only the Founder can access the personal Planner.");
+  }
+}
+
 function toItems(value: unknown): readonly PersonalPlannerItem[] {
   let parsed = value;
   if (typeof parsed === "string") {
@@ -51,6 +57,7 @@ export class PostgresFounderPersonalPlannerRepository implements FounderPersonal
   }
 
   async get(context: FounderWorkspaceContext): Promise<PersonalPlannerDocument> {
+    assertFounderContext(context);
     return withFounderWorkspaceTransaction(this.pool, context, async (client: Pick<PoolClient, "query">) => {
       const result = await client.query<PlannerRow>(
         "SELECT items, version, updated_at " +
@@ -73,6 +80,7 @@ export class PostgresFounderPersonalPlannerRepository implements FounderPersonal
     expectedVersion: number,
     items: readonly PersonalPlannerItem[],
   ): Promise<PersonalPlannerDocument | null> {
+    assertFounderContext(context);
     return withFounderWorkspaceTransaction(this.pool, context, async (client: Pick<PoolClient, "query">) => {
       const serialized = JSON.stringify(items);
       const result = expectedVersion === 0

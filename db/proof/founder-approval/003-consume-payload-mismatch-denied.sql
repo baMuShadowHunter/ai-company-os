@@ -18,7 +18,7 @@ VALUES
 UPDATE company_os.approval_requests
 SET state='requested',version=1,action_type='test.action',target_resource_type='system_command',
  target_resource_id='system:test/wrong-consume',payload_hash='sha256:e8b4e087f5ae06e8a4d182193df0c44b02933755a12503d858cd2cf33ca167dd',
- policy_version='policy-v1',expires_at='2026-12-09T09:00:00Z',updated_at='2026-12-09T07:12:00Z'
+ policy_version='policy-v1',expires_at='2026-12-09T09:00:00Z',updated_at=clock_timestamp()
 WHERE workspace_id=:'proof_workspace_id'::uuid AND id='a3000000-0000-4000-8000-000000000001' AND version=0;
 INSERT INTO company_os.approval_events
 (workspace_id,approval_request_id,from_state,to_state,actor_id,actor_kind,previous_version,new_version,reason,event_payload,occurred_at)
@@ -35,7 +35,7 @@ SELECT set_config('app.actor_kind', 'founder', true);
 UPDATE company_os.approval_requests
 SET state='approved',version=2,decision_outcome='approved',
  decided_by_actor_id=:'proof_founder_actor_id'::uuid,decided_at='2026-12-09T07:13:00Z',
- decision_reason=NULL,decision_findings='[]'::jsonb,updated_at='2026-12-09T07:13:00Z'
+ decision_reason=NULL,decision_findings='[]'::jsonb,updated_at=clock_timestamp()
 WHERE workspace_id=:'proof_workspace_id'::uuid AND id='a3000000-0000-4000-8000-000000000001' AND version=1;
 INSERT INTO company_os.approval_events
 (workspace_id,approval_request_id,from_state,to_state,actor_id,actor_kind,previous_version,new_version,reason,event_payload,occurred_at)
@@ -51,7 +51,7 @@ SELECT set_config('app.actor_id', :'proof_system_actor_id', true);
 SELECT set_config('app.actor_kind', 'system', true);
 UPDATE company_os.approval_requests
 SET state='consumed',version=3,consumed_by_actor_id=:'proof_system_actor_id'::uuid,
- consumed_at='2026-12-09T07:14:00Z',updated_at='2026-12-09T07:14:00Z'
+ consumed_at='2026-12-09T07:14:00Z',updated_at=clock_timestamp()
 WHERE workspace_id=:'proof_workspace_id'::uuid AND id='a3000000-0000-4000-8000-000000000001' AND version=2;
 INSERT INTO company_os.approval_events
 (workspace_id,approval_request_id,from_state,to_state,actor_id,actor_kind,previous_version,new_version,reason,event_payload,occurred_at)

@@ -259,3 +259,16 @@ This checkpoint supersedes any earlier note suggesting the local Fastify server 
 - Production alias, Production branch, DNS and repository visibility remain unchanged. PR #25 remains open/draft/unmerged.
 
 The next gate is private-network/device access design plus backup/restore and explicit review of the new migration against the live database. Only after those are accepted should a server-only `DATABASE_URL` be configured for Preview and the two APIs retested against the private database.
+
+
+## 2026-12-09 sync concurrency and local-runtime validation
+
+- The Founder feature branch now wires both the Vercel Node Functions and the local Fastify server to the same server-derived Founder workspace context provider, workspace document service/repository, and Planner service/repository. No browser-supplied workspace/actor IDs are used.
+- Added concurrency guards for edits that happen while an upload, save, cloud replacement or backup restore is in flight. New local edits are retained and surfaced as a cloud/local conflict rather than being shown as synced.
+- Added a browser regression that edits the local workspace while the first cloud upload is pending; the cloud stores only the captured snapshot and the newer local edit remains in the browser for review.
+- Corrected an HTTP test fixture that previously referenced an unbound workspace-document service variable. The corrected route fixture is part of the successful validation.
+- Latest code validation: [GitHub Actions run #48239390978](https://github.com/baMuShadowHunter/ai-company-os/actions/runs/48239390978), success on code commit `9f23b989d464bb5f8d065adff4c813e84db6d6db). The later branch commits up to `746fc86b3d944d07456ffedfb1004c5be1ba0674` are documentation-only.
+- The validated Preview is [https://ai-company-5vc0i8d5l-bamu2.vercel.app/](https://ai-company-5vc0i8d5l-bamu2.vercel.app/). Root and `/app/` serve the app; current JS/CSS assets return HTTP 200; Planner and workspace endpoints execute and return the deliberate `503 FOUNDER_DATABASE_NOT_CONFIGURED` while no restricted DB URL is present.
+- No production settings, secrets, live schema, data or aliases were changed. The eight initial Supabase migrations remain the only live migrations. The workspace and Planner migration files have only passed isolated PostgreSQL CI so far.
+
+The next gate is Founder approval for backup/restore and live migration, followed by secure server-only Preview database configuration and two-device/private-access acceptance. Do not claim cross-device cloud storage until those steps pass.

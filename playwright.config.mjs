@@ -22,8 +22,8 @@ export default defineConfig({
       timeout: 30_000,
     },
     {
-      command: "npm run start",
-      url: "http://127.0.0.1:4317/health/live",
+      command: "npm run dev:api",
+      url: "http://127.0.0.1:4318/health/live",
       reuseExistingServer: !process.env.CI,
       timeout: 30_000,
     },

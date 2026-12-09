@@ -226,3 +226,36 @@ This checkpoint is the newest state as of feature commit `7d15b1cb69fdaab37890ff
 - Projects/tasks/workforce/decisions/plans now have a complete snapshot API/UI slice in the feature branch, but it must not be described as cloud-persisted in this Preview until the database connection and live migration are in place.
 
 The next safe step is to review/approve the two new Founder-only migrations, create a backup and prove restore for the live Supabase project, and only then configure `DATABASE_URL` as a server-only Vercel Preview variable with the restricted `company_os_backend` role and TLS. Never paste the connection string into chat, Git or a `VITE_*` environment variable. Production must remain unchanged until Preview database access, backup/restore, conflict handling and approved-device access are verified.
+
+
+## 2026-12-09 — Local Fastify and Vercel runtimes aligned; latest validation passed
+
+This checkpoint supersedes any earlier note suggesting the local Fastify server still requires legacy `FOUNDER_WORKSPACE_ID` / `FOUNDER_PRINCIPAL_ID` values, or that only the Vercel functions implement the new persistence path.
+
+### Runtime now uses the same Founder model
+
+- `src/interfaces/http/server.ts` now reads `readFounderWorkspaceRuntimeConfig()` and accepts only the restricted TLS-protected `DATABASE_URL`. It no longer wires Project/Task/Workforce/Approval repositories through organization/principal memberships.
+- The local Fastify app wires `PostgresFounderWorkspaceContextProvider`, `FounderWorkspaceDocumentService`, `PostgresFounderWorkspaceDocumentRepository`, `FounderPersonalPlannerService` and its Founder Planner repository.
+- Local Fastify serves `GET/PUT /api/v1/workspace` and `GET/PUT /api/v1/personal-planner` through the server-derived singleton Founder context. Missing DB configuration returns an explicit HTTP **503** `FOUNDER_DATABASE_NOT_CONFIGURED`, not a 404 or a legacy-schema fallback.
+- Vercel serves the same domain services from Node.js functions `api/v1/workspace.ts` and `api/v1/personal-planner.ts`.
+- Workspace and Planner routes reject cross-origin state-changing requests; PostgreSQL RLS and transaction-local workspace/actor context remain the persistence boundary. Do not infer that CSRF protection itself is private device access.
+
+### Latest validation and Preview evidence
+
+- Latest fully validated application commit: `9f23b989d464bb5f8d065adff4c813e84db6d6db`.
+- GitHub Actions [#48239390978](https://github.com/baMuShadowHunter/ai-company-os/actions/runs/48239390978) completed **successfully** on that exact SHA. TypeScript, build, domain/HTTP tests, browser/accessibility suite, Founder schema/document migrations and all isolated PostgreSQL proofs passed.
+- Subsequent feature-branch commit `da80a9df42e45d24b9fa9e376eea167968236ac4` updates this deployment guide only; the application code remains the validated `9f23b989...` version.
+- Vercel Preview `dpl_71GhmhEupTxZePDDRoDugaUyeWKG` is **READY** for `9f23b989...`: [https://ai-company-5vc0i8d5l-bamu2.vercel.app/](https://ai-company-5vc0i8d5l-bamu2.vercel.app/).
+- Read-only live HTTP checks: `/` and `/app/` return HTTP **200**; the actual referenced JS asset `/app/assets/index-DaZ4aoyF.js` and CSS asset `/app/assets/index-Cs6VlnLB.css` return HTTP **200**; `/api/v1/workspace` and `/api/v1/personal-planner` each return HTTP **503** with `FOUNDER_DATABASE_NOT_CONFIGURED`.
+- The 503s confirm that both functions execute. They are expected until a restricted server-side database connection is configured; cloud writes and cross-device persistence are therefore **not yet available**.
+- Vercel project environment inventory remains `envs: []` and `hiddenProductionEnvCount: 0`. No secret has been added.
+
+### Access and production safety state
+
+- Vercel SSO protection is enabled for `all_except_custom_domains`; trusted-IP restriction is disabled; password protection is disabled. This does **not** prove the requested private laptop/phone boundary, and custom domains are excluded from that SSO protection mode.
+- No private device gateway or allowlist has been installed or acceptance-tested. Do not assign a public custom domain or treat the Preview as the private Founder service.
+- Live Supabase still has the original eight initial migrations only. The new Founder migrations remain in the feature branch and have passed isolated PostgreSQL tests; they have not been applied to live Supabase.
+- The critical `public.permission_catalog` RLS-disabled advisory is still unresolved. No RLS policy, schema, role, secret, data or Auth setting was changed.
+- Production alias, Production branch, DNS and repository visibility remain unchanged. PR #25 remains open/draft/unmerged.
+
+The next gate is private-network/device access design plus backup/restore and explicit review of the new migration against the live database. Only after those are accepted should a server-only `DATABASE_URL` be configured for Preview and the two APIs retested against the private database.

@@ -321,60 +321,110 @@ async function installPlannerApi(page, initialItems = []) {
 }
 
 test("Founder reviews immutable approval evidence and records a human decision without credentials or execution", async ({ page }) => {
-  const principalId = "8b1db0ed-44fe-4a45-ad1e-284a43e1305c";
-  const requesterId = "30000000-0000-4000-8000-000000000003";
+  const founderActorId = "11000000-0000-4000-8000-000000000001";
+  const requesterActorId = "12000000-0000-4000-8000-000000000001";
   const approvalId = "40000000-0000-4000-8000-000000000004";
-  const payload = JSON.stringify({ action: "company.workspace_import.commit", sourceWorkspaceId: "workspace-demo", records: [{ id: "project-1", action: "create" }] });
+  const payload = JSON.stringify({
+    actionType: "company.workspace_import.commit",
+    target: { resourceId: "personal-workspace:workspace-demo", resourceType: "company_workspace_import" },
+    sourceWorkspaceId: "workspace-demo",
+    records: [{ id: "project-1", action: "create" }],
+  });
   let decisionBody;
   let decisionRecorded = false;
-  await installFounderIdentity(page, principalId);
+
   await page.route("**/api/v1/approvals?**", async route => {
+    const url = new URL(route.request().url());
+    if (url.searchParams.get("events") === "1") {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          actorId: founderActorId,
+          events: [{
+            id: "50000000-0000-4000-8000-000000000005",
+            fromState: "requested",
+            toState: "approved",
+            actorId: founderActorId,
+            actorKind: "founder",
+            previousVersion: 2,
+            newVersion: 3,
+            reason: "Approved after reviewing the immutable import preview.",
+            occurredAt: "2026-12-09T11:00:00.000Z",
+          }],
+        }),
+      });
+      return;
+    }
+    const headers = route.request().headers();
+    expect(headers.cookie).toBeUndefined();
+    expect(headers.authorization).toBeUndefined();
     await route.fulfill({
-      status: 200, contentType: "application/json",
-      body: JSON.stringify({ page: { items: decisionRecorded ? [] : [{
-        approval: {
-          id: approvalId, requesterPrincipalId: requesterId, state: "requested", version: 2,
-          actionType: "company.workspace_import.commit",
-          target: { resourceType: "company_workspace_import", resourceId: "personal-workspace:workspace-demo" },
-          payloadHash: "sha256:" + "a".repeat(64), expiresAt: "2026-12-16T00:00:00.000Z", createdAt: "2026-12-09T10:00:00.000Z",
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        actorId: founderActorId,
+        page: {
+          items: decisionRecorded ? [] : [{
+            approval: {
+              id: approvalId,
+              requesterActorId,
+              state: "requested",
+              version: 2,
+              actionType: "company.workspace_import.commit",
+              target: { resourceType: "company_workspace_import", resourceId: "personal-workspace:workspace-demo" },
+              payloadHash: "sha256:" + "a".repeat(64),
+              policyVersion: "founder-approval-v1",
+              expiresAt: "2026-12-16T00:00:00.000Z",
+              createdAt: "2026-12-09T10:00:00.000Z",
+              decision: null,
+            },
+            snapshot: {
+              actionType: "company.workspace_import.commit",
+              target: { resourceType: "company_workspace_import", resourceId: "personal-workspace:workspace-demo" },
+              payloadHash: "sha256:" + "a".repeat(64),
+              previewHash: "sha256:" + "b".repeat(64),
+              payloadSnapshot: payload,
+            },
+          }],
+          total: decisionRecorded ? 0 : 1,
+          limit: 50,
+          offset: 0,
         },
-        snapshot: {
-          actionType: "company.workspace_import.commit",
-          target: { resourceType: "company_workspace_import", resourceId: "personal-workspace:workspace-demo" },
-          payloadHash: "sha256:" + "a".repeat(64), previewHash: "sha256:" + "b".repeat(64), payloadSnapshot: payload,
-        },
-      }] , total: decisionRecorded ? 0 : 1, limit: 50, offset: 0 } }),
+      }),
     });
   });
-  await page.route("**/api/v1/approvals/" + approvalId + "/events", route => route.fulfill({
-    status: 200, contentType: "application/json",
-    body: JSON.stringify({ events: [{
-      id: "50000000-0000-4000-8000-000000000005", fromState: "requested", toState: "approved",
-      actorPrincipalId: principalId, actorKind: "human", previousVersion: 2, newVersion: 3,
-      reason: "Approved after reviewing the immutable import preview.", occurredAt: "2026-12-09T11:00:00.000Z",
-    }] }),
-  }));
-  await page.route("**/api/v1/approvals/" + approvalId, async route => {
+
+  await page.route("**/api/v1/approvals", async route => {
+    expect(route.request().method()).toBe("POST");
     expect(route.request().headers().cookie).toBeUndefined();
     expect(route.request().headers().authorization).toBeUndefined();
     decisionBody = route.request().postDataJSON();
     decisionRecorded = true;
-    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ approval: { id: approvalId, state: "approved", version: 3 } }) });
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ approval: { id: approvalId, state: "approved", version: 3 } }),
+    });
   });
 
   await page.reload();
   await page.getByRole("navigation", { name: "Workspace navigation" }).getByRole("button", { name: "CEO Decisions" }).click();
   await expect(page.getByRole("heading", { name: "CEO approval inbox" })).toBeVisible();
   await expect(page.getByText("company.workspace_import.commit", { exact: true })).toBeVisible();
-  await page.getByText("Inspect immutable action payload").click();
+  await page.getByText("Inspect immutable action snapshot").click();
   await expect(page.locator(".approval-evidence pre")).toContainText("workspace-demo");
   await page.getByRole("button", { name: "Load decision history" }).click();
   await expect(page.getByText(/requested → approved/)).toBeVisible();
   page.on("dialog", dialog => dialog.accept());
   await page.getByRole("button", { name: "Approve" }).click();
-  await expect(page.getByText("Approval recorded. No provider action was executed.")).toBeVisible();
-  expect(decisionBody).toMatchObject({ expectedVersion: 2, command: { type: "decide", outcome: "approved" } });
-  await expect(page.getByText("No approval requests are waiting for review.")).toBeVisible();
+  await expect(page.getByText("Founder approval recorded. No provider action was executed.")).toBeVisible();
+  expect(decisionBody).toMatchObject({
+    approvalId,
+    expectedVersion: 2,
+    command: { type: "decide", outcome: "approved", reason: null, findings: [] },
+  });
+  await expect(page.getByText("No AI or system approval requests are waiting for review. AI execution is not connected yet.")).toBeVisible();
 });
 
 test("cloud Planner captures tasks, events and notes and reloads the server copy", async ({ page }) => {

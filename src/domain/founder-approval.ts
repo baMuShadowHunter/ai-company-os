@@ -266,7 +266,7 @@ export function transitionFounderApproval(
   }
 
   let patch: Partial<FounderApprovalRequest> = {};
-  let reason = command.type;
+  let reason: string = command.type;
 
   switch (command.type) {
     case "request": {

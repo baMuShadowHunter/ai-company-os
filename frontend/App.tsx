@@ -435,18 +435,26 @@ export default function App() {
       } else if (!workspace.recovery) {
         download("company-os-pre-restore-safety-" + today + ".json", backupEnvelope(state));
       }
+      const restoredState = restorePreview.state;
       if (cloud.status === "linked") {
-        const saved = await writeCloudWorkspace(cloud.version, restorePreview.state);
-        window.localStorage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(restorePreview.state));
-        workspaceStateRef.current = restorePreview.state;
-        setWorkspace({ state: restorePreview.state, recovery: null });
+        const saved = await writeCloudWorkspace(cloud.version, restoredState);
+        if (workspaceStateRef.current !== state) {
+          setCloud({ status: "conflict", version: saved.version, document: saved });
+          setNotice("The backup snapshot reached the cloud, but this browser changed during restore. The newer local edits are preserved; review both copies before syncing.");
+          setRestorePreview(null);
+          return;
+        }
+        window.localStorage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(restoredState));
+        workspaceStateRef.current = restoredState;
+        setWorkspace({ state: restoredState, recovery: null });
         setCloud({ status: "linked", version: saved.version, document: saved });
         setRestorePreview(null);
         setNotice("Backup restored to the private cloud workspace. The previous browser copy was downloaded.");
         return;
       }
-      window.localStorage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(restorePreview.state));
-      setWorkspace({ state: restorePreview.state, recovery: null });
+      window.localStorage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(restoredState));
+      workspaceStateRef.current = restoredState;
+      setWorkspace({ state: restoredState, recovery: null });
       setRestorePreview(null);
       setNotice("Backup restored in this browser. Cloud storage is not linked, so this restore has not been uploaded.");
     } catch (error) {

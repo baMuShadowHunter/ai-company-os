@@ -15,9 +15,11 @@
 - Default branch `main` contains the Founder-only MVP and the reconciled Supabase migration baseline.
 - Founder MVP integration PR [#39](https://github.com/baMuShadowHunter/ai-company-os/pull/39) was squash-merged at `60f421c8d8d1ccce59418541b96475a73dcf613e`.
 - Supabase migration-history reconciliation PR [#40](https://github.com/baMuShadowHunter/ai-company-os/pull/40) was squash-merged at `3b8ab83400199b0e123f8281bfa60788b8ab78aa`.
+- Free-plan backup/private-host runbook PR [#41](https://github.com/baMuShadowHunter/ai-company-os/pull/41) was squash-merged at `993e4bf370528518353170d3df04927d32dfdd78`.
 - The old stacked PR #25 targeting `dev` is closed as superseded. Its branch was not force-pushed or deleted.
 - The implementation source and validation have passed exact-head GitHub Actions [run #48282995357 (run 714)](https://github.com/baMuShadowHunter/ai-company-os/actions/runs/48282995357) on `b364223d84e9d4778bcaa16fa2fd86462772aebc`. It passed dependency audit, TypeScript, React production build, all domain/HTTP API tests, 19 browser/accessibility specs, PostgreSQL principal/tenant proof, permission-catalog forced-RLS isolated proof, Founder workspace/document and typed-actor approval migrations, archived legacy schema proofs, WorkerInstance model, authorization concurrency and transaction helper tests.
-- Post-merge `main` validation is currently running as GitHub Actions [run #48283365513 (run 715)](https://github.com/baMuShadowHunter/ai-company-os/actions/runs/48283365513) on `3b8ab834...`. Do not call the post-merge push check green until it completes.
+- Post-merge `main` run [#48283365513 (run 715)](https://github.com/baMuShadowHunter/ai-company-os/actions/runs/48283365513) passed on `3b8ab834...`.
+- Runbook/preflight PR validation [#48287305131 (run 716)](https://github.com/baMuShadowHunter/ai-company-os/actions/runs/48287305131) passed on `e246e372414beb71facd107f6c9e1d6dded12b52`; post-merge `main` run [#48287690788 (run 717)](https://github.com/baMuShadowHunter/ai-company-os/actions/runs/48287690788) also passed on `993e4bf370528518353170d3df04927d32dfdd78`.
 - No independent human-review submission or review threads were recorded on PRs #39/#40. Both PRs were merged after exact-head technical CI because the Founder explicitly directed the code to be integrated. An independent security review remains useful before personal data is placed online.
 - Repository visibility remains public; no visibility change was made.
 
@@ -59,9 +61,11 @@
 ## Backup and recovery status
 
 - The Supabase organization is on the Free plan; do not assume managed daily backups.
-- The Windows app-schema export helper produces a protected local export with hashes, but it is not a complete physical Supabase backup and does not include managed `auth` and `storage` schemas.
-- The helper has not been run; no complete off-device backup has been assembled; no disposable restore has been proven. The existing Auth project has one user/identity and Storage has one bucket with zero objects, but they remain outside the app-schema export.
-- Do not apply live migrations until a complete recovery path including managed Auth/Storage requirements is available, stored off-device and successfully restore-tested.
+- The Windows app-schema export helper produces schema.sql, data.sql and roles.sql plus a SHA-256 manifest. It is not a full physical project backup: the CLI excludes managed auth, storage and extension-created schemas, and Storage object bytes are not part of the database dump.
+- The helper has not been run on the Founder PC; no encrypted off-device backup has been assembled; no disposable restore has been proven.
+- Additional live inventory confirmed: auth.users = 1, auth.identities = 1, public.human_users = 1; public.human_users.auth_user_id has a foreign key to auth.users.id. The app-only dump cannot restore that managed Auth parent by itself. A disposable restore must explicitly reconcile this relationship without silently dropping the legacy public row.
+- Storage has one private bucket named company-private and zero objects at the inspection time. The bucket metadata is in the excluded managed Storage schema; recreate it privately on a restore target and separately account for any objects if that changes. vault.secrets has zero rows. Extensions found: pg_stat_statements, pgcrypto, plpgsql, supabase_vault and uuid-ossp.
+- Runbook: [Free-plan backup and restore](../guides/free-plan-backup-restore.md). Do not apply live migrations until all required Auth/Storage relationships are handled, an encrypted off-device copy exists and a disposable restore has passed.
 
 ## Current persistence scope and product limits
 
@@ -71,20 +75,20 @@
 
 ## Release decision
 
-**Code is merged into main and the exact-head PR validation is green. Post-merge main validation is still running. Production service is not live.** The live database schema/credential, complete backup/restore, private Windows host/Tailscale device boundary, real laptop/phone sync and non-enrolled-device denial remain unverified.
+**Code and rollout runbooks are merged into main; exact-head PR CI and both post-merge main runs #715 and #717 are green. Production service is not live.** The live Founder schema/credential, complete backup/restore, private Windows host/Tailscale device boundary, real laptop/phone sync and non-enrolled-device denial remain unverified.
 
 ## Ordered next actions
 
-1. On the selected Windows host, complete a full database recovery export that covers the relevant application schema plus any required Auth/Storage managed metadata, store an off-device copy, and restore to a disposable target. The current app-schema export alone is insufficient.
-2. Initialize/link the Supabase CLI locally, inspect `migration list` and `db push --dry-run`; only the four Founder/security migrations may appear pending. No live DDL until the backup/restore gate is proven and migration operation explicitly approved.
-3. With approval, apply the four reviewed Founder/security migrations and verify live schema, forced RLS, grants, bootstrap function and a real GET/PUT path.
-4. On the Windows host, run `pwsh -File scripts/start-private-host.ps1` with the restricted `company_os_backend` TLS URL entered locally. Do not paste the connection string into chat, Git or browser variables.
-5. Configure Tailscale device approval and least-privilege access for the host and Founder laptop/phone. Then run `pwsh -File scripts/enable-private-serve.ps1`; verify HTTPS from each approved device over mobile data and denial from an unapproved device. Do not enable Funnel.
-6. Only after those gates pass, import local browser data through the reviewed preview/backup/conflict process, then test same-record laptop/phone sync, optimistic conflicts, Planner writes, approval flows and restore.
+1. On the selected Windows host, run `pwsh -File scripts/export-supabase-app-snapshot.ps1`, verify hashes, copy the export to encrypted off-device storage, and complete the disposable restore in [the backup runbook](../guides/free-plan-backup-restore.md). Reconcile the legacy Auth foreign key and private Storage bucket. The app-schema export alone is insufficient.
+2. Run `pwsh -File scripts/check-supabase-migrations.ps1`. This uses a temporary CLI workdir and only runs migration list plus db push --dry-run. Only the four Founder/security migrations may appear pending. It never pushes, repairs or resets. It has not yet been run on the Founder PC.
+3. After backup/restore, SQL review and explicit approval, apply the four Founder/security migrations. Verify live schema, forced RLS, grants, bootstrap function and a database-backed GET/PUT.
+4. Follow the [restricted database connection guide](../guides/restricted-database-connection.md). Enter the TLS-protected company_os_backend URL locally through `pwsh -File scripts/start-private-host.ps1`; never place it in chat, Git, Vercel or browser variables.
+5. Follow the [private host launch checklist](../guides/private-host-launch-checklist.md): configure device approval, inspect effective Tailscale grants for broad allow rules, use a generic device hostname before enabling HTTPS, configure Windows unattended mode, then run `pwsh -File scripts/enable-private-serve.ps1`. Test both approved devices over mobile data and deny an unapproved device. Do not enable Funnel.
+6. Only after those gates pass, import local browser data through the reviewed preview/backup/conflict process, then test same-record laptop/phone sync, optimistic conflicts, Planner writes, approvals and restore.
 
 ## Session safety boundary
 
-PR #39 and PR #40 were merged to `main`. PR #25 was closed as superseded. Exact-head run #714 passed before PR #40 merge; post-merge run #715 was still in progress at the latest read. No Supabase live DDL, migration repair, role/grant/RLS change, data import, Vercel database secret, paid infrastructure, public ingress or Tailscale Serve/Funnel configuration was performed in this checkpoint.
+PRs #39, #40 and #41 are merged to `main`; PR #25 was closed as superseded. Runs #714, #715, #716 and #717 all passed on their respective exact heads. The new migration preflight has not been executed on the Founder PC. No Supabase live DDL, migration repair, role/grant/RLS change, data export/import, password rotation, Vercel database secret, paid infrastructure, public ingress or Tailscale Serve/Funnel configuration was performed in this checkpoint.
 
 ---
 

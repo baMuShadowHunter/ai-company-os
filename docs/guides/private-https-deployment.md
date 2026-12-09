@@ -127,3 +127,27 @@ Do not auto-upload browser-local data. First produce a preview, validate IDs/rel
 - App pages and state-changing APIs work without Company OS credentials inside the private network.
 - Project/task/Planner records save to PostgreSQL and changes made on one device are visible on the other.
 - Sensitive AI/external/destructive actions still pause for explicit owner approval.
+
+
+### Follow-up: route fix and runtime connection verification — 2026-12-09
+
+- The first asset-path experiment changed Vite `base` to `/`, which broke the existing HTTP integration test that requires the React workspace under `/app/`. That failing run was identified and not ignored.
+- Corrected the approach: restored Vite `base` to `/app/` and added root `vercel.json` rewrites:
+  - `/app/assets/:path*` → `/assets/:path*`
+  - `/app/` → `/`
+  - `/app` → `/`
+- The current Vercel Preview for `feat/founder-no-app-login@6999ce0049fb1d523ae4fa9ba66c38e75a8c2218` is [https://ai-company-r30ub4y1p-bamu2.vercel.app/](https://ai-company-r30ub4y1p-bamu2.vercel.app/), deployment `dpl_J5vdEhqMsvqpQn9s6aeR1aaqWumq`, state **READY**.
+- Verified on that deployment: `/`, `/app`, `/app/`, `/app/assets/index-Dm7bhuKb.js` and `/app/assets/index-Cs6VlnLB.css` return HTTP 200. This restores static asset delivery without changing the app's intended `/app` base or test contract.
+- GitHub Actions validation run [#48233354156](https://github.com/baMuShadowHunter/ai-company-os/actions/runs/48233354156) completed **successfully** on the exact code SHA `6999ce0049fb1d523ae4fa9ba66c38e75a8c2218`; type-check, build, all domain/HTTP tests, browser/accessibility tests and isolated PostgreSQL proof jobs passed. A temporary validation-only PR #27 was closed unmerged after the result. PR #25 remains open/draft/unmerged.
+- The earlier failed CI run [#48232854142](https://github.com/baMuShadowHunter/ai-company-os/actions/runs/48232854142) was caused by the temporary `base: "/"` experiment; it is superseded by the passing validation of the restored `/app/` base.
+
+### Runtime connections remain unresolved
+
+- The current Preview's `/api/v1/personal-planner`, `/api/v1/health` and `/health/live` endpoints return HTTP **404 NOT_FOUND**. Vercel is building/deploying the static Vite output only; it is not deploying the Fastify server.
+- A read-only Vercel project environment-variable inventory returned `envs: []` and `hiddenProductionEnvCount: 0`. No runtime `DATABASE_URL`, Founder workspace/principal IDs or AI-provider runtime configuration is configured in this Vercel project.
+- Supabase connector/API checks succeed. Project `AICompany` (`maibjtwdqsjxpprpdcma`) reports `ACTIVE_HEALTHY`; migration inventory returns the eight initial identity/workforce/RBAC migrations. A read-only SQL connection check succeeded. This confirms the database control connection is reachable, not that the Vercel application is connected.
+- The production alias `https://ai-company-os-kappa-three.vercel.app/` remains on the older `main@478f145` deployment and returns HTTP 404. It has not been changed or promoted.
+- Supabase security advisor still reports critical RLS disabled on `public.permission_catalog`; leaked-password protection is also reported disabled as a warning. No SQL, schema, RLS policy or Auth setting has been changed.
+- Thus, the current Preview is a statically served frontend only. Projects/tasks/people/decisions/plans still use browser storage; the Planner's cloud API has no deployed route. Do not enter private Founder data into this Preview or Production alias.
+
+The three application/infrastructure connections are not disconnected: GitHub repository operations, Vercel project/deployment reads, and Supabase project/schema/read-only SQL reads all succeeded. The unresolved issue is app-to-database/backend runtime wiring and the unfinished single-workspace schema, not connector OAuth. Do not add database secrets to Vercel or wire the old membership-scoped database as a shortcut.

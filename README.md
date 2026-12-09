@@ -187,7 +187,7 @@ The React workspace now has a versioned Founder cloud document API and explicit 
 
 ### Browser verification
 
-- `npm run test:e2e` runs Chromium end-to-end checks against the production Vite preview, covering workspace navigation, project/task creation and persistence, backup restore confirmation, workforce charter creation, CEO decision approval, manager-plan approval boundaries, mobile layout and automated WCAG 2.1 AA rules across all seven primary views.
+- `npm run test:e2e` runs Chromium end-to-end checks against the Vite development server and local API so the suite can exercise explicitly development-only browser-storage flows. Production-mode browser-write refusal is covered separately by frontend regression tests. The suite covers workspace navigation, project/task creation, backup restore confirmation, workforce charter creation, CEO decision approval, manager-plan approval boundaries, cloud import/conflicts, mobile layout and automated WCAG 2.1 AA rules.
 - The browser suite is part of the single GitHub Actions validation run for each substantial application batch. The current seven-test suite passed in CI run #266. These automated checks are not a full manual accessibility audit or real-device matrix. Supabase sign-in and identity API calls are mocked in the browser test; no live Supabase account or database is used by CI.
 
 

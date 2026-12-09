@@ -291,58 +291,58 @@ export default function App() {
   };
   const closeForm = () => { setFormKind(null); setEditingId(null); };
 
-  const saveProject = (project: ProjectRecord) => {
+  const saveProject = async (project: ProjectRecord) => {
     if (state.projects.some((item) => item.key === project.key && item.id !== project.id)) {
       setNotice("That project key already exists. Choose another."); return;
     }
     const nextProjects = editingId
       ? state.projects.map((item) => item.id === editingId ? { ...item, ...project } : item)
       : [project, ...state.projects];
-    if (save({ ...state, projects: nextProjects })) closeForm();
+    if (await save({ ...state, projects: nextProjects })) closeForm();
   };
-  const saveTask = (task: TaskRecord) => {
+  const saveTask = async (task: TaskRecord) => {
     if (!projectById(task.projectId)) { setNotice("Choose an existing project for this task."); return; }
     const nextTasks = editingId
       ? state.tasks.map((item) => item.id === editingId ? { ...item, ...task } : item)
       : [task, ...state.tasks];
-    if (save({ ...state, tasks: nextTasks })) closeForm();
+    if (await save({ ...state, tasks: nextTasks })) closeForm();
   };
-  const changeTaskStatus = (taskId: string, nextStatus: string) => {
+  const changeTaskStatus = async (taskId: string, nextStatus: string) => {
     const task = state.tasks.find((item) => item.id === taskId);
     if (!task) return;
     const decision = canTransitionLocalTask(task, nextStatus);
     if (!decision.allowed) { setNotice(decision.reason ?? "This task status change is not allowed."); return; }
-    save({ ...state, tasks: state.tasks.map((item) => item.id === taskId ? { ...item, status: nextStatus } : item) });
+    await save({ ...state, tasks: state.tasks.map((item) => item.id === taskId ? { ...item, status: nextStatus } : item) });
   };
-  const savePerson = (person: PersonRecord) => {
+  const savePerson = async (person: PersonRecord) => {
     if (hasReportingCycle(person, state.people)) { setNotice("That reporting line would create a cycle. Choose another manager."); return; }
     const nextPeople = editingId
       ? state.people.map((item) => item.id === editingId ? { ...item, ...person } : item)
       : [...state.people, person];
-    if (save({ ...state, people: nextPeople })) closeForm();
+    if (await save({ ...state, people: nextPeople })) closeForm();
   };
-  const saveDecision = (decision: DecisionRecord) => {
-    if (save({ ...state, decisions: [decision as unknown as Record<string, unknown>, ...state.decisions] })) closeForm();
+  const saveDecision = async (decision: DecisionRecord) => {
+    if (await save({ ...state, decisions: [decision as unknown as Record<string, unknown>, ...state.decisions] })) closeForm();
   };
-  const changeDecisionStatus = (decisionId: string, status: "approved" | "rejected" | "deferred") => {
+  const changeDecisionStatus = async (decisionId: string, status: "approved" | "rejected" | "deferred") => {
     const outcome = status === "approved" ? "Approved by Founder" : status === "rejected" ? "Rejected by Founder" : "Deferred by Founder";
-    save({ ...state, decisions: state.decisions.map((item) => item.id === decisionId ? { ...item, status, outcome } : item) });
+    await save({ ...state, decisions: state.decisions.map((item) => item.id === decisionId ? { ...item, status, outcome } : item) });
   };
-  const savePlan = (plan: PlanRecord) => {
+  const savePlan = async (plan: PlanRecord) => {
     if (!projectById(plan.projectId)) { setNotice("Choose an existing project for this plan."); return; }
     if (!state.people.some((person) => person.id === plan.managerId && isManagerProfile(person))) {
       setNotice("Choose an existing executive or manager profile."); return;
     }
-    if (save({ ...state, plans: [plan as unknown as Record<string, unknown>, ...state.plans] })) closeForm();
+    if (await save({ ...state, plans: [plan as unknown as Record<string, unknown>, ...state.plans] })) closeForm();
   };
-  const approvePlan = (plan: PlanRecord) => {
+  const approvePlan = async (plan: PlanRecord) => {
     if (plan.status !== "draft") return;
     const project = projectById(plan.projectId);
     const manager = state.people.find((person) => person.id === plan.managerId);
     if (!project || !manager) { setNotice("This plan needs a valid project and accountable manager before task drafts can be created."); return; }
     if (!window.confirm("Approve this plan and create " + plan.proposedTasks.length + " unassigned task drafts? Each draft will still need its deliverable, acceptance criteria and evidence before execution.")) return;
     const drafts = createTaskDraftsFromPlan(plan, manager);
-    save({
+    await save({
       ...state,
       tasks: [...drafts, ...state.tasks],
       plans: state.plans.map((item) => item.id === plan.id ? { ...item, status: "approved" } : item),

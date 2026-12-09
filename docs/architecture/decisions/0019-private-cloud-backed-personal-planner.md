@@ -1,3 +1,5 @@
+> **Superseded on 2026-12-09:** The Founder clarified this is a personal, single-owner system, not a multi-customer SaaS. Do not implement or merge this organization/principal-scoped design as-is. See [ADR 0020](0020-founder-only-personal-company-os.md) and [Founder-only product scope](../../product/FOUNDER-ONLY-PRODUCT-SCOPE.md). Keep the implementation PR #22 as an unmerged reference while it is redesigned.
+
 # ADR 0019: Private cloud-backed Personal Planner
 
 - Status: Proposed

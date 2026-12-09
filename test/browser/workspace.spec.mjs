@@ -257,7 +257,7 @@ test("owner cookie shares Planner updates across fresh browser contexts without 
   await expect(page.getByText("Review the company schedule", { exact: true })).toBeVisible();
   await page.getByLabel("Title").fill("Mobile follow-up task");
   await page.getByLabel("Type").selectOption("task");
-  await page.getByLabel("Date").fill(today);
+  await page.locator(".personal-planner-form input[type=date]").fill(today);
   await page.getByLabel("Start time").fill("15:00");
   await page.getByLabel("End time").fill("15:30");
   await page.getByLabel("Details / notes").fill("Created from the owner cookie-backed Planner.");

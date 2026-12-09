@@ -278,3 +278,30 @@ The next gate is private-network/device access design plus backup/restore and ex
 - No production settings, secrets, live schema, data or aliases were changed. The eight initial Supabase migrations remain the only live migrations. The workspace and Planner migration files have only passed isolated PostgreSQL CI so far.
 
 The next gate is Founder approval for backup/restore and live migration, followed by secure server-only Preview database configuration and two-device/private-access acceptance. Do not claim cross-device cloud storage until those steps pass.
+
+
+## 2026-12-09 — Vercel deployment quota and approval-model gap
+
+### Vercel Preview deployment quota
+
+- Latest feature branch HEAD at this check: `6492b46835b425b8efcb0371d182e8a7b62f8453`.
+- GitHub Actions run [#48240355153](https://github.com/baMuShadowHunter/ai-company-os/actions/runs/48240355153) succeeded on that exact branch-head commit. The preceding application/UI commit `1fe912740c3fcf0d99412641851c21763eb46ed9` also passed run [#48240001780](https://github.com/baMuShadowHunter/ai-company-os/actions/runs/48240001780).
+- The most recent READY Preview is still deployment `dpl_71GhmhEupTxZePDDRoDugaUyeWKG` for earlier application SHA `9f23b989d464bb5f8d065adff4c813e84db6d6db`: [https://ai-company-5vc0i8d5l-bamu2.vercel.app/](https://ai-company-5vc0i8d5l-bamu2.vercel.app/).
+- A manual Preview deployment attempt for current branch HEAD was rejected by Vercel with HTTP **402** `payment_required`, code `api-deployments-young-hobby-team-24h`, message `Resource is limited - try again in 24 hours`, `retryAfter=86400`.
+- The available runtime has no Vercel CLI binary and no `VERCEL_TOKEN`, so no native CLI fallback is available. No quota/security/billing settings were changed. This is an account/team deployment quota, not a broken GitHub connection or build failure.
+- Do not keep retrying new Vercel deployments until the quota has reset or the team resolves the plan/quota restriction. Do not bypass Deployment Protection or upgrade/spend without Founder approval.
+- The earlier READY Preview remains a useful verified code checkpoint, but it does not include the latest one-line CEO Decisions approval-status notice or the final README corrections.
+
+### CEO approval boundary
+
+- The current React app previously hid the legacy Approval Inbox if `/api/v1/identity/context` failed, which is expected under the new Founder-only runtime because that route depended on principal/membership identity.
+- A visible notice was added to CEO Decisions to explain that durable approval requests are not yet connected to the Founder/AI actor model. The legacy approval API is intentionally disabled in the new Founder server.
+- Until the approval lifecycle is migrated to workspace/typed-actor identities, AI or external actions requiring durable approval must remain blocked. Do not route them through the old membership-based schema or bypass human review.
+- Existing approval lifecycle requirements to preserve in the new design: immutable action payload snapshot/hash and exact target; explicit policy version and expiry; requester submission; Founder-human-only decision; self-approval prevention; rejection/changes-requested reason and findings; append-only transition events; optimistic version; exact action/target/hash match on consumption; service/system-only expiry/consumption after broker confirmation. Replace organization/principal IDs with workspace and typed actor IDs, with no configurable RBAC.
+
+### Unchanged production boundary
+
+- Vercel env inventory remains empty (`envs: []`, `hiddenProductionEnvCount: 0`); no `DATABASE_URL` was added.
+- Live Supabase still contains only the eight initial migrations. Founder schema/document migrations remain un-applied.
+- Tailscale Serve remains a proposed topology only; no host, tailnet, ACL or device enrollment was provisioned.
+- The Production alias, DNS, Vercel settings, repo visibility, live DB data/schema/RLS, secret values and billing plan remain unchanged.

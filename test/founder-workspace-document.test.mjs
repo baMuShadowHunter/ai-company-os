@@ -52,6 +52,6 @@ test("does not treat the browser workspaceId as a database workspace authorizati
 test("rejects a workspace exceeding per-collection or total size limits", () => {
   const tooMany = Array.from({ length: 10001 }, (_, index) => ({ id: "p-" + index }));
   assert.equal(validateFounderWorkspaceState({ ...valid, projects: tooMany }).ok, false);
-  const large = { ...valid, projects: [{ id: "huge", data: "x".repeat(8 * 1024 * 1024) }] };
+  const large = { ...valid, projects: [{ id: "huge", data: "x".repeat(4 * 1024 * 1024) }] };
   assert.equal(validateFounderWorkspaceState(large).ok, false);
 });

@@ -56,7 +56,7 @@ export async function hashArgon2idOwnerPassword(password: string): Promise<strin
   }
   const salt = randomBytes(16);
   const digest = await derive(password, salt, MEMORY_KIB, PASSES, PARALLELISM, TAG_LENGTH);
-  return `$argon2id$v=19$m=${MEMORY_KIB},t=${PASSES},p=${PARALLELISM}$${salt.toString("base64")}$${digest.toString("base64")}`;
+  return `$argon2id$v=19$m=${MEMORY_KIB},t=${PASSES},p=${PARALLELISM}$${salt.toString("base64").replace(/=+$/, "")}$${digest.toString("base64").replace(/=+$/, "")}`;
 }
 
 export async function verifyArgon2idOwnerPassword(password: string, encodedHash: string): Promise<boolean> {

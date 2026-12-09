@@ -15,7 +15,12 @@ CREATE TABLE IF NOT EXISTS company_os.workspace_documents (
   updated_at timestamptz NOT NULL DEFAULT clock_timestamp(),
   CHECK (jsonb_typeof(state) = 'object'),
   CHECK (
-    jsonb_typeof(state -> 'projects') = 'array'
+    state ? 'projects'
+    AND state ? 'tasks'
+    AND state ? 'people'
+    AND state ? 'decisions'
+    AND state ? 'plans'
+    AND jsonb_typeof(state -> 'projects') = 'array'
     AND jsonb_typeof(state -> 'tasks') = 'array'
     AND jsonb_typeof(state -> 'people') = 'array'
     AND jsonb_typeof(state -> 'decisions') = 'array'

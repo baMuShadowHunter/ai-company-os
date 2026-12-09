@@ -1930,3 +1930,59 @@ The Company OS is **not yet a fully connected private cloud service**: the appli
 5. Upload the browser workspace only through the explicit backup-backed import flow after live Preview persistence is proven.
 6. Complete migration of remaining legacy repositories/approval/execution/knowledge domains away from organization/principal-membership assumptions.
 7. Only after all these gates pass, consider a reviewed Production deployment. No reliable completion date can be claimed yet.
+
+
+## 2026-12-09 final access/deployment checkpoint — quota and approval gaps explicit
+
+### Branch and CI evidence
+
+- Founder implementation PR [#25](https://github.com/baMuShadowHunter/ai-company-os/pull/25) remains **open, draft and unmerged**, targeting `dev`.
+- Latest Founder feature branch HEAD at this checkpoint: `6492b46835b425b8efcb0371d182e8a7b62f8453`.
+- Application/CEO Decisions notice commit `1fe912740c3fcf0d99412641851c21763eb46ed9` passed [GitHub Actions #48240001780](https://github.com/baMuShadowHunter/ai-company-os/actions/runs/48240001780).
+- Latest branch-head README commit `6492b46835b425b8efcb0371d182e8a7b62f8453` passed [GitHub Actions #48240355153](https://github.com/baMuShadowHunter/ai-company-os/actions/runs/48240355153). The intermediate deployment guide and Tailscale ADR commits also passed CI. All recorded validation runs are successful.
+- Temporary validation-only PRs were closed unmerged. Other older draft PRs (#22, #14, #9, #7, #5, #4, #3, #1) remain separate legacy prototypes and must be reviewed before any merge; do not merge old identity/membership code into the current Founder path.
+
+### Current Vercel state — latest branch commit not redeployed
+
+- Last READY Preview is deployment `dpl_71GhmhEupTxZePDDRoDugaUyeWKG`, URL [https://ai-company-5vc0i8d5l-bamu2.vercel.app/](https://ai-company-5vc0i8d5l-bamu2.vercel.app/), exact code SHA `9f23b989d464bb5f8d065adff4c813e84db6d6db`.
+- That Preview was verified: `/`, `/app/`, the actual hashed JS/CSS assets returned HTTP 200; `/api/v1/workspace` and `/api/v1/personal-planner` returned HTTP 503 with `FOUNDER_DATABASE_NOT_CONFIGURED`. The function routes execute, but no DB connection exists.
+- Attempting to create a new Preview deployment for the latest branch was rejected by Vercel with HTTP **402** `payment_required`, code `api-deployments-young-hobby-team-24h`, retry-after 86400 seconds. Vercel reports the team's 24-hour deployment API quota has been exceeded.
+- No CLI fallback was available in the execution environment: no Vercel CLI binary and no `VERCEL_TOKEN`. No further deploy retries, deployment-protection bypass, plan upgrade, billing or team setting changes were made.
+- Thus the READY Preview is not the latest branch HEAD. The latest one-line CEO Decisions approval notice/README edits are CI-tested but not yet reflected in a newly created Vercel Preview.
+- Project environment inventory remains empty: `envs: []`, `hiddenProductionEnvCount: 0`.
+
+### Private production access recommendation
+
+- ADR 0024 `docs/architecture/decisions/0024-private-founder-runtime-tailscale-serve.md` proposes Tailscale Serve as the production private HTTPS gateway: always-on Docker host, app on loopback `127.0.0.1:4317`, Tailscale HTTPS to enrolled laptop/phone devices, tailnet ACL restricts access, no Funnel/public ingress.
+- ADR 0022 now links to this proposal. The existing `compose.yaml` already publishes only host loopback, which is the desired boundary.
+- Vercel project protection is currently SSO scope `all_except_custom_domains`, Trusted IPs disabled, Password Protection disabled. Production custom domains are excluded from the current SSO protection. Trusted IP is Enterprise-only and layers on top of Vercel Authentication/Password Protection; it does not provide the requested device-only no-app-login boundary.
+- Vercel remains Preview/staging. Tailscale is not installed/configured; no host, tailnet, ACL, device approval, non-enrolled denial test or paid VM has been created. A 24/7 VM would require an explicit host/budget decision.
+- No database secret, production Vercel setting, alias, DNS, domain or plan/billing setting was changed.
+
+### Durable approval remains a real product gap
+
+- The old `/api/v1/identity/context` and `ApprovalInbox` are based on principal IDs and organization memberships; they are not part of the new Founder-only runtime.
+- The CEO Decisions page now shows an explicit notice that durable approvals are not yet wired to the Founder/AI actor model. This avoids silently hiding the missing inbox behind a failed old identity call.
+- Until the new actor-based approval lifecycle is implemented, high-impact AI/external actions requiring approval must remain blocked. The old membership-based approval repository/migration must not be reused or seeded with a fake Founder membership.
+- Preserve existing invariants in the new design: immutable action payload/hash/target/policy snapshot; expiry; requester submission; Founder-human decision; self-approval prevention; reason and review findings where required; immutable event log; CAS versions; exact target/hash check on consume; service/system-only consume and expiry after provider confirmation. Replace organization/principal IDs with one workspace and typed actor IDs. No configurable enterprise RBAC.
+
+### Live database and outstanding safety state
+
+- Supabase `AICompany` still has exactly the eight initial storage/identity/workforce/RBAC migrations. New Founder migrations `20261209000100_founder_workspace_foundation.sql` and `20261209000200_founder_workspace_document.sql` are in GitHub and passed isolated PostgreSQL CI only; neither has been applied to live Supabase.
+- Live roles were rechecked: `company_os_backend` is LOGIN/NOBYPASSRLS; `company_os_runtime` is NOLOGIN/NOBYPASSRLS; `postgres` has CREATEROLE/BYPASSRLS. No live role/grant change was made.
+- Critical Supabase advisory for RLS disabled on `public.permission_catalog` remains open; no policy or Auth setting was changed.
+- New Founder app routes (Vercel function + local Fastify) use server-derived singleton context and no legacy org/principal repository wiring. Main workspace is a versioned JSONB snapshot plus Planner persistence; record IDs and unknown JSON properties are preserved.
+- Explicit upload, cloud/local conflict review, downloaded safety backup, optimistic CAS and in-flight edit protection exist in UI. No actual browser data has been uploaded because the runtime DB connection is absent.
+
+### Ordered next work
+
+1. Implement the private-schema Founder/AI actor-based approval lifecycle and UI/API, preserving the invariants above; keep risky actions blocked until full CI proves it.
+2. Review both Founder migrations against live Supabase grants/RLS, back up and prove restore; obtain explicit Founder approval before applying any live DDL.
+3. Configure a restricted TLS `DATABASE_URL` only server-side for Preview after the migration target is approved; never paste it into chat, Git or a browser variable.
+4. After the Vercel quota resets or the team resolves it, create a fresh Preview for the latest tested branch head and re-verify the exact build/routes. Do not alter billing/plan automatically.
+5. Choose an always-on production host only after budget approval, configure Tailscale Serve/HTTPS/ACL for the approved laptop and phone, and demonstrate a non-enrolled device is denied.
+6. Verify cloud DB bootstrap, Planner/workspace read/write, conflict handling, backup/restore, and cross-device consistency before explicit browser data import.
+7. Refactor legacy Project/Task/Workforce/Import repositories to workspace/actor contracts; do not use old tenant/membership tables as current-phase architecture.
+8. Only after all of the above and explicit Founder release approval, consider Production branch/domain promotion.
+
+**No Production release, PR merge, Vercel environment variable, billing change, Tailscale host/device provisioning, Supabase migration, data import, RLS/role/Auth change or DNS update occurred in this checkpoint.**

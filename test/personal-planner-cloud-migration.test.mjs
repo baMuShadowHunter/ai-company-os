@@ -13,11 +13,9 @@ test("Planner cloud migration creates one private, versioned document per princi
     "PRIMARY KEY (organization_id, principal_id)",
     "jsonb_array_length(items) <= 2000",
     "personal_planner_owner_membership_fk",
-    "personal_planner.read",
-    "personal_planner.write",
-    "WHERE r.role_key = 'founder-ceo'",
   ]) assert.ok(sql.includes(fragment), "missing Planner cloud contract: " + fragment);
   assert.match(sql, /REFERENCES public\.principal_memberships\(organization_id, principal_id\)/);
+  assert.doesNotMatch(sql, /permission_catalog|organization_role_permissions|founder-ceo/);
 });
 
 test("Planner cloud migration forces owner-scoped RLS and denies direct API access", async () => {

@@ -83,6 +83,7 @@ if ($LASTEXITCODE -ne 0) {
 
 $envPath = Join-Path (Get-Location) ".env.production"
 if (Test-Path -LiteralPath $envPath) {
+    Protect-SecretFile -Path $envPath
     $existing = Get-Content -LiteralPath $envPath | Where-Object { $_ -match "^DATABASE_URL=" } | Select-Object -First 1
     if (-not $existing) {
         throw ".env.production exists but has no DATABASE_URL. Correct it locally; this script will not overwrite it."

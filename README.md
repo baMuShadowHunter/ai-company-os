@@ -146,14 +146,9 @@ Research and proposed architecture are in progress. The `dev` branch contains do
 - [UI-to-API contract and repository structure gap audit v0.1](docs/architecture/ui-api-contract-and-repository-structure-gap-audit-v0.1.md)
 - [API foundation execution plan v0.1](docs/architecture/api-foundation-execution-plan-v0.1.md)
 
-### Project and task API (current authenticated slice)
+### Legacy organization-scoped Project/Task API (deferred)
 
-- `GET /api/v1/projects?limit=50&offset=0` lists projects for the verified organization context.
-- `GET /api/v1/tasks?limit=50&offset=0&projectId=<uuid>` lists tasks for that organization, optionally filtered to a project.
-- Both collection endpoints require a bearer-authenticated principal and `x-organization-id`; organization scope is derived from verified membership, never from query or body payloads.
-- Pagination is bounded to 1–100 records per request, with a maximum offset of 1,000,000. Results include `items`, `total`, `limit` and `offset`.
-- Task acceptance criteria are loaded in one batched query for the current page; ordering is stable by creation timestamp and ID.
-- This API slice is not yet wired to the browser workspace. Cloud sign-in, browser session handling, safe local-to-cloud migration and conflict UX remain separate work.
+The existing `/api/v1/projects` and `/api/v1/tasks` endpoints/repositories are legacy organization/principal-scoped prototypes. They depend on the previous bearer-token and membership model and are deliberately not wired into the new Founder-only Fastify server. Do not configure or use them as a shortcut for the single-workspace schema. The current Founder APIs are `GET/PUT /api/v1/workspace` and `GET/PUT /api/v1/personal-planner`; they derive one Founder context from the private database bootstrap function and return `503 FOUNDER_DATABASE_NOT_CONFIGURED` until the restricted server-side database connection is configured.
 
 ### Implementation records
 
@@ -187,7 +182,7 @@ The existing workspace remains available at `/` while the React + TypeScript + V
 - `npm run build` creates the production frontend in `dist/`; the Fastify server serves it under `/app/`.
 - Both UIs share the existing `company-os.local.v1` browser data and `company-os-backup-v1` backup format.
 
-The React slice is still local-only. Supabase sync, authenticated API integration, Gemini and AI employee execution are not live. See [frontend migration progress](docs/product/frontend-migration-progress.md) and [ADR 0014](docs/architecture/decisions/0014-react-frontend-pilot.md).
+The React workspace now has a versioned Founder cloud document API and explicit upload/replace/sync flow, but the live database connection is not configured yet. Until the restricted server-side `DATABASE_URL` and approved private-host deployment exist, the browser copy remains the usable local cache. The Vercel Preview is staging only. AI employee execution and Knowledge Factory are not live. See [Founder persistence inventory](docs/architecture/FOUNDER-PERSISTENCE-REFACTOR-INVENTORY.md), [ADR 0023](docs/architecture/decisions/0023-founder-single-workspace-persistence.md) and [ADR 0024](docs/architecture/decisions/0024-private-founder-runtime-tailscale-serve.md).
 
 
 ### Browser verification
@@ -196,9 +191,12 @@ The React slice is still local-only. Supabase sync, authenticated API integratio
 - The browser suite is part of the single GitHub Actions validation run for each substantial application batch. The current seven-test suite passed in CI run #266. These automated checks are not a full manual accessibility audit or real-device matrix. Supabase sign-in and identity API calls are mocked in the browser test; no live Supabase account or database is used by CI.
 
 
-### Supabase sign-in boundary
+### Deferred legacy Supabase identity prototype (not the current access path)
 
-- The React workspace has an optional **Connect account** panel using the Supabase browser SDK, the public publishable key and password sign-in for the existing Founder account.
-- The SDK persists and refreshes the browser Auth session. The API verifies bearer tokens with Supabase Auth, then resolves the canonical principal and current organization membership server-side.
-- Signing in does not upload, merge or replace browser-local records. After membership verification, the panel can fetch a separate read-only snapshot of up to 50 cloud projects and tasks. It uses authenticated GET requests only; cloud writes and synchronization remain separate, explicit milestones.
-- `.env.example` contains public Supabase configuration only. The restricted `DATABASE_URL` remains blank and must be set securely on the user's machine before organization membership and authenticated database APIs can work. CI run #271 passed the mocked sign-in, organization verification and read-only cloud project/task snapshot. Live account/database verification remains pending.
+The repository contains an earlier Supabase Auth / principal-membership prototype. It is not the current Founder-only runtime and must not be re-enabled as a shortcut:
+
+- No Company OS sign-in, browser bearer token, password flow or Supabase browser Auth is required in this phase.
+- The new local Fastify server and Vercel Node functions resolve the singleton Founder context from the private `company_os.bootstrap_founder_context()` database function.
+- Legacy organization-scoped routes and repositories remain isolated as deferred code. They must be refactored to workspace/actor IDs before they are used by the Founder UI.
+- The new runtime rejects legacy Supabase browser-auth variables and `FOUNDER_WORKSPACE_ID` / `FOUNDER_PRINCIPAL_ID` environment aliases. Only a restricted TLS-protected `DATABASE_URL` is accepted server-side.
+- The live Supabase project still has only the initial eight migrations. The new Founder migrations are not applied; no live database connection is configured in Vercel.

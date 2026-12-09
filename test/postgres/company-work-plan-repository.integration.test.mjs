@@ -1,0 +1,20 @@
+import test,{after} from "node:test";
+import assert from "node:assert/strict";
+import {randomUUID} from "node:crypto";
+import pg from "pg";
+import {PostgresCompanyWorkPlanRepository,CompanyWorkPlanManagerUnavailableError,CompanyWorkPlanProjectUnavailableError,CompanyWorkPlanInvalidDraftError} from "../../src/infrastructure/postgres/company-work-plan-repository.ts";
+import {CompanyWorkPlanConflictError} from "../../src/infrastructure/postgres/company-work-plan-repository.ts";
+import {withTenantTransaction} from "../../src/infrastructure/postgres/tenant-transaction.ts";
+const{Pool}=pg;const databaseUrl=process.env.DATABASE_URL;if(!databaseUrl)throw new Error("DATABASE_URL is required for company work plan integration tests.");
+const pool=new Pool({connectionString:databaseUrl,max:2,connectionTimeoutMillis:5000});const repo=new PostgresCompanyWorkPlanRepository(pool);
+const org1="10000000-0000-4000-8000-000000000001",org2="20000000-0000-4000-8000-000000000002",project="81000000-0000-4000-8000-000000000001",actor="11000000-0000-4000-8000-000000000001",ceo="91000000-0000-4000-8000-000000000011",ids=[];
+after(async()=>{if(ids.length)await withTenantTransaction(pool,org1,c=>c.query("DELETE FROM public.company_work_plans WHERE organization_id=$1::uuid AND id=ANY($2::uuid[])",[org1,ids]));await pool.end();});
+function draft(overrides={}){const id=randomUUID();return{id,organizationId:org1,projectId:project,proposedByPrincipalId:actor,managerProfileId:ceo,state:"awaiting_ceo_review",highRiskApprovalRequired:false,plan:{id,goal:"Deliver the requested product milestone",proposingManagerProfileId:ceo,workItems:[{id:"work-1",title:"Build a verified deliverable",departmentId:"engineering",accountableManagerProfileId:ceo,assignedSpecialistProfileId:"specialist-1",requiredCapability:"typescript",deliverable:"Reviewed implementation",acceptanceCriteria:["Automated tests pass"],evidenceRequirement:"Test report and reviewed diff",dependencies:[],riskLevel:"medium",requiresCeoApproval:false}]},createdAt:"2026-12-04T10:00:00.000Z",...overrides};}
+async function tracked(d){const saved=await repo.createDraft(d);ids.push(saved.id);return saved;}
+test("persists a manager proposal for CEO review with actor-attributed history",async()=>{const d=await tracked(draft());assert.equal(d.state,"awaiting_ceo_review");assert.equal((await repo.findById(org1,d.id))?.id,d.id);assert.ok((await repo.listForProject(org1,project)).some(x=>x.id===d.id));const h=await withTenantTransaction(pool,org1,c=>c.query('SELECT event_type AS "eventType",changed_by_principal_id AS "actor" FROM public.company_work_plan_history WHERE organization_id=$1::uuid AND plan_id=$2::uuid',[org1,d.id]));assert.deepEqual(h.rows,[{eventType:"plan.proposed",actor}]);});
+test("plan proposals are invisible to other organizations",async()=>{const d=await tracked(draft());assert.equal(await repo.findById(org2,d.id),null);assert.ok(!(await repo.listForProject(org2,project)).some(x=>x.id===d.id));});
+test("requires the active canonical manager principal to match the proposing actor",async()=>{const d=draft();const missing="91000000-0000-4000-8000-000000000099";d.managerProfileId=missing;d.plan.proposingManagerProfileId=missing;await assert.rejects(repo.createDraft(d),CompanyWorkPlanManagerUnavailableError);});
+test("requires an active project in the same organization",async()=>{await assert.rejects(repo.createDraft(draft({projectId:"82000000-0000-4000-8000-000000000002"})),CompanyWorkPlanProjectUnavailableError);});
+test("rejects a high-risk plan without the explicit CEO gate",async()=>{const d=draft();d.plan.workItems[0].riskLevel="high";await assert.rejects(repo.createDraft(d),CompanyWorkPlanInvalidDraftError);});
+test("rejects a mismatch between plan ID and trusted envelope",async()=>{const d=draft();d.plan.id=randomUUID();await assert.rejects(repo.createDraft(d),CompanyWorkPlanInvalidDraftError);});
+test("duplicate plan identity is rejected",async()=>{const d=await tracked(draft());await assert.rejects(repo.createDraft(d),CompanyWorkPlanConflictError);});

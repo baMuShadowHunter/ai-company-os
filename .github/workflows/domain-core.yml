@@ -3,19 +3,19 @@ name: Domain Core Checks
 on:
   workflow_dispatch:
   push:
-    branches: [dev, main]
+    branches: [dev, main, release/founder-mvp-main]
     paths-ignore:
       - '**/*.md'
       - 'README.md'
       - 'package-lock.json'
-      - '.github/workflows/**'
+      
   pull_request:
     branches: [dev, main]
     paths-ignore:
       - '**/*.md'
       - 'README.md'
       - 'package-lock.json'
-      - '.github/workflows/**'
+      
 
 permissions:
   contents: write

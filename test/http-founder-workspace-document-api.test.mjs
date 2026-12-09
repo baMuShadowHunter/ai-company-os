@@ -46,7 +46,7 @@ function setup({ conflict = false } = {}) {
   const app = buildApiApp({
     async checkReadiness() { return true; },
     founderWorkspaceContextProvider: provider,
-    founderWorkspaceDocument,
+    founderWorkspaceDocument: workspaceDocument,
     founderPersonalPlanner: planner,
   });
   return { app, calls, get document() { return document; } };

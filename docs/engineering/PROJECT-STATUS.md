@@ -2225,9 +2225,10 @@ This checkpoint supersedes the earlier status that the durable Founder approval 
 ### Code and test work completed
 
 - Current no-app-login feature branch: `feat/founder-no-app-login`.
-- Exact branch HEAD: `47e4ea49d9f3f501c3ef50028662f4bf4d60d37c`.
+- Latest branch HEAD: `855ebf7df24a1a5c5e7b5ac953a51f5e0777e546` (README-only documentation correction; no application/SQL changes).
+- Latest application/test code HEAD: `47e4ea49d9f3f501c3ef50028662f4bf4d60d37c`.
 - PR [#25](https://github.com/baMuShadowHunter/ai-company-os/pull/25) remains open, **draft**, unmerged, targeting `dev`; 102 files changed. The PR description was refreshed with exact current CI evidence and release limitations.
-- GitHub Actions [run #48270314702 (run 686)](https://github.com/baMuShadowHunter/ai-company-os/actions/runs/48270314702) completed **successfully** on the exact current HEAD.
+- GitHub Actions [run #48270314702 (run 686)](https://github.com/baMuShadowHunter/ai-company-os/actions/runs/48270314702) completed **successfully** on the exact application/test HEAD. The subsequent README-only commit is excluded by the workflow's documentation path filter and does not change tested application code or SQL.
 - Successful stages: dependency audit, TypeScript, frontend production build, domain/API tests, Playwright browser interaction/accessibility tests, PostgreSQL principal/tenant proof, Founder workspace foundation and document/RLS proof, typed-actor Founder approval lifecycle/RLS proof, work-management migration proof, durable approval/import-ledger proof, WorkerInstance alternative-model proof, authorization concurrency/transaction proof, and PostgreSQL transaction-helper tests.
 - Earlier browser failures were stale expected-message assertions. They were aligned with the current user-visible message strings; the development-only browser write path remains visibly labelled and the production refusal assertions remain in place.
 - The approval migration proof next exposed a genuine fixture defect: fixed test timestamps were earlier than database-generated `updated_at` values. The lifecycle, AI self-decision-denial and mismatched-consumption fixtures now set `updated_at=clock_timestamp()`; production trigger constraints were not weakened. The full exact-head CI subsequently passed.

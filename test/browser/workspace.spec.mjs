@@ -291,26 +291,44 @@ test("Founder direct access shares Planner data without Company OS login credent
   const local = await page.evaluate(() => JSON.parse(localStorage.getItem("company-os.local.v1") || "{}"));
   expect(local.projects.map(project => project.name)).toContain("Keep browser-local data");
 });
-test("authenticated CEO inbox reviews immutable evidence and records a human decision without executing it", async ({ page }) => {
-  const token = "a".repeat(43);
+async function installFounderIdentity(page, principalId = "8b1db0ed-44fe-4a45-ad1e-284a43e1305c") {
+  await page.route("**/api/v1/identity/context", route => route.fulfill({
+    status: 200, contentType: "application/json",
+    body: JSON.stringify({ principalId, principalKind: "human" }),
+  }));
+}
+
+async function installPlannerApi(page, initialItems = []) {
+  let document = { items: initialItems, version: 1, updatedAt: "2026-12-09T00:00:00.000Z" };
+  await page.route("**/api/v1/personal-planner", async route => {
+    if (route.request().method() === "GET") {
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ document }) });
+      return;
+    }
+    if (route.request().method() === "PUT") {
+      const body = route.request().postDataJSON();
+      if (body.expectedVersion !== document.version) {
+        await route.fulfill({ status: 409, contentType: "application/json", body: JSON.stringify({ error: { message: "Version conflict" } }) });
+        return;
+      }
+      document = { items: body.items, version: document.version + 1, updatedAt: "2026-12-09T00:01:00.000Z" };
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ document }) });
+      return;
+    }
+    await route.fulfill({ status: 405, body: "Method not allowed" });
+  });
+  return () => document;
+}
+
+test("Founder reviews immutable approval evidence and records a human decision without credentials or execution", async ({ page }) => {
   const principalId = "8b1db0ed-44fe-4a45-ad1e-284a43e1305c";
   const requesterId = "30000000-0000-4000-8000-000000000003";
   const approvalId = "40000000-0000-4000-8000-000000000004";
   const payload = JSON.stringify({ action: "company.workspace_import.commit", sourceWorkspaceId: "workspace-demo", records: [{ id: "project-1", action: "create" }] });
   let decisionBody;
   let decisionRecorded = false;
-  const cookie = { name: "company_os_session", value: token, domain: "127.0.0.1", path: "/", httpOnly: true, sameSite: "Strict" };
-
-  await page.context().addCookies([cookie]);
-  await page.context().route("**/api/v1/auth/session", async route => {
-    expect(route.request().headers().cookie || "").toContain("company_os_session=" + token);
-    await route.fulfill({ json: { authenticated: true, actor: { principalId, principalKind: "human" } } });
-  });
-  await page.context().route("**/api/v1/approvals?**", async route => {
-    const headers = route.request().headers();
-    expect(headers.cookie || "").toContain("company_os_session=" + token);
-    expect(headers.authorization).toBeUndefined();
-    expect(headers["x-organization-id"]).toBeUndefined();
+  await installFounderIdentity(page, principalId);
+  await page.route("**/api/v1/approvals?**", async route => {
     await route.fulfill({
       status: 200, contentType: "application/json",
       body: JSON.stringify({ page: { items: decisionRecorded ? [] : [{
@@ -328,24 +346,17 @@ test("authenticated CEO inbox reviews immutable evidence and records a human dec
       }] , total: decisionRecorded ? 0 : 1, limit: 50, offset: 0 } }),
     });
   });
-  await page.context().route("**/api/v1/approvals/" + approvalId + "/events", async route => {
-    const headers = route.request().headers();
-    expect(headers.cookie || "").toContain("company_os_session=" + token);
-    expect(headers.authorization).toBeUndefined();
-    await route.fulfill({
-      status: 200, contentType: "application/json",
-      body: JSON.stringify({ events: [{
-        id: "50000000-0000-4000-8000-000000000005", fromState: "requested", toState: "approved",
-        actorPrincipalId: principalId, actorKind: "human", previousVersion: 2, newVersion: 3,
-        reason: "Approved after reviewing the immutable import preview.", occurredAt: "2026-12-09T11:00:00.000Z",
-      }] }),
-    });
-  });
-  await page.context().route("**/api/v1/approvals/" + approvalId, async route => {
-    const headers = route.request().headers();
-    expect(headers.cookie || "").toContain("company_os_session=" + token);
-    expect(headers.authorization).toBeUndefined();
-    expect(headers["x-organization-id"]).toBeUndefined();
+  await page.route("**/api/v1/approvals/" + approvalId + "/events", route => route.fulfill({
+    status: 200, contentType: "application/json",
+    body: JSON.stringify({ events: [{
+      id: "50000000-0000-4000-8000-000000000005", fromState: "requested", toState: "approved",
+      actorPrincipalId: principalId, actorKind: "human", previousVersion: 2, newVersion: 3,
+      reason: "Approved after reviewing the immutable import preview.", occurredAt: "2026-12-09T11:00:00.000Z",
+    }] }),
+  }));
+  await page.route("**/api/v1/approvals/" + approvalId, async route => {
+    expect(route.request().headers().cookie).toBeUndefined();
+    expect(route.request().headers().authorization).toBeUndefined();
     decisionBody = route.request().postDataJSON();
     decisionRecorded = true;
     await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ approval: { id: approvalId, state: "approved", version: 3 } }) });
@@ -357,10 +368,8 @@ test("authenticated CEO inbox reviews immutable evidence and records a human dec
   await expect(page.getByText("company.workspace_import.commit", { exact: true })).toBeVisible();
   await page.getByText("Inspect immutable action payload").click();
   await expect(page.locator(".approval-evidence pre")).toContainText("workspace-demo");
-
   await page.getByRole("button", { name: "Load decision history" }).click();
   await expect(page.getByText(/requested → approved/)).toBeVisible();
-
   page.on("dialog", dialog => dialog.accept());
   await page.getByRole("button", { name: "Approve" }).click();
   await expect(page.getByText("Approval recorded. No provider action was executed.")).toBeVisible();
@@ -368,177 +377,102 @@ test("authenticated CEO inbox reviews immutable evidence and records a human dec
   await expect(page.getByText("No approval requests are waiting for review.")).toBeVisible();
 });
 
+test("cloud Planner captures tasks, events and notes and reloads the server copy", async ({ page }) => {
+  const readDocument = await installPlannerApi(page);
+  await page.getByRole("navigation", { name: "Workspace navigation" }).getByRole("button", { name: "Personal Planner" }).click();
+  await expect(page.getByRole("heading", { name: "Personal Planner" }).first()).toBeVisible();
 
-test("local Founder planner supports manual task, event and note capture with reload persistence", async ({ page }) => {
-  await page.goto("http://127.0.0.1:4317/");
-  await page.evaluate(() => window.localStorage.clear());
-  await page.reload();
-  const nav = page.getByRole("navigation", { name: "Primary navigation" });
-  await nav.getByRole("button", { name: /Planner & notes/ }).click();
-  await expect(page.locator("main h2", { hasText: "Personal planner" })).toBeVisible();
-
-  await page.getByLabel("Title *").fill("Review the manager workflow");
+  await page.getByLabel("Title").fill("Review the manager workflow");
   await page.getByLabel("Type").selectOption("task");
   await page.getByLabel("Priority").selectOption("urgent");
   await page.getByLabel("Date").fill("2026-12-07");
   await page.getByLabel("Start time").fill("13:00");
   await page.getByLabel("End time").fill("13:45");
   await page.getByLabel("Details / notes").fill("Check the approval lifecycle and record blockers.");
-  await page.getByRole("button", { name: "Add to planner" }).click();
-  await expect(page.getByText("Review the manager workflow", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Add to Planner" }).click();
+  await expect(page.getByText("Planner entry saved to your private workspace.")).toBeVisible();
 
-  await page.getByLabel("Title *").fill("Founder planning meeting");
+  await page.getByLabel("Title").fill("Founder planning meeting");
   await page.getByLabel("Type").selectOption("event");
-  await page.getByLabel("Priority").selectOption("high");
   await page.getByLabel("Start time").fill("11:00");
   await page.getByLabel("End time").fill("11:30");
-  await page.getByRole("button", { name: "Add to planner" }).click();
-  await expect(page.getByText("Founder planning meeting", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Add to Planner" }).click();
 
-  await page.getByLabel("Title *").fill("Send follow-up reminder");
-  await page.getByLabel("Type").selectOption("reminder");
-  await page.getByLabel("Priority").selectOption("low");
-  await page.getByLabel("Start time").fill("09:30");
-  await page.getByRole("button", { name: "Add to planner" }).click();
-  await expect(page.getByText("Send follow-up reminder", { exact: true })).toBeVisible();
-
-  await page.getByLabel("Title *").fill("Idea: connect calendar later");
+  await page.getByLabel("Title").fill("Idea: connect calendar later");
   await page.getByLabel("Type").selectOption("note");
   await page.getByLabel("Date").fill("");
-  await page.getByLabel("Details / notes").fill("Evaluate Google Calendar sync after local planner QA.");
-  await page.getByRole("button", { name: "Add to planner" }).click();
-  await expect(page.getByText("Idea: connect calendar later", { exact: true })).toBeVisible();
+  await page.getByLabel("Details / notes").fill("Evaluate calendar sync after Planner QA.");
+  await page.getByRole("button", { name: "Add to Planner" }).click();
+  expect(readDocument().items).toHaveLength(3);
 
   await page.reload();
-  await nav.getByRole("button", { name: /Planner & notes/ }).click();
-  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("company-os.personal-planner.v1") || "{}"));
-  expect(saved.items).toHaveLength(4);
-  expect(saved.items.find(item => item.title === "Review the manager workflow")?.priority).toBe("urgent");
-  expect(saved.items.find(item => item.title === "Founder planning meeting")?.priority).toBe("high");
-  expect(saved.items.find(item => item.title === "Send follow-up reminder")?.priority).toBe("low");
-  expect(saved.items.find(item => item.title === "Idea: connect calendar later")?.priority).toBe("medium");
-  await page.locator('[data-planner-date="2026-12-07"]').click();
-  await expect(page.locator('[data-planner-date="2026-12-07"]')).toHaveAttribute("aria-label", /December 7, 2026/);
+  await page.getByRole("navigation", { name: "Workspace navigation" }).getByRole("button", { name: "Personal Planner" }).click();
+  await expect(page.getByText("Idea: connect calendar later", { exact: true })).toBeVisible();
+  await page.getByLabel("Planner date").fill("2026-12-07");
   await expect(page.getByText("Review the manager workflow", { exact: true })).toBeVisible();
   await expect(page.getByText("Founder planning meeting", { exact: true })).toBeVisible();
-  await expect(page.getByText("Send follow-up reminder", { exact: true })).toBeVisible();
-  await expect(page.getByText("Idea: connect calendar later", { exact: true })).toBeVisible();
-  const agendaTitles = await page.locator(".planner-agenda .planner-entry h4").allTextContents();
-  expect(agendaTitles).toEqual(["Send follow-up reminder", "Founder planning meeting", "Review the manager workflow"]);
+  const saved = readDocument();
+  expect(saved.items).toHaveLength(3);
+  expect(saved.items.find(item => item.title === "Review the manager workflow").priority).toBe("urgent");
 });
 
-test("planner assigns a safe default priority to entries saved before priority support", async ({ page }) => {
-  await page.goto("http://127.0.0.1:4317/");
-  await page.evaluate(() => {
-    localStorage.setItem("company-os.personal-planner.v1", JSON.stringify({
-      format: "company-os-planner", version: 1,
-      items: [
-        { id: "legacy-note", title: "Legacy planner note", kind: "note", date: "",
-          startTime: "", endTime: "", details: "Saved before priorities existed.", status: "open",
-        },
-        { id: "legacy-note-two", title: "Another legacy note", kind: "note", date: "",
-          startTime: "", endTime: "", details: "Also has no timestamp fields.", status: "open",
-        },
-      ],
-    }));
-  });
-  await page.reload();
-  await page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: /Planner & notes/ }).click();
-  await expect(page.getByText("Legacy planner note", { exact: true })).toBeVisible();
-  await expect(page.getByText("Another legacy note", { exact: true })).toBeVisible();
-  await expect(page.locator(".planner-priority.medium")).toHaveCount(2);
-  const firstLegacyCard = page.locator(".planner-note-list .planner-entry").filter({ hasText: "Legacy planner note" });
-  await firstLegacyCard.getByRole("button", { name: "Edit" }).click();
-  await page.getByRole("button", { name: "Save changes" }).click();
-  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("company-os.personal-planner.v1") || "{}"));
-  expect(saved.items).toHaveLength(2);
-  const editedLegacy = saved.items.find(item => item.id === "legacy-note");
-  const untouchedLegacy = saved.items.find(item => item.id === "legacy-note-two");
-  expect(editedLegacy.priority).toBe("medium");
-  expect(Number.isFinite(Date.parse(editedLegacy.createdAt))).toBe(true);
-  expect(Number.isFinite(Date.parse(editedLegacy.updatedAt))).toBe(true);
-  expect(untouchedLegacy.priority).toBe("medium");
-  expect(untouchedLegacy.createdAt).toBeUndefined();
-  expect(untouchedLegacy.updatedAt).toBeUndefined();
+test("legacy browser Planner import defaults missing priorities and preserves the original local copy", async ({ page }) => {
+  const readDocument = await installPlannerApi(page);
+  await page.evaluate(() => localStorage.setItem("company-os.personal-planner.v1", JSON.stringify({
+    format: "company-os-planner", version: 1,
+    items: [
+      { id: "legacy-note", title: "Legacy planner note", kind: "note", date: "", startTime: "", endTime: "", details: "Saved before priorities existed.", status: "open" },
+      { id: "legacy-note-two", title: "Another legacy note", kind: "note", date: "", startTime: "", endTime: "", details: "Also has no priority.", status: "open" },
+    ],
+  })));
+  await page.getByRole("navigation", { name: "Workspace navigation" }).getByRole("button", { name: "Personal Planner" }).click();
+  await page.getByRole("button", { name: "Inspect local entries" }).click();
+  await expect(page.getByText("2 local · 2 new · 0 already in cloud")).toBeVisible();
+  page.on("dialog", dialog => dialog.accept());
+  await page.getByRole("button", { name: "Import 2 entries" }).click();
+  await expect(page.getByText("Local Planner entries imported. The original browser copy remains available.")).toBeVisible();
+  expect(readDocument().items).toHaveLength(2);
+  expect(readDocument().items.every(item => item.priority === "medium")).toBe(true);
+  const local = await page.evaluate(() => JSON.parse(localStorage.getItem("company-os.personal-planner.v1") || "{}"));
+  expect(local.items).toHaveLength(2);
 });
 
-test("local Founder planner view has no automated WCAG 2.1 AA violations", async ({ page }) => {
-  await page.goto("http://127.0.0.1:4317/");
-  await page.evaluate(() => window.localStorage.clear());
-  await page.reload();
-  await page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: /Planner & notes/ }).click();
+test("cloud Planner view has no automated WCAG 2.1 AA violations", async ({ page }) => {
+  await installPlannerApi(page);
+  await page.getByRole("navigation", { name: "Workspace navigation" }).getByRole("button", { name: "Personal Planner" }).click();
+  await expect(page.getByRole("heading", { name: "Personal Planner" }).first()).toBeVisible();
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
-  expect(results.violations, "Personal planner accessibility violations").toEqual([]);
+  expect(results.violations, "Personal Planner accessibility violations").toEqual([]);
 });
 
-
-test("planner rejects invalid dates, time ranges, timestamps and duplicate IDs without overwriting the saved backup", async ({ page }) => {
-  await page.goto("http://127.0.0.1:4317/");
-  const base = {
-    id: "planner-entry", title: "Imported planner entry", kind: "task", date: "",
-    startTime: "", endTime: "", details: "Backup validation fixture.", status: "open", priority: "medium",
-    createdAt: "2026-12-07T09:00:00.000Z", updatedAt: "2026-12-07T09:00:00.000Z",
-  };
-  const invalidBackups = [
-    { items: [{ ...base, date: "2026-02-30" }] },
-    { items: [{ ...base, startTime: "14:00", endTime: "13:59" }] },
-    { items: [{ ...base, startTime: "", endTime: "13:00" }] },
-    { items: [{ ...base, createdAt: "not-a-timestamp" }] },
-    { items: [{ ...base, updatedAt: "not-a-timestamp" }] },
-    { items: [{ ...base, title: "x".repeat(181) }] },
-    { items: [{ ...base, details: "x".repeat(12001) }] },
-    { items: [{ ...base }, { ...base, title: "Duplicate ID" }] },
-  ];
-
-  for (const backup of invalidBackups) {
-    const raw = JSON.stringify({ format: "company-os-planner", version: 1, items: backup.items });
-    await page.evaluate((value) => localStorage.setItem("company-os.personal-planner.v1", value), raw);
-    await page.reload();
-    await page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: /Planner & notes/ }).click();
-    await expect(page.getByRole("alert")).toContainText("Planner data could not be read safely");
-    const preserved = await page.evaluate(() => localStorage.getItem("company-os.personal-planner.v1"));
-    expect(preserved).toBe(raw);
-  }
+test("Planner rejects malformed browser-local imports without overwriting the original backup", async ({ page }) => {
+  await installPlannerApi(page);
+  const malformed = JSON.stringify({ format: "company-os-planner", version: 1, items: [{ id: "bad", title: "", kind: "task" }] });
+  await page.evaluate(value => localStorage.setItem("company-os.personal-planner.v1", value), malformed);
+  await page.getByRole("navigation", { name: "Workspace navigation" }).getByRole("button", { name: "Personal Planner" }).click();
+  await page.getByRole("button", { name: "Inspect local entries" }).click();
+  await expect(page.getByRole("alert")).toContainText("malformed or uses an unsupported format");
+  expect(await page.evaluate(() => localStorage.getItem("company-os.personal-planner.v1"))).toBe(malformed);
 });
 
-test("planner leaves in-memory and saved records unchanged when browser storage rejects a state change", async ({ page }) => {
-  await page.goto("http://127.0.0.1:4317/");
-  await page.evaluate(() => window.localStorage.clear());
-  await page.reload();
-  await page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: /Planner & notes/ }).click();
-
-  await page.getByLabel("Title *").fill("Persist only when storage succeeds");
-  await page.getByLabel("Type").selectOption("task");
-  await page.getByRole("button", { name: "Add to planner" }).click();
-  await expect(page.getByText("Persist only when storage succeeds", { exact: true })).toBeVisible();
-
-  await page.evaluate(() => {
-    const original = Storage.prototype.setItem;
-    window.__plannerOriginalSetItem = original;
-    Storage.prototype.setItem = function (key, value) {
-      if (key === "company-os.personal-planner.v1") throw new Error("simulated storage quota failure");
-      return original.call(this, key, value);
-    };
+test("cloud Planner keeps an entry unchanged when the server rejects a state change", async ({ page }) => {
+  const initial = [{
+    id: "planner-entry", title: "Persist only when the server succeeds", kind: "task", date: "2026-12-09",
+    startTime: "", endTime: "", details: "Server is the source of truth.", status: "open", priority: "medium",
+    createdAt: "2026-12-09T09:00:00.000Z", updatedAt: "2026-12-09T09:00:00.000Z",
+  }];
+  let savedDocument = { items: initial, version: 1, updatedAt: null };
+  await page.route("**/api/v1/personal-planner", async route => {
+    if (route.request().method() === "GET") {
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ document: savedDocument }) });
+      return;
+    }
+    await route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ error: { message: "Simulated server write failure." } }) });
   });
-
-  let failureMessage = "";
-  page.once("dialog", async (dialog) => {
-    failureMessage = dialog.message();
-    await dialog.accept();
-  });
+  await page.getByRole("navigation", { name: "Workspace navigation" }).getByRole("button", { name: "Personal Planner" }).click();
+  await expect(page.getByText("Persist only when the server succeeds", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Complete" }).click();
-  expect(failureMessage).toContain("simulated storage quota failure");
+  await expect(page.getByRole("alert")).toContainText("Simulated server write failure.");
   await expect(page.getByRole("button", { name: "Complete" })).toBeVisible();
-
-  const afterFailure = await page.evaluate(() => JSON.parse(localStorage.getItem("company-os.personal-planner.v1") || "{}"));
-  expect(afterFailure.items[0].status).toBe("open");
-
-  await page.evaluate(() => {
-    Storage.prototype.setItem = window.__plannerOriginalSetItem;
-    delete window.__plannerOriginalSetItem;
-  });
-  await page.getByRole("button", { name: "Complete" }).click();
-  await expect(page.getByRole("button", { name: "Reopen" })).toBeVisible();
-  const afterSuccess = await page.evaluate(() => JSON.parse(localStorage.getItem("company-os.personal-planner.v1") || "{}"));
-  expect(afterSuccess.items[0].status).toBe("done");
+  expect(savedDocument.items[0].status).toBe("open");
 });

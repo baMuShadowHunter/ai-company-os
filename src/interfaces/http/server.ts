@@ -4,6 +4,8 @@ import { PostgresFounderWorkspaceDocumentRepository } from "../../infrastructure
 import { PostgresFounderPersonalPlannerRepository } from "../../infrastructure/postgres/founder-personal-planner-repository.ts";
 import { FounderWorkspaceDocumentService } from "../../application/workspace/founder-workspace-document-service.ts";
 import { FounderPersonalPlannerService } from "../../application/personal-planner/founder-personal-planner-service.ts";
+import { FounderApprovalService } from "../../application/approvals/founder-approval-service.ts";
+import { PostgresFounderApprovalRepository } from "../../infrastructure/postgres/founder-approval-repository.ts";
 import { readFounderWorkspaceRuntimeConfig } from "../../infrastructure/config/founder-workspace-runtime-config.ts";
 import { buildApiApp } from "./app.ts";
 
@@ -49,11 +51,19 @@ if (process.env.NODE_ENV === "production" && process.env.TRUST_PROXY === "true")
 const contextProvider = pool ? new PostgresFounderWorkspaceContextProvider(pool) : undefined;
 const workspaceRepository = pool ? new PostgresFounderWorkspaceDocumentRepository(pool) : undefined;
 const plannerRepository = pool ? new PostgresFounderPersonalPlannerRepository(pool) : undefined;
+const approvalRepository = pool ? new PostgresFounderApprovalRepository(pool) : undefined;
 const workspaceDocument = workspaceRepository
   ? new FounderWorkspaceDocumentService({ repository: workspaceRepository })
   : undefined;
 const personalPlanner = plannerRepository
   ? new FounderPersonalPlannerService({ repository: plannerRepository })
+  : undefined;
+const founderApprovals = approvalRepository
+  ? new FounderApprovalService({
+      repository: approvalRepository,
+      ids: { next: () => randomUUID() },
+      clock: { now: () => new Date().toISOString() },
+    })
   : undefined;
 
 const app = buildApiApp({
@@ -67,6 +77,7 @@ const app = buildApiApp({
         founderWorkspaceContextProvider: contextProvider,
         founderWorkspaceDocument: workspaceDocument,
         founderPersonalPlanner: personalPlanner,
+        ...(founderApprovals ? { founderApprovals } : {}),
       }
     : {}),
 });

@@ -1,3 +1,83 @@
+# CURRENT RELEASE CHECKPOINT — 2026-12-09
+
+> This checkpoint supersedes earlier status statements in this file wherever they differ. Re-check live systems before relying on it in a later session.
+
+## Founder direction and non-negotiable constraints
+
+- Personal AI Company OS for the Founder's own projects, products, plans, tasks, notes, schedules, decisions and knowledge.
+- **No Company OS login/logout, password, account, or app session in the current phase.** Future app authentication is deferred until the Founder explicitly asks for it.
+- No customer/staff accounts, organization memberships, tenant provisioning, multi-tenant application features or enterprise RBAC in this phase.
+- All production changes to workspace records must be saved to one canonical server-side database. Browser storage may provide an explicit migration source or cache/recovery copy, but must never be presented as successful production persistence by itself.
+- No-login does not mean public access. Until a private device gateway is selected, configured and tested, keep the service local-only.
+
+## Live source-control state
+
+- GitHub repository: `baMuShadowHunter/ai-company-os`; repository visibility remains **public**.
+- Default branch `main` currently contains only README/docs/test files (seven files in the last full tree response); it does not contain the current React app, API source, package manifest or production build configuration.
+- Current application work is on `feat/founder-no-app-login`, with PR #25 targeting `dev`, not `main`. PR #25 remains open, draft and unmerged; it has no independent review recorded.
+- Latest feature-branch head observed after this session's commits: `5fb2bcf59bb5312ab473265c0e6ca9bcd2756265`.
+- This session updated the branch to: make production workspace edits require a linked database; keep browser-only saves explicitly development/test-only; save confirmed production edits to PostgreSQL before refreshing the browser cache; require cloud persistence for production backup restores; add regression tests; and remove obsolete Founder ID environment placeholders from the sample env files.
+- The new code has **not yet been validated by a workflow run on this exact head**. Do not carry forward a green CI claim from an earlier SHA as proof for this code. The current Vercel Preview is also behind the latest branch head.
+
+## Current CI and Preview evidence
+
+- On the previous head `04a31f1e86cc43428eb8d80c9b306c81fce88603`, GitHub Actions run #48247940195 for the `Domain Core Checks` workflow completed successfully. The workflow definition includes dependency audit, TypeScript, frontend build, Node tests, Playwright browser/accessibility tests, and isolated PostgreSQL migration/transaction proofs. This run is evidence for that previous commit only.
+- The Vercel Preview status on that previous head failed because the Vercel account returned the build-rate-limit/upgrade status. This is a Vercel build quota issue, not proof of a disconnected GitHub/Vercel connector.
+- The latest inspected Preview URL was `https://ai-company-qgn8gnb3q-bamu2.vercel.app`, built from older commit `4810df44b4856b42371c71a680d3cfae912f1185`. Its `/` and `/app/` frontend routes returned HTTP 200. `GET /api/v1/workspace` and `GET /api/v1/personal-planner` both returned HTTP 503 `FOUNDER_DATABASE_NOT_CONFIGURED`; this proves the API functions exist in that Preview but have no database connection configured. `/health/live` and `/health/ready` are Fastify-host routes and are not Vercel function routes in this deployment.
+- Vercel project `ai-company-os` has no environment variables configured. Its Production deployment is `main@478f1452f121252d2519d3e7aa63d0b8bd2fee5e`, marked READY in Vercel, but the production alias `https://ai-company-os-kappa-three.vercel.app/` returned HTTP 404. Do not describe this as a working production application.
+- Vercel Deployment Protection is configured as SSO `all_except_custom_domains`; Password Protection and Trusted IP protection are disabled. The custom-domain exception does not establish the private device-only access boundary required for no-login use. Vercel Preview is staging only.
+
+## Live Supabase state — read-only verified
+
+- Project `AICompany` (`maibjtwdqsjxpprpdcma`) reports ACTIVE_HEALTHY, PostgreSQL 17.12.
+- Exactly eight migrations are applied. The current Founder workspace, Planner and actor-approval migrations exist on the feature branch but are **not applied** to production.
+- The live public schema still contains the older organization/principal/membership/RBAC/workforce tables. It does not contain the new `company_os` schema, Founder workspace document table, Founder Planner document table or typed-actor approval tables.
+- Read-only PostgreSQL role inspection verified `company_os_backend` is LOGIN and does not have BYPASSRLS; `company_os_runtime` is NOLOGIN and does not have BYPASSRLS; `company_os_backend` is a member of `company_os_runtime`. The migration's `company_os_schema_owner` role does not yet exist and is created by the proposed migration.
+- No production migration, data write, record import, role change or RLS policy change was made in this session.
+
+## Persistence design presently implemented in the feature branch
+
+- The main Founder workspace API persists one versioned `company_os.workspace_documents` JSONB document containing the existing UI collections: projects, tasks, workforce profiles, decisions and plans. It preserves unknown fields in those source records. The separate Personal Planner persists a versioned Planner document. Founder approvals use separate request, immutable payload snapshot and event tables.
+- This is a document-based MVP persistence implementation, **not** a normalized row-per-project/task/plan schema. It is the current branch implementation and still requires exact-head CI, isolated PostgreSQL proof and an explicit production migration/recovery review.
+- The current UI represents a Product as a project with `type = Product`; it does not define a distinct Product entity. Do not invent a Products table or lifecycle without a confirmed domain requirement.
+- Role/workforce profiles are definitions, not proof of active AI agents. A working Knowledge Factory, connected source ingestion, autonomous worker runtime and end-to-end task execution are not yet delivered by this release slice.
+
+## Security blocker — permission catalog
+
+- Supabase's live table inventory reports the critical `rls_disabled` advisory on `public.permission_catalog` (20 rows, RLS disabled). It is in an exposed schema and must not be ignored.
+- Supabase's documented baseline is to enable RLS on exposed tables. The minimal SQL is:
+  ```sql
+  ALTER TABLE "public"."permission_catalog" ENABLE ROW LEVEL SECURITY;
+  ```
+- **Do not execute this as a blind one-line fix.** Enabling RLS without a policy will block API access for roles that rely on policy access. First trace current readers/writers and design least-privilege policies; keep the table inaccessible to public/anonymous clients. No policy or RLS change has been made.
+
+## Private production access is not configured
+
+- ADR 0024 proposes Tailscale Serve but remains proposed/unconfigured. No always-on host has been selected, no Tailscale installation or ACL has been configured, and the Founder laptop/phone have not been enrolled or acceptance-tested.
+- No paid VM, cloud host, DNS, public proxy or Tailscale Funnel was created. Do not infer a hosting provider, spend or availability requirement.
+- Existing `compose.yaml` publishes app traffic only on host loopback `127.0.0.1:4317`. This is a local/host-side boundary, not remote laptop/phone acceptance.
+
+## Release decision
+
+**Not ready for a first workable production release today.** The product code and no-login direction have advanced, but there is no deployed canonical database, no private remote access boundary, no current-head full CI evidence, and the existing Vercel Production alias does not serve the app. No personal data is safe to enter into the current Preview or public Production aliases.
+
+## Remaining release work — ordered, evidence-gated
+
+1. Validate the exact latest feature-branch head with all configured CI steps: audit, type-check, frontend build, Node/API tests, browser/accessibility tests, and isolated Founder workspace, Planner and approval migration/concurrency tests.
+2. Conduct an independent review of the 106+ file stacked PR #25 and its complete dependency history; correct stale documentation and confirm the current no-login contract. Do not merge a draft/unreviewed PR.
+3. Design a safe migration/recovery plan: encrypted backup, restore proof, source-record inventory, import preview, ID/relationship validation, duplicate detection and rollback. Preserve all local values and unknown fields.
+4. Review and resolve the critical `permission_catalog` RLS finding using a tested access-policy design. Do not weaken it or apply an unreviewed blanket policy.
+5. Obtain explicit approval before applying the Founder migrations or importing personal data into live Supabase. Keep the legacy tables untouched until their dependencies are fully mapped.
+6. Select an always-on host and private HTTPS device gateway. Verify only the Founder's approved laptop and phone can access the service; test denial from a non-enrolled device and test away from the host network. Do not provision paid infrastructure without a known cost and explicit selection.
+7. Reconcile the release branch strategy: PR #25 targets `dev`, while `main` is currently docs-only. Build a reviewed release integration from the tested code into `main`; do not force-push or merge the 343-commit stack blindly.
+8. Deploy the Fastify app behind the private gateway with a restricted server-side PostgreSQL connection; verify live GET/PUT, optimistic concurrency, backup/restore and laptop/phone synchronization before declaring production ready.
+
+## Session safety boundary
+
+GitHub, Supabase and Vercel connectors all responded during this session. No connector reauthorization was needed. This session changed only files on the existing feature branch and the engineering master-record branch. It did **not** merge PRs, alter repository visibility, change Vercel Production, configure environment secrets, provision a host, migrate production Supabase, change database roles, import personal records or modify the RLS warning.
+
+---
+
 # AI Company OS — Engineering Master Record
 
 > ## Current verified checkpoint — 2026-12-09 (UTC)
@@ -1500,10 +1580,10 @@ The Founder explicitly clarified that AI Company OS is for personal use only. Th
 ### Product constraints now in force
 
 - One owner (the Founder), one private Company OS instance, multiple personal devices.
-- One simple configured owner email/password login is enough as the UI entry gate. No public signup, customer accounts, organization discovery/membership workflow, staff accounts, roles, feature-level RBAC, tenant provisioning, SSO or billing.
-- Owner credentials are private runtime configuration. Never hardcode or commit the password. Store a strong password hash server-side; the password shared in chat must be rotated before use and is not reproduced in docs or source.
-- One canonical server-side database is shared by the owner's laptop and phone. Browser localStorage is a cache/import source, not the canonical copy.
-- Keep minimum protections for a private system: server-managed login session, HTTPS for internet access, secret isolation, login rate limiting, CSRF protection, backups, audit/evidence, isolated agent execution and owner approval for destructive/external/irreversible actions.
+- **Current decision — no Company OS login or logout:** do not build an app email/password prompt, app session, password reset or user-account flow in this phase. The older single-owner email/password proposal in this historical section is superseded by ADR 0022.
+- No customer/staff accounts, organization-membership flows or multi-tenant product features are active requirements. Keep future identity extension points separate, but do not implement dormant account systems now.
+- One canonical server-side PostgreSQL database is the intended source of truth across the Founder's laptop and phone. Browser storage is only a temporary cache, local recovery copy or explicit import source—not the canonical production store.
+- Required safeguards are a verified private device-only access boundary, TLS, server-side secret isolation, restricted database roles, backups/restore, audit/evidence, isolated agent execution and approval of consequential actions. HTTPS alone is not access control.
 - The absence of multi-user RBAC is not permission to expose the app or give agents unrestricted machine/database access.
 
 ### Architecture/document updates

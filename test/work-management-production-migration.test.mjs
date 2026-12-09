@@ -2,9 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const migrationUrl = new URL("../supabase/migrations/20261205000100_company_work_management_foundation.sql", import.meta.url);
+const migrationUrl = new URL("../db/legacy-migrations/20261205000100_company_work_management_foundation.sql", import.meta.url);
 
-test("production work-management migration matches the project and task repository contracts", async () => {
+test("legacy tenant-scoped work-management migration matches its archived schema contract", async () => {
   const sql = await readFile(migrationUrl, "utf8");
   for (const fragment of [
     "CREATE TYPE public.project_status AS ENUM ('active', 'archived')",

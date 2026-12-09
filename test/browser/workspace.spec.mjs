@@ -394,6 +394,7 @@ test("cloud Planner captures tasks, events and notes and reloads the server copy
 
   await page.getByLabel("Title").fill("Founder planning meeting");
   await page.getByLabel("Type").selectOption("event");
+  await page.getByLabel("Date").fill("2026-12-07");
   await page.getByLabel("Start time").fill("11:00");
   await page.getByLabel("End time").fill("11:30");
   await page.getByRole("button", { name: "Add to Planner" }).click();

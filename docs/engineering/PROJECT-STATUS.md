@@ -2217,3 +2217,47 @@ This checkpoint supersedes the earlier status that the durable Founder approval 
 8. Only after all access, live database, backup/restore, cross-device and approval-broker gates pass should a Production release be considered.
 
 **No PR merge, Production release, Supabase live migration, Vercel environment variable, live data import, RLS/role/Auth change, DNS/domain update, Tailscale host/device provisioning, paid infrastructure or billing/plan change occurred in this checkpoint.**
+
+
+
+## 2026-12-09 — Exact-head CI green; production gate reconciliation
+
+### Code and test work completed
+
+- Current no-app-login feature branch: `feat/founder-no-app-login`.
+- Exact branch HEAD: `47e4ea49d9f3f501c3ef50028662f4bf4d60d37c`.
+- PR [#25](https://github.com/baMuShadowHunter/ai-company-os/pull/25) remains open, **draft**, unmerged, targeting `dev`; 102 files changed. The PR description was refreshed with exact current CI evidence and release limitations.
+- GitHub Actions [run #48270314702 (run 686)](https://github.com/baMuShadowHunter/ai-company-os/actions/runs/48270314702) completed **successfully** on the exact current HEAD.
+- Successful stages: dependency audit, TypeScript, frontend production build, domain/API tests, Playwright browser interaction/accessibility tests, PostgreSQL principal/tenant proof, Founder workspace foundation and document/RLS proof, typed-actor Founder approval lifecycle/RLS proof, work-management migration proof, durable approval/import-ledger proof, WorkerInstance alternative-model proof, authorization concurrency/transaction proof, and PostgreSQL transaction-helper tests.
+- Earlier browser failures were stale expected-message assertions. They were aligned with the current user-visible message strings; the development-only browser write path remains visibly labelled and the production refusal assertions remain in place.
+- The approval migration proof next exposed a genuine fixture defect: fixed test timestamps were earlier than database-generated `updated_at` values. The lifecycle, AI self-decision-denial and mismatched-consumption fixtures now set `updated_at=clock_timestamp()`; production trigger constraints were not weakened. The full exact-head CI subsequently passed.
+- Removed the unused migration `20261208000100_personal_planner_cloud_sync.sql`, which created an organization/principal/membership-scoped `public.personal_planner_documents` table unrelated to the current runtime. Removed its dedicated bootstrap/assertion scripts and obsolete repository/unit tests, plus the workflow step. The active Founder Planner is stored in `company_os.personal_planner_documents` from the Founder-only migration. Existing legacy public organizations, memberships and RBAC tables were not altered.
+- PR review submissions and review threads were checked; no independent human review is recorded. PR remains draft and must not be merged solely on CI.
+
+### Current production checks (read-only)
+
+- Supabase project `AICompany` (`maibjtwdqsjxpprpdcma`) still reports exactly **8** applied migrations through `20261204100734 align_application_permissions`.
+- Read-only catalog verification: the `company_os` schema and Founder workspace/document/Planner tables are absent; no Founder production migration or personal-data import has run.
+- Read-only `public.permission_catalog` inspection: RLS disabled and FORCE RLS false; SELECT privileges are false for `anon`, `authenticated`, `service_role` and `company_os_backend`, true for `company_os_runtime`. No policy/grant/RLS change was made. Trace any residual runtime dependency and design least privilege before changing this legacy table.
+- Vercel project `ai-company-os`: project reports `live=false`; environment inventory is `envs=[]`, `hiddenProductionEnvCount=0`; SSO protection remains `all_except_custom_domains`; trusted-IP and password protection are disabled. There is no server-only `DATABASE_URL`.
+- Current available Preview `https://ai-company-awr31woxi-bamu2.vercel.app/` serves `/` and `/app/` with HTTP 200. Workspace, Personal Planner and approvals API endpoints return HTTP 503 `FOUNDER_DATABASE_NOT_CONFIGURED`. The available Preview is built from older HEAD `d9f5e23484c00322c9ccdf5e236b9a10b7ae010b`, not the latest test/migration cleanup.
+- GitHub combined status still reports the Vercel context failure linked to the team's build-rate quota. No retries/upgrade/spend or deployment bypass was attempted. No matching latest Preview build was obtained.
+- Existing Vercel project custom domains and SSO exception do not establish device-only access. ADR 0024's Tailscale Serve architecture remains proposed; no host, Tailscale install, ACL, device enrollment or remote laptop/phone/non-enrolled-device acceptance test has occurred.
+- The project is not currently marked live by Vercel, and no Production deployment target was present in inspected deployments. No custom domain, alias, DNS or Production setting was changed.
+
+### Release decision
+
+**Exact-head CI is green. The first workable production release is not complete and must not be declared successful today on the available evidence.** Code build/test success is not a live release: the canonical Founder schema is absent from Supabase, the runtime has no restricted database credential, Preview APIs are fail-closed, and the private network boundary/device acceptance is not configured. Cross-device persistence, live backup/restore, production import and real laptop/phone sync have not been demonstrated.
+
+### Remaining release gates
+
+1. Independently review the complete stacked PR and agree an integration plan for base `dev`; no independent review is currently on record.
+2. Produce and verify a live Supabase backup and restore path. Review the three Founder migrations, schema owner/bootstrap, grants, FORCE RLS policies, approval triggers and legacy dependencies against the live project. Obtain explicit Founder approval before applying production DDL.
+3. Select the always-on host. If a new paid VM is required, provide its provider/region/spec/cost for explicit approval; do not provision or spend without that approval.
+4. Install/configure Tailscale Serve only on the selected host. Enrol the approved laptop and phone, verify remote HTTPS from mobile data, verify denial on a non-enrolled device, and confirm no public app ports or Funnel/public ingress.
+5. Configure the restricted TLS `company_os_backend` `DATABASE_URL` only on the approved private host. Do not put it in Git, chat, client/Vite variables or an unverified Vercel Preview.
+6. After approval, apply the additive Founder migrations, verify workspace/Planner/approval GET and PUT against live PostgreSQL, exercise optimistic concurrency and failed-write behavior, and run the backed-up previewed import/restore with stable IDs and unknown-field preservation.
+7. Demonstrate the same saved records on laptop and phone, plus restore proof, before calling cross-device production persistence operational.
+8. Keep consequential AI/external actions blocked until the separate action broker verifies exact approved action/target/hash and provider result. Workforce profiles are not running AI agents; Knowledge Factory/source ingestion and autonomous workers remain future implementation work.
+
+**No PR merge, Production promotion, live DDL/migration, production secret configuration, personal-data import, RLS/grant/role change, repository visibility change, DNS/domain change, Tailscale provisioning, paid infrastructure or billing change was performed in this checkpoint.**

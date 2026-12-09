@@ -17,6 +17,8 @@ import { ApprovalForbiddenError, ApprovalHumanDecisionRequiredError } from "../.
 import { ApprovalVersionConflictError } from "../../infrastructure/postgres/postgres-approval-repository.ts";
 import type { WorkspaceImportReconciliationService } from "../../application/workspace-import-reconciliation-service.ts";
 import type { PersonalPlannerService } from "../../application/personal-planner/personal-planner-service.ts";
+import type { FounderPersonalPlannerService } from "../../application/personal-planner/founder-personal-planner-service.ts";
+import type { FounderWorkspaceContextProviderPort } from "../../application/identity/founder-workspace-context-provider.ts";
 import { ImportReconciliationForbiddenError } from "../../application/workspace-import-reconciliation-service.ts";
 import { createOrganizationContextGuard, readBearerCredential } from "./organization-context-guard.ts";
 import { resolveCredentialPrincipal } from "../../application/identity/organization-context-service.ts";
@@ -33,6 +35,8 @@ export interface ApiDependencies {
   readonly approvals?: ApprovalService;
   readonly importReconciliation?: WorkspaceImportReconciliationService;
   readonly personalPlanner?: PersonalPlannerService;
+  readonly founderWorkspaceContextProvider?: FounderWorkspaceContextProviderPort;
+  readonly founderPersonalPlanner?: FounderPersonalPlannerService;
 }
 const healthResponseSchema = { type: "object", additionalProperties: false, required: ["status"], properties: { status: { type: "string", enum: ["ok", "ready", "not_ready"] } } } as const;
 const gapBodySchema = {
@@ -113,6 +117,12 @@ function createFounderDirectAccessGuard(
 export function buildApiApp(dependencies: ApiDependencies): FastifyInstance {
   if (!dependencies || typeof dependencies.checkReadiness !== "function") throw new TypeError("A readiness dependency is required.");
   if (dependencies.organizationContext && dependencies.founderContext) throw new TypeError("Configure either legacy organization identity or Founder direct access, not both.");
+  if (Boolean(dependencies.founderWorkspaceContextProvider) !== Boolean(dependencies.founderPersonalPlanner)) {
+    throw new TypeError("The Founder workspace context provider and Founder Planner service must be configured together.");
+  }
+  if (dependencies.founderPersonalPlanner && (dependencies.organizationContext || dependencies.founderContext || dependencies.personalPlanner)) {
+    throw new TypeError("The new Founder workspace API cannot be mixed with legacy organization/principal identity or Planner services.");
+  }
   const app = Fastify({
     logger: false,
     requestIdHeader: false,
@@ -502,5 +512,64 @@ export function buildApiApp(dependencies: ApiDependencies): FastifyInstance {
     app.get("/api/v1/identity/organizations", async (request, reply) => reply.code(503).send({ error: { code: "IDENTITY_NOT_CONFIGURED", message: "Configure the Supabase runtime before using authenticated API routes.", requestId: request.id } }));
     app.get("/api/v1/identity/context", async (request, reply) => reply.code(503).send({ error: { code: "IDENTITY_NOT_CONFIGURED", message: "Configure the Supabase runtime before using authenticated API routes.", requestId: request.id } }));
   }
+  if (dependencies.founderWorkspaceContextProvider && dependencies.founderPersonalPlanner) {
+    const founderPrivateSiteGuard = async (request: FastifyRequest, reply: FastifyReply): Promise<void> => {
+      reply.header("cache-control", "no-store");
+      const unsafe = !["GET", "HEAD", "OPTIONS"].includes(request.method.toUpperCase());
+      if (unsafe && !hasSameFounderOrigin(request)) {
+        reply.code(403).send({
+          error: {
+            code: "CROSS_ORIGIN_REQUEST_REJECTED",
+            message: "This request did not originate from the private Company OS site.",
+            requestId: request.id,
+          },
+        });
+      }
+    };
+
+    app.get("/api/v1/personal-planner", {
+      preHandler: founderPrivateSiteGuard,
+    }, async (request, reply) => {
+      const context = await dependencies.founderWorkspaceContextProvider!.load();
+      const result = await dependencies.founderPersonalPlanner!.read(context);
+      if (!result.ok) {
+        return reply.code(result.code === "forbidden" ? 403 : 400).send({
+          error: { code: result.code.toUpperCase(), message: result.message, requestId: request.id },
+        });
+      }
+      return { document: result.document };
+    });
+
+    app.put<{ Body: { expectedVersion: number; items: unknown[] } }>("/api/v1/personal-planner", {
+      preHandler: founderPrivateSiteGuard,
+      schema: {
+        body: {
+          type: "object",
+          additionalProperties: false,
+          required: ["expectedVersion", "items"],
+          properties: {
+            expectedVersion: { type: "integer", minimum: 0 },
+            items: { type: "array", maxItems: 2000, items: { type: "object", additionalProperties: true } },
+          },
+        },
+      },
+    }, async (request, reply) => {
+      const context = await dependencies.founderWorkspaceContextProvider!.load();
+      const result = await dependencies.founderPersonalPlanner!.replace(
+        context,
+        request.body.expectedVersion,
+        request.body.items,
+      );
+      if (!result.ok) {
+        const status = result.code === "forbidden" ? 403 : result.code === "version_conflict" ? 409 : 400;
+        return reply.code(status).send({
+          error: { code: result.code.toUpperCase(), message: result.message, requestId: request.id },
+          ...(result.currentVersion !== undefined ? { currentVersion: result.currentVersion } : {}),
+        });
+      }
+      return { document: result.document };
+    });
+  }
+
   return app;
 }

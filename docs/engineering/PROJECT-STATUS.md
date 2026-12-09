@@ -1685,3 +1685,41 @@ The project details response reported SSO protection enabled with deployment mod
 
 The next Vercel work is not a production branch switch. First complete the Founder-only persistence/backend refactor, choose a supported private runtime topology (serverless API with tested lifecycle or a separately hosted always-on Fastify service behind a private gateway), resolve the asset/runtime build warnings, verify protected access from both devices and an unapproved device, then stage and test a Preview before requesting production-release approval.
 
+
+
+## 2026-12-09 Vercel route fix, CI validation and connection audit
+
+### Static frontend routing fixed and verified
+
+- The experimental Vite `base: "/"` change caused existing integration test `serves the built React Founder workspace under /app without replacing the legacy root` to fail with 404 at the asset request. The failure was inspected and the approach was corrected rather than accepting the failed test.
+- Restored `vite.config.ts` base to `/app/` in commit `6593c9e94077acebf5aed900e3711ae51916f2a3`.
+- Added root `vercel.json` rewrite rules in commit `6999ce0049fb1d523ae4fa9ba66c38e75a8c2218`, mapping `/app/assets/:path*` to `/assets/:path*` and mapping `/app` plus `/app/` to the static root.
+- Latest Preview: [https://ai-company-r30ub4y1p-bamu2.vercel.app/](https://ai-company-r30ub4y1p-bamu2.vercel.app/), deployment `dpl_J5vdEhqMsvqpQn9s6aeR1aaqWumq`, exact commit `6999ce0049fb1d523ae4fa9ba66c38e75a8c2218`, Vercel state **READY**.
+- Read-only HTTP checks confirmed `/`, `/app`, `/app/`, `/app/assets/index-Dm7bhuKb.js` and `/app/assets/index-Cs6VlnLB.css` all return HTTP 200.
+- GitHub Actions run [#48233354156](https://github.com/baMuShadowHunter/ai-company-os/actions/runs/48233354156) succeeded on the exact code SHA after opening temporary validation-only PR #27. It passed runtime verification, dependency audit, type-check, React build, domain/HTTP tests, browser interaction/accessibility tests, isolated PostgreSQL principal/tenant proof, work-management, Planner, approval/import ledger, WorkerInstance, authorization transaction and transaction-helper tests. PR #27 was closed unmerged. PR #25 remains open/draft/unmerged.
+- Earlier run #48232854142 failed only in the temporary base-path experiment; the corrected path has a subsequent successful validation.
+
+### Three connector/account connections are verified
+
+- GitHub connector successfully read and updated repository files, branches and PRs.
+- Vercel connector successfully authenticated to team `bamu2`, inspected project/deployments/events/protection and created automatic Preview deployments from Git commits.
+- Supabase connector successfully listed projects/migrations/tables, queried project `AICompany` and ran a read-only SQL query. Supabase reports `AICompany` (`maibjtwdqsjxpprpdcma`) as `ACTIVE_HEALTHY`.
+- These are control-plane connection successes. They do **not** mean the Company OS runtime is connected to its database.
+
+### Verified runtime blockers
+
+- The new Preview returns HTTP **404** for `/api/v1/personal-planner`, `/api/v1/health` and `/health/live`. Vercel currently deploys static Vite output; the Fastify server under `src/interfaces/http/server.ts` is not deployed as a Vercel function/service.
+- Vercel project environment-variable inventory returned `envs: []` and `hiddenProductionEnvCount: 0`. No app runtime `DATABASE_URL`, `FOUNDER_WORKSPACE_ID`, `FOUNDER_PRINCIPAL_ID`, or AI provider environment configuration exists in this Vercel project.
+- Therefore Vercel Preview is a static frontend only. Main React workspace data remains in browser `localStorage`; Planner GET/PUT API calls have no deployed backend route.
+- Production alias `ai-company-os-kappa-three.vercel.app` is unchanged, still targets old `main@478f145`, and returns HTTP 404. No production promotion or alias reassignment was made.
+- Supabase live migration list still contains only eight initial storage/identity/workforce/RBAC migrations. Current schema remains organization/principal/membership based, so it is not accepted as the final Founder-only single-workspace schema.
+- Supabase security advisor confirms critical `public.permission_catalog` RLS disabled. It also reports leaked-password protection disabled (warning). No schema, RLS, Auth, secret or production database changes were made.
+
+### Next ordered work
+
+1. Continue the single-Founder persistence refactor. Do not add Vercel runtime secrets or connect production API code to the existing membership model.
+2. Decide and implement a supported backend deployment topology compatible with private HTTPS and server-side PostgreSQL access: Vercel Functions only if the API is correctly refactored for the serverless lifecycle and the required access boundary; otherwise a separately hosted always-on Fastify service behind an approved private gateway.
+3. Implement and test the backend against the single-workspace schema, then add required runtime variables through the provider's secret UI/tool only after the correct database role/context and target have been proven.
+4. Verify API health, Planner and all workspace CRUD from the Preview, and prove approved device access plus denial of a non-enrolled device.
+5. Fix the Supabase RLS advisory only through an approved policy design. No automatic RLS enablement without policies.
+6. Only after those gates, stage a production release. Production branch and alias remain untouched.

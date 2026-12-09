@@ -94,7 +94,7 @@ SET LOCAL ROLE company_os_runtime;
 SELECT set_config('app.workspace_id', :'proof_workspace_id', true);
 SELECT set_config('app.actor_id', :'proof_system_actor_id', true);
 SELECT set_config('app.actor_kind', 'system', true);
-DO $
+DO $assertions$
 DECLARE state_value text;
 DECLARE version_value integer;
 DECLARE event_count integer;
@@ -109,7 +109,7 @@ BEGIN
       state_value,version_value,event_count,snapshot_count;
   END IF;
 END;
-$;
+$assertions$;
 COMMIT;
 
 SELECT 'Founder actor approval request/decision/consume proof passed' AS result;

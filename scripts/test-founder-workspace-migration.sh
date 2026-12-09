@@ -32,6 +32,7 @@ expect_rls_denial() {
 run_sql db/proof/founder-workspace/001-backend-role.sql
 run_sql supabase/migrations/20261209000100_founder_workspace_foundation.sql
 run_sql supabase/migrations/20261209000200_founder_workspace_document.sql
+run_sql db/proof/founder-workspace/003-schema-owner-membership-cleanup.sql
 run_sql db/proof/founder-workspace/002-assertions.sql
 
 expect_rls_denial db/proof/founder-workspace/negative/001-cross-workspace-write.sql "cross-workspace Planner write"

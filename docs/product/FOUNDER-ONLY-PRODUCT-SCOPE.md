@@ -1,59 +1,67 @@
 # Product scope: Founder-first personal Company OS
 
 **Current owner:** one person — the Founder  
-**Current purpose:** private personal productivity and AI operations workspace  
-**Current deployment:** one shared private instance, accessed from the owner's laptop and phone over HTTPS  
-**Future direction:** intentionally open; this phase does not decide whether the system may later support a wider product or organization
+**Current purpose:** private personal operating system for projects, products, plans, tasks, notes, schedules, decisions, knowledge and AI employees  
+**Current access:** direct app access; no Company OS login or password prompt in this phase  
+**Current data target:** one canonical server-side database shared by laptop and phone  
+**Remote access:** private network ingress only; not public unauthenticated internet access  
+**Future direction:** wider use and app authentication remain possible future decisions, not current implementation requirements
 
 ## What we are building now
 
-A personal AI Company OS for the Founder's own projects, plans, products, knowledge and AI workforce. It should help the owner plan and track work, coordinate specialist AI employees, review evidence, manage decisions and build a continuously useful personal knowledge system.
+A personal AI Company OS for the Founder’s own work. It should help capture, organize and deliver projects and products; plan and track tasks; coordinate specialist AI employees; maintain persistent knowledge; review evidence; record decisions; and report progress.
 
-The current running system has one human owner, one private workspace and one owner login. It is not being launched as a SaaS product in this phase.
+The current operating model is one human owner, one personal workspace and one private application instance. There is no Company OS sign-in step in this phase. The owner opens the application directly through the approved private access path.
 
 ## Current-phase product rules
 
-1. **One human account now.** Only the configured owner can sign in. No public signup, customer accounts, invitations, staff login, user directory or account-management UI.
-2. **One personal workspace now.** Projects, plans, products, tasks, notes, decisions and knowledge belong to the Founder's shared workspace. No organization selector, membership workflow, tenant provisioning or customer isolation is implemented in this phase.
-3. **One canonical database.** All devices use the same server-side database. Browser storage is transient state, offline cache or an explicit import source, never the canonical cross-device copy.
-4. **One login, server-managed.** The owner email and Argon2id password hash are private server configuration. Sessions use opaque random tokens stored as hashes in the database and delivered only through HttpOnly, Secure, SameSite cookies.
-5. **Future-capable boundaries, not premature features.** Keep authentication, workspace context, action policy/approval, persistence and agent execution behind clear interfaces. The current implementation supplies one owner and one workspace. Do not implement customer accounts, memberships, multi-tenancy or enterprise RBAC just to prepare for a possible future.
-6. **Data continuity.** Preserve stable record IDs, timestamps, relationships, audit evidence and non-destructive imports so the system can evolve without losing the Founder's work.
-7. **AI employees remain controlled.** Managers and specialist agents may plan and execute bounded tasks. Destructive, external, financial or irreversible actions still require owner approval. Agent code/tool execution stays isolated from the control-plane database and private credentials.
-8. **Build for the actual need.** Prefer the simplest reliable design for one owner. Add capabilities only when the Founder asks for them or real requirements justify them.
+1. **One owner, one workspace.** All personal records belong to the Founder’s single workspace. Do not build customer/staff accounts, public registration, invitations, a user directory or account administration.
+2. **No app login now.** Remove the Company OS email/password prompt, login page, password hash configuration and app session requirement from the current runtime. Keep a clean boundary where app authentication could be introduced later.
+3. **Private remote access only.** No-login access must not be reachable from the public internet. Keep the app loopback/local-only until a private network ingress has been selected, configured and tested on the owner’s devices.
+4. **One canonical database.** The target source of truth is server-side PostgreSQL. Laptop and phone read/write the same projects, products, plans, tasks, notes, schedules, decisions and knowledge records. Browser storage may be a temporary cache or explicit import source only.
+5. **Server-owned Founder context.** The server resolves one trusted Founder/workspace context from private runtime configuration. Do not accept owner, workspace, organization or actor IDs from browser payloads or query parameters.
+6. **Infrastructure secrets stay private.** The server still needs a restricted database connection credential and optional provider/API keys. These are not app-login credentials and must never be shipped to browser code, Git or agent workspaces.
+7. **Future-capable boundaries, not premature features.** Keep access/identity, workspace context, action approval, persistence and agent execution as separate interfaces. Do not build account or membership features now.
+8. **Data continuity.** Preserve IDs, timestamps, links, source provenance, versions and audit evidence. Import existing browser records only after a preview, backup and explicit owner action.
+9. **AI employees remain controlled.** Managers and specialists may plan and execute bounded work. Destructive, external, financial or irreversible actions still require owner approval. Agent code/tool execution stays isolated from database and provider secrets.
+10. **Build for the actual need.** Prefer the simplest reliable design for one owner. Add capabilities only when the Founder asks for them or real use demonstrates the need.
 
 ## Explicitly not implemented in this phase
 
+- Company OS login, passwords, app sessions or account recovery.
 - Customer or staff accounts, public registration, invitations or user administration.
 - Organization creation, membership selection or membership lifecycle.
-- Multi-tenant data isolation, customer provisioning or subscription/billing.
-- Enterprise SSO, a broad role/permission matrix or enterprise RBAC product.
-- A commercial launch or customer-facing onboarding flow.
+- Multi-tenant data isolation, customer provisioning, subscriptions or billing.
+- Enterprise SSO or a broad role/permission matrix.
+- Commercial launch or customer-facing onboarding.
 
 These are deferred capabilities, not a decision that they can never exist.
 
 ## Architecture extension path
 
-Future evolution should be additive and deliberate:
+- Keep the private-ingress adapter separate from HTTP routes and domain services.
+- Resolve incoming private requests to the one Founder workspace context on the server. Do not trust client-supplied owner/workspace/actor IDs.
+- Keep repositories and domain services behind application contracts. A later login or additional workspace model can be added at these boundaries after explicit design and testing.
+- Keep action approval distinct from browser/network access. Private network access does not automatically approve external, destructive or irreversible AI actions.
+- Do not add dormant memberships, tenant IDs, signup or unused RBAC tables for speculative scale.
 
-- Keep the current sign-in behind an identity-provider interface rather than scattering password checks through routes.
-- Resolve the current single owner session to one trusted workspace context on the server. Do not accept owner, workspace or actor IDs from browser inputs.
-- Keep domain services and repositories behind application contracts. When future use cases demand more than one workspace, introduce account/workspace membership and isolation at those boundaries with explicit migrations and tests.
-- Keep action approval distinct from identity. Future users or roles must not silently bypass the existing human-approval and agent-execution boundaries.
-- Do not add empty tenant columns, speculative memberships, unused RBAC tables or customer-facing abstractions ahead of actual requirements.
+The live Supabase schema still has legacy organization/principal/membership/RBAC foundations from the previous prototype. Treat them as internal compatibility scaffolding while dependent services are being refactored. Do not expose them in the UI or remove them destructively without dependency analysis and migration proofs.
 
-The current Supabase schema contains legacy organization/principal/membership structures from the earlier prototype. They are compatibility scaffolding for existing repositories and audit flows, not a user-facing membership feature. The owner-only path must not expose organization selection or membership administration; progressively simplify this legacy schema only after dependent services and migration proofs have been safely moved.
+## Database and cross-device requirement
 
-## Login and security baseline
+The same always-on app server and same PostgreSQL database serve both devices. Changes made on the laptop must be visible on the phone after refresh, and vice versa. Each API write must validate input, derive the trusted Founder context server-side, use transaction/version safeguards and return a clear conflict when a stale device attempts to overwrite a newer record.
 
-Single-owner does not mean public or unauthenticated. Require the owner login for the application UI and state-changing APIs. Keep database, model-provider, GitHub and connector credentials server-side. Use Argon2id password hashing, server-managed revocable sessions, login rate limits, origin validation for cookie-authenticated writes, HTTPS, database backups and least-privilege database access.
+This is a product requirement, not a claim that cloud sync is already running. Current Projects/Tasks/notes and Planner UI records remain browser-local until the corresponding schema, APIs, migration, backup and device-to-device tests have passed.
 
-The password previously shared in chat must be rotated before it is configured. Never reproduce or store that password in Git, documentation, tests, build output or chat-generated deployment files.
+## Security and deployment boundary
 
-## Cross-device requirement
-
-The laptop and phone connect to the same always-on application server and the same canonical database. A private HTTPS domain is the entry point. The app process and database are not exposed as public ports; only the HTTPS reverse proxy is internet-facing.
+- Use a server-only least-privilege PostgreSQL connection over TLS.
+- Expose no database port and no public Supabase service key.
+- Keep the app bound to loopback on the host. A private overlay network (for example, Tailscale Serve) may be evaluated for laptop/phone access without adding a second Company OS login. It is a candidate only; it has not been selected or configured.
+- Do not use a public reverse proxy, public DNS endpoint or tunnel that makes the app internet-reachable while it has no app login.
+- Back up the database and prove restore before importing irreplaceable personal data.
+- Preserve approval gates and isolated agent execution.
 
 ## Existing implementation warning
 
-PR #22 was built under the earlier multi-tenant assumption using Supabase Auth, organization selection, membership checks, principal-scoped Planner data and RBAC. Keep it unmerged as a reference. Rework the user-facing and persistence boundaries to the Founder-first design before any merge or live migration. No production migration, deployment or browser-data import is authorized by this documentation change.
+PR #22 was built under the previous multi-tenant assumption using Supabase Auth, organization selection, membership checks, principal-scoped Planner data and RBAC. Keep it unmerged as a reference. Rework the data/persistence boundary to the Founder-first model before merging or applying its migration. The owner email/password session implementation on the founder-private-HTTPS branch is also deferred for this phase. No production migration, deployment or browser-data import is authorized by this document alone.

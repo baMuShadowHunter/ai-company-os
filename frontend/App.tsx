@@ -1,17 +1,19 @@
-import { useMemo, useRef, useState, type FormEvent } from "react";
+import { useCallback, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   backupEnvelope, readWorkspace, validateBackup, WORKSPACE_STORAGE_KEY,
   type PersonRecord, type ProjectRecord, type TaskRecord, type WorkspaceState,
 } from "./workspace";
 import { canTransitionLocalTask, createTaskDraftsFromPlan, hasReportingCycle, isManagerProfile } from "./workspace-operations";
 import { CloudAccountPanel } from "./CloudAccountPanel";
+import { PersonalPlanner } from "./PersonalPlanner";
 
-type View = "overview" | "today" | "projects" | "tasks" | "workforce" | "decisions" | "plans";
+type View = "overview" | "today" | "planner" | "projects" | "tasks" | "workforce" | "decisions" | "plans";
 type FormKind = "project" | "task" | "person" | "decision" | "plan";
 type DecisionRecord = { id: string; title: string; context: string; recommendation: string; status: string; outcome: string; createdAt: string };
 type PlanRecord = { id: string; title: string; instruction: string; objective: string; projectId: string; managerId: string; proposedTasks: string[]; evidence: string; constraints: string; risks: string; status: string; createdAt: string };
 const NAV: Array<{ id: View; label: string; icon: string }> = [
   { id: "overview", label: "Overview", icon: "⌂" }, { id: "today", label: "Today", icon: "◷" },
+  { id: "planner", label: "Personal Planner", icon: "▤" },
   { id: "projects", label: "Projects", icon: "▦" }, { id: "tasks", label: "Tasks", icon: "☷" },
   { id: "workforce", label: "AI Workforce", icon: "♙" }, { id: "decisions", label: "CEO Decisions", icon: "◇" },
   { id: "plans", label: "Plans & Reviews", icon: "◎" },
@@ -38,6 +40,10 @@ export default function App() {
   const [workspace, setWorkspace] = useState(() => readInitial());
   const [notice, setNotice] = useState("");
   const [cloudAccountOpen, setCloudAccountOpen] = useState(false);
+  const [cloudContext, setCloudContext] = useState<{ accessToken: string; organizationId: string } | null>(null);
+  const handleCloudContextChange = useCallback((value: { accessToken: string; organizationId: string } | null) => {
+    setCloudContext(value);
+  }, []);
   const [restorePreview, setRestorePreview] = useState<{ fileName: string; state: WorkspaceState } | null>(null);
   const [formKind, setFormKind] = useState<FormKind | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -246,17 +252,17 @@ export default function App() {
             {item.id === "tasks" && openTasks.length > 0 && <span className="nav-count">{openTasks.length}</span>}
           </button>)}
         </nav>
-        <div className="sidebar-bottom"><div className="sync-state"><span className="state-dot" /> Local workspace</div><p>Saved in this browser. Cloud sync and AI execution are not connected yet.</p>
+        <div className="sidebar-bottom"><div className="sync-state"><span className="state-dot" /> Local company workspace</div><p>Company projects and tasks remain local. Your Personal Planner can sync across signed-in devices.</p>
           <button className="sidebar-link" onClick={exportBackup}>Export / recovery backup</button><button className="sidebar-link" onClick={() => importRef.current?.click()}>Import backup</button>
         </div>
       </aside>
       <main className="main-area">
         <header className="topbar"><div><div className="eyebrow">FOUNDER / CEO</div><h1>{heading}</h1></div>
-          <div className="top-actions"><span className="local-pill"><span className="state-dot" /> Local data</span><button className="button secondary" onClick={() => setCloudAccountOpen((open) => !open)} aria-expanded={cloudAccountOpen}>Connect account</button><button className="button secondary" onClick={exportBackup}>Backup</button>
+          <div className="top-actions"><span className="local-pill"><span className="state-dot" /> Company workspace: local</span><button className="button secondary" onClick={() => setCloudAccountOpen((open) => !open)} aria-expanded={cloudAccountOpen}>Connect account</button><button className="button secondary" onClick={exportBackup}>Backup</button>
             <button className="button primary" onClick={() => { setView("tasks"); openForm("task"); }}>＋ Capture work</button></div>
         </header>
         {notice && <div className="notice" role="status"><span>{notice}</span><button onClick={() => setNotice("")} aria-label="Dismiss notice">×</button></div>}
-        {cloudAccountOpen && <CloudAccountPanel onClose={() => setCloudAccountOpen(false)} localWorkspace={state} />}
+        <CloudAccountPanel open={cloudAccountOpen} onClose={() => setCloudAccountOpen(false)} onContextChange={handleCloudContextChange} localWorkspace={state} />
         {restorePreview && <section className="panel restore-preview" role="region" aria-labelledby="restore-preview-title">
           <div className="panel-heading"><div><span className="eyebrow">BACKUP RESTORE PREVIEW</span><h2 id="restore-preview-title">Review before replacing this workspace</h2>
             <p>{restorePreview.fileName} · No saved data has been changed yet.</p></div></div>
@@ -296,6 +302,17 @@ export default function App() {
         {view === "today" && <section className="view-content"><div className="welcome-row"><div><p className="eyebrow">DAILY OPERATING QUEUE · {today}</p><h2>Today’s priorities</h2><p className="subheading">Sorted from due dates and statuses saved in this browser.</p></div><div className="inline-actions"><button className="button secondary" onClick={exportDailyBrief}>Export daily brief</button><button className="button primary" onClick={() => { setView("tasks"); openForm("task"); }}>＋ Capture work</button></div></div>
           <div className="metric-grid three"><Metric label="Overdue" value={overdue.length} detail="Needs attention" tone="warning" /><Metric label="Due today" value={dueToday.length} detail="Scheduled for today" /><Metric label="Blocked" value={blocked.length} detail="Requires a decision" /></div>
           <section className="panel"><div className="panel-heading"><div><h3>Open task queue</h3><p>{openTasks.length} unfinished task records</p></div></div>{openTasks.length ? <TaskTable tasks={sortedTasks.filter((task) => task.status !== "done")} projectName={projectName} onEdit={(id) => { setView("tasks"); openForm("task", id); }} onStatusChange={changeTaskStatus} /> : <Empty title="Your queue is clear" detail="No open tasks are recorded in this workspace." />}</section>
+        </section>}
+
+        {view === "planner" && <section className="view-content">
+          {cloudContext
+            ? <PersonalPlanner accessToken={cloudContext.accessToken} organizationId={cloudContext.organizationId} />
+            : <section className="panel planner-connect-prompt">
+                <span className="eyebrow">PRIVATE · ACCOUNT-SYNCED</span>
+                <h2>Personal Planner</h2>
+                <p>Sign in and verify your Personal Company membership to load the same tasks, events, reminders and notes on your laptop and mobile.</p>
+                <button className="button primary" onClick={() => setCloudAccountOpen(true)}>Connect account</button>
+              </section>}
         </section>}
 
         {view === "projects" && <section className="view-content"><div className="welcome-row"><div><p className="eyebrow">PORTFOLIO</p><h2>Projects</h2><p className="subheading">Keep every product, initiative and internal project visible.</p></div><button className="button primary" onClick={() => openForm("project")}>＋ New project</button></div>

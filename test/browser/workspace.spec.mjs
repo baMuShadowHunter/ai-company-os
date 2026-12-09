@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
-const navigation = ["Overview", "Today", "Projects", "Tasks", "AI Workforce", "CEO Decisions", "Plans & Reviews"];
+const navigation = ["Overview", "Today", "Personal Planner", "Projects", "Tasks", "AI Workforce", "CEO Decisions", "Plans & Reviews"];
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/app/");
@@ -16,7 +16,15 @@ test("Founder can navigate every workspace area and the current page is announce
     await item.click();
     await expect(item).toHaveAttribute("aria-current", "page");
   }
-  await expect(page.getByText("Cloud sync and AI execution are not connected yet.")).toBeVisible();
+  await expect(page.getByText("Company projects and tasks remain local. Your Personal Planner can sync across signed-in devices.")).toBeVisible();
+});
+
+test("signed-out Personal Planner explains account and membership requirements", async ({ page }) => {
+  await page.getByRole("navigation", { name: "Workspace navigation" }).getByRole("button", { name: "Personal Planner" }).click();
+  await expect(page.getByRole("heading", { name: "Personal Planner" }).first()).toBeVisible();
+  await expect(page.getByText(/Sign in and verify your Personal Company membership/)).toBeVisible();
+  await page.getByRole("button", { name: "Connect account" }).first().click();
+  await expect(page.getByRole("heading", { name: "Cloud account" })).toBeVisible();
 });
 
 test("project and task creation persist after a browser reload", async ({ page }) => {
@@ -182,10 +190,18 @@ test("cloud account remains optional when Supabase Auth is not configured",async
  await page.getByRole("button",{name:"Connect account"}).click();
  await expect(page.getByRole("heading",{name:"Cloud account"})).toBeVisible();
  await expect(page.getByText(/Supabase sign-in is not configured/)).toBeVisible();
- await expect(page.getByText(/Nothing is uploaded, merged or replaced/)).toBeVisible();
+ await expect(page.getByText(/Signing in does not upload company projects/)).toBeVisible();
  await expect(page.getByRole("heading",{name:"Overview"})).toBeVisible();
 });
 test("Supabase sign-in verifies organization without uploading browser-local records",async({page})=>{
+ await page.evaluate(()=>{
+  localStorage.setItem("company-os.personal-planner.v1",JSON.stringify({
+   format:"company-os-planner",version:1,
+   items:[{id:"local-planner-import",title:"Local meeting note",kind:"note",date:"",startTime:"",endTime:"",
+    details:"Import only after explicit review.",status:"open"}]
+  }));
+ });
+
  await page.getByRole("navigation",{name:"Workspace navigation"}).getByRole("button",{name:"Projects"}).click();
  await page.getByRole("button",{name:/New project/}).click();
  await page.getByLabel("Project name").fill("Keep browser-local data");
@@ -211,6 +227,26 @@ test("Supabase sign-in verifies organization without uploading browser-local rec
   expect(route.request().method()).toBe("GET");expect(h.authorization).toBe("Bearer browser-test-access-token");expect(h["x-organization-id"]).toBe(organizationId);
   await route.fulfill({json:{ok:true,page:{items:cloudTasks.slice(offset,offset+50),total:51,limit:50,offset}}});
  });
+ let cloudPlannerItems=[{
+  id:"cloud-planner-existing",title:"Review the company schedule",kind:"task",priority:"high",
+  date:"2026-12-08",startTime:"09:00",endTime:"09:30",details:"Existing cloud entry.",status:"open"
+ }];
+ let cloudPlannerVersion=2;
+ await page.route("**/api/v1/personal-planner",async route=>{
+  const request=route.request(),headers=request.headers();
+  expect(headers.authorization).toBe("Bearer browser-test-access-token");
+  expect(headers["x-organization-id"]).toBe(organizationId);
+  if(request.method()==="GET"){
+   await route.fulfill({json:{document:{items:cloudPlannerItems,version:cloudPlannerVersion,updatedAt:"2026-12-08T08:00:00.000Z"}}});
+   return;
+  }
+  expect(request.method()).toBe("PUT");
+  const body=request.postDataJSON();
+  expect(body.expectedVersion).toBe(cloudPlannerVersion);
+  cloudPlannerItems=body.items;
+  cloudPlannerVersion+=1;
+  await route.fulfill({json:{document:{items:cloudPlannerItems,version:cloudPlannerVersion,updatedAt:"2026-12-08T08:05:00.000Z"}}});
+ });
  await page.route(authUrl+"/auth/v1/logout**",route=>route.fulfill({status:204,body:""}));
  await page.getByRole("button",{name:"Connect account"}).click();
  await page.getByLabel("Email address").fill("founder@example.com");
@@ -232,6 +268,32 @@ test("Supabase sign-in verifies organization without uploading browser-local rec
  await expect(page.getByText(/local status: planning · cloud status mapping: requires review · candidate create/)).toBeVisible();
  await expect(page.getByText(/local status “planning” requires an explicit status decision/)).toBeVisible();
  await expect(page.getByText(/Complete paginated inventory: 51 of 51 projects and 51 of 51 tasks/)).toBeVisible();
+ await page.setViewportSize({width:390,height:844});
+ await page.getByRole("navigation",{name:"Workspace navigation"}).getByRole("button",{name:"Personal Planner"}).click();
+ await expect(page.getByRole("heading",{name:"Personal Planner"}).first()).toBeVisible();
+ await expect(page.getByText("Review the company schedule",{exact:true})).toBeVisible();
+ await page.getByLabel("Title").fill("Mobile follow-up task");
+ await page.getByLabel("Type").selectOption("task");
+ await page.locator(".personal-planner-form input[type=date]").fill("2026-12-08");
+ await page.getByLabel("Start time").fill("15:00");
+ await page.getByLabel("End time").fill("15:30");
+ await page.getByLabel("Details / notes").fill("Created from the cloud Planner UI.");
+ await page.getByRole("button",{name:"Add to Planner"}).click();
+ await expect(page.getByText("Planner entry saved to your cloud account.")).toBeVisible();
+ await expect(page.getByText("Mobile follow-up task",{exact:true})).toBeVisible();
+ await page.getByRole("button",{name:"Inspect local entries"}).click();
+ await expect(page.getByText(/1 local · 1 new · 0 already in cloud/)).toBeVisible();
+ page.once("dialog",dialog=>dialog.accept());
+ await page.getByRole("button",{name:"Import 1 entries"}).click();
+ await expect(page.getByText("Local Planner entries imported.",{exact:false})).toBeVisible();
+ expect(cloudPlannerItems.map(item=>item.id)).toContain("local-planner-import");
+ expect(cloudPlannerItems.map(item=>item.id)).toContain("cloud-planner-existing");
+ expect(cloudPlannerItems).toHaveLength(3);
+ const preservedLocal=await page.evaluate(()=>JSON.parse(localStorage.getItem("company-os.personal-planner.v1")||"{}"));
+ expect(preservedLocal.items[0].id).toBe("local-planner-import");
+ const mobileDimensions=await page.evaluate(()=>({viewport:document.documentElement.clientWidth,content:document.documentElement.scrollWidth}));
+ expect(mobileDimensions.content).toBeLessThanOrEqual(mobileDimensions.viewport);
+
  const local=await page.evaluate(()=>JSON.parse(localStorage.getItem("company-os.local.v1")||"{}"));
  expect(local.projects.map(project=>project.name)).toContain("Keep browser-local data");
  expect(local.tasks).toEqual([]);

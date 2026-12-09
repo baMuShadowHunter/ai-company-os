@@ -15,7 +15,7 @@ function fixture(overrides = {}) {
   };
   const service = new OwnerSessionService({
     ownerEmail: "founder@example.com",
-    passwordHash: "encoded-test-hash",
+    passwordHash: "encoded-test-hash-value-long-enough-for-the-session-service-test",
     sessionStore: store,
     passwordVerifier: { async verify(value) { return value === "correct horse battery staple"; } },
     now: () => time,

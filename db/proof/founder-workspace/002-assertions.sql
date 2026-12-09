@@ -45,7 +45,8 @@ BEGIN
    WHERE conrelid IN (
      'company_os.workspaces'::regclass,
      'company_os.actors'::regclass,
-     'company_os.personal_planner_documents'::regclass
+     'company_os.personal_planner_documents'::regclass,
+     'company_os.workspace_documents'::regclass
    )
      AND confrelid IN (
        'public.organizations'::regclass,
@@ -95,7 +96,7 @@ UPDATE company_os.personal_planner_documents
  WHERE workspace_id = :'founder_workspace_id'::uuid
    AND version = 1;
 
-DO $
+DO $$
 DECLARE planner_version integer;
 BEGIN
   SELECT version INTO planner_version
@@ -104,8 +105,9 @@ BEGIN
     RAISE EXCEPTION 'Planner compare-and-swap proof expected version 2, found %', planner_version;
   END IF;
 END;
-$;
-DO $
+$$;
+
+DO $$
 DECLARE backend_can_read_workspace_document boolean;
 BEGIN
   SELECT has_table_privilege('company_os_backend', 'company_os.workspace_documents', 'SELECT')
@@ -114,7 +116,7 @@ BEGIN
     RAISE EXCEPTION 'Backend login must not read the workspace document table directly';
   END IF;
 END;
-$;
+$$;
 
 INSERT INTO company_os.workspace_documents (
   workspace_id, state, version, created_by_actor_id, updated_by_actor_id
@@ -143,7 +145,7 @@ UPDATE company_os.workspace_documents
  WHERE workspace_id = :'founder_workspace_id'::uuid
    AND version = 1;
 
-DO $
+DO $$
 DECLARE document_version integer;
 DECLARE source_workspace_id text;
 DECLARE unknown_project_field text;
@@ -166,7 +168,7 @@ BEGIN
     RAISE EXCEPTION 'Unknown workspace payload fields were not preserved losslessly';
   END IF;
 END;
-$;
+$$;
 COMMIT;
 
 BEGIN;

@@ -83,6 +83,11 @@ jobs:
           POSTGRES_CONTAINER_ID: ${{ job.services.postgres.id }}
         run: bash scripts/test-postgres-proof.sh
 
+
+      - name: Apply and verify Founder-only private workspace foundation in isolated PostgreSQL database
+        env:
+          POSTGRES_CONTAINER_ID: ${{ job.services.postgres.id }}
+        run: bash scripts/test-founder-workspace-migration.sh
       - name: Apply and verify production work-management migration in isolated PostgreSQL database
         env:
           POSTGRES_CONTAINER_ID: ${{ job.services.postgres.id }}

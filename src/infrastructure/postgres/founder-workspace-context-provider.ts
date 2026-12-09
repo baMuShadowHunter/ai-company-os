@@ -1,5 +1,5 @@
 import type { Pool } from "pg";
-import type { FounderWorkspaceContext } from "./founder-workspace-transaction.ts";
+import type { FounderWorkspaceContext } from "../../domain/founder-workspace.ts";
 
 interface FounderContextRow {
   readonly workspace_id: unknown;

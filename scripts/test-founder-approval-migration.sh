@@ -31,6 +31,7 @@ expect_sql_failure() {
 
 run_sql supabase/migrations/20261209000300_founder_actor_approval.sql
 run_sql db/proof/founder-approval/001-lifecycle-assertions.sql
+run_sql db/proof/founder-approval/006-ai-own-request-rls.sql
 
 expect_sql_failure "Only a different Founder actor may decide an approval" \
   db/proof/founder-approval/002-ai-self-decision-denied.sql
@@ -41,4 +42,4 @@ expect_sql_failure "Founder approval payload snapshots and events are immutable"
 expect_sql_failure "violates row-level security policy" \
   db/proof/founder-approval/005-cross-workspace-write-denied.sql
 
-echo "Founder/AI/system approval lifecycle, exact-payload consumption, immutable evidence and cross-workspace RLS proofs passed."
+echo "Founder/AI/system approval lifecycle, exact-payload consumption, immutable evidence, per-actor approval visibility and cross-workspace RLS proofs passed."

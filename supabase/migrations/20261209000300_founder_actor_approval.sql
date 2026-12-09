@@ -422,8 +422,8 @@ CREATE POLICY company_os_runtime_approval_owner
          AND actor.id = nullif(current_setting('app.actor_id', true), '')::uuid
          AND actor.status = 'active'
          AND (
-           actor.actor_kind = 'system'
-           OR (actor.actor_kind IN ('founder', 'ai_employee') AND approval_requests.requester_actor_id = actor.id)
+           actor.actor_kind IN ('founder', 'system')
+           OR (actor.actor_kind = 'ai_employee' AND approval_requests.requester_actor_id = actor.id)
          )
     )
   );

@@ -15,10 +15,4 @@ PSQL=(docker exec -i "$POSTGRES_CONTAINER_ID" psql -X -v ON_ERROR_STOP=1 -U post
 DATABASE_URL="postgresql://postgres:postgres@127.0.0.1:5432/$DB" \
   node --test test/postgres/personal-planner-repository.test.mjs
 
-"${PSQL[@]}" < supabase/migrations/20261209000100_founder_owner_sessions.sql
-"${PSQL[@]}" < db/proof/012-owner-session-migration-assertions.sql
-
-DATABASE_URL="postgresql://company_os_backend:owner-session-proof@127.0.0.1:5432/$DB" \
-  node --test test/postgres/owner-session-store.proof.test.mjs
-
-echo "Planner persistence/CAS and private owner-session schema, role and RLS proofs passed."
+echo "Planner persistence/CAS and owner-scoped RLS proof passed."

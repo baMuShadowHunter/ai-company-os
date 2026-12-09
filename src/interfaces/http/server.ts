@@ -1,12 +1,10 @@
 import pg from "pg";
 import { randomUUID } from "node:crypto";
-import { PostgresOrganizationMembershipReader } from "../../infrastructure/postgres/organization-membership-reader.ts";
 import { PostgresDepartmentRepository } from "../../infrastructure/postgres/department-repository.ts";
 import { PostgresWorkforceProfileRepository } from "../../infrastructure/postgres/workforce-profile-repository.ts";
 import { PostgresWorkforceRequisitionRepository } from "../../infrastructure/postgres/workforce-requisition-repository.ts";
 import { PostgresWorkforceHiringAuthorization } from "../../infrastructure/postgres/postgres-workforce-hiring-authorization.ts";
 import { FounderWorkspaceAuthorization } from "../../infrastructure/authorization/founder-workspace-authorization.ts";
-import { PostgresOrganizationAuthorization } from "../../infrastructure/postgres/postgres-organization-authorization.ts";
 import { PostgresProjectRepository } from "../../infrastructure/postgres/project-repository.ts";
 import { PostgresTaskRepository } from "../../infrastructure/postgres/task-repository.ts";
 import { PostgresPersonalPlannerRepository } from "../../infrastructure/postgres/personal-planner-repository.ts";
@@ -19,10 +17,6 @@ import { TaskService } from "../../application/tasks/task-service.ts";
 import { PersonalPlannerService } from "../../application/personal-planner/personal-planner-service.ts";
 import { WorkforceHiringService, type WorkforceHiringModelPort } from "../../application/workforce/workforce-hiring-service.ts";
 import { GeminiWorkforceRoleDesignModel } from "../../infrastructure/ai/gemini-workforce-role-design-model.ts";
-import { SupabaseAuthIdentityVerifier } from "../../infrastructure/supabase/supabase-auth-identity-verifier.ts";
-import { OwnerSessionService } from "../../application/identity/owner-session-service.ts";
-import { Argon2idOwnerPasswordVerifier } from "../../infrastructure/security/argon2id-owner-password.ts";
-import { PostgresOwnerSessionStore } from "../../infrastructure/postgres/postgres-owner-session-store.ts";
 import { readCompanyOsRuntimeConfig } from "../../infrastructure/config/company-os-runtime-config.ts";
 import { buildApiApp } from "./app.ts";
 
@@ -37,41 +31,22 @@ if (host !== "127.0.0.1" && host !== "::1" && host !== "localhost" && !(host ===
 
 const runtimeConfig = readCompanyOsRuntimeConfig(process.env);
 const pool = runtimeConfig?.databaseUrl ? new Pool({ connectionString: runtimeConfig.databaseUrl, max: 5, connectionTimeoutMillis: 5000, idleTimeoutMillis: 30000, keepAlive: true }) : null;
-const ownerAuthentication = runtimeConfig?.ownerEmail && runtimeConfig.ownerPasswordHash &&
-  runtimeConfig.ownerWorkspaceId && runtimeConfig.ownerPrincipalId && pool
+const founderContext = runtimeConfig?.founderWorkspaceId && runtimeConfig.founderPrincipalId
   ? {
-      sessions: new OwnerSessionService({
-        ownerEmail: runtimeConfig.ownerEmail,
-        passwordHash: runtimeConfig.ownerPasswordHash,
-        sessionStore: new PostgresOwnerSessionStore(pool),
-        passwordVerifier: new Argon2idOwnerPasswordVerifier(),
-        sessionTtlSeconds: runtimeConfig.sessionTtlHours * 60 * 60,
-      }),
-      context: {
-        principalId: runtimeConfig.ownerPrincipalId,
-        principalKind: "human" as const,
-        organizationId: runtimeConfig.ownerWorkspaceId,
-      },
-      cookieName: process.env.NODE_ENV === "production" ? "__Host-company_os_session" : "company_os_session",
-      secureCookies: process.env.NODE_ENV === "production",
-      sessionTtlSeconds: runtimeConfig.sessionTtlHours * 60 * 60,
-      trustProxy: process.env.TRUST_PROXY === "true",
+      principalId: runtimeConfig.founderPrincipalId,
+      principalKind: "human" as const,
+      organizationId: runtimeConfig.founderWorkspaceId,
     }
   : undefined;
-const ownerWorkspaceAuthorization = ownerAuthentication && runtimeConfig?.ownerWorkspaceId && runtimeConfig.ownerPrincipalId
-  ? new FounderWorkspaceAuthorization({ workspaceId: runtimeConfig.ownerWorkspaceId, ownerPrincipalId: runtimeConfig.ownerPrincipalId })
+const ownerWorkspaceAuthorization = founderContext && runtimeConfig?.founderWorkspaceId && runtimeConfig.founderPrincipalId
+  ? new FounderWorkspaceAuthorization({ workspaceId: runtimeConfig.founderWorkspaceId, ownerPrincipalId: runtimeConfig.founderPrincipalId })
   : undefined;
-if (process.env.NODE_ENV === "production" && (!ownerAuthentication || !pool || !ownerWorkspaceAuthorization)) {
-  throw new Error("Production requires DATABASE_URL plus the complete single-owner authentication configuration.");
+if (process.env.NODE_ENV === "production" && (!pool || !founderContext || !ownerWorkspaceAuthorization)) {
+  throw new Error("Production requires DATABASE_URL, FOUNDER_WORKSPACE_ID and FOUNDER_PRINCIPAL_ID. Company OS app login is not enabled in this phase.");
 }
-if (process.env.NODE_ENV === "production" && process.env.TRUST_PROXY !== "true") {
-  throw new Error("Production HTTPS deployment must trust forwarded headers only from its private reverse proxy.");
+if (process.env.NODE_ENV === "production" && process.env.TRUST_PROXY === "true") {
+  throw new Error("No-app-login mode must not trust unverified forwarded headers.");
 }
-const supabaseClientConfig = !ownerAuthentication && runtimeConfig?.supabaseUrl && runtimeConfig.supabasePublishableKey ? { url: runtimeConfig.supabaseUrl, publishableKey: runtimeConfig.supabasePublishableKey } : undefined;
-const organizationContext = !ownerAuthentication && runtimeConfig?.supabaseUrl && runtimeConfig.supabasePublishableKey && pool ? {
-  authentication: new SupabaseAuthIdentityVerifier({ supabaseUrl: runtimeConfig.supabaseUrl, publishableKey: runtimeConfig.supabasePublishableKey, pool }),
-  memberships: new PostgresOrganizationMembershipReader(pool),
-} : undefined;
 
 let workforceHiring: WorkforceHiringService | undefined;
 let projects: ProjectService | undefined;
@@ -80,7 +55,7 @@ let approvals: ApprovalService | undefined;
 let importReconciliation: WorkspaceImportReconciliationService | undefined;
 let personalPlanner: PersonalPlannerService | undefined;
 if (runtimeConfig && pool) {
-  const authorization = ownerWorkspaceAuthorization ?? new PostgresOrganizationAuthorization(pool);
+  const authorization = ownerWorkspaceAuthorization ?? new FounderWorkspaceAuthorization({ workspaceId: runtimeConfig!.founderWorkspaceId!, ownerPrincipalId: runtimeConfig!.founderPrincipalId! });
   projects = new ProjectService({ authorization, repository: new PostgresProjectRepository(pool), ids: { next: () => randomUUID() }, clock: { now: () => new Date().toISOString() } });
   tasks = new TaskService({ authorization, repository: new PostgresTaskRepository(pool), ids: { next: () => randomUUID() }, clock: { now: () => new Date().toISOString() } });
   approvals = new ApprovalService({ authorization, repository: new PostgresApprovalRepository(pool), ids: { next: () => randomUUID() }, clock: { now: () => new Date().toISOString() } });
@@ -113,9 +88,7 @@ if (runtimeConfig && pool) {
 }
 const app = buildApiApp({
   checkReadiness: async () => { if (!pool) return true; const result = await pool.query("SELECT 1"); return result.rowCount === 1; },
-  ...(supabaseClientConfig ? { supabaseClientConfig } : {}),
-  ...(ownerAuthentication ? { ownerAuthentication } : {}),
-  ...(organizationContext ? { organizationContext } : {}),
+  ...(founderContext ? { founderContext } : {}),
   ...(workforceHiring ? { workforceHiring, geminiConfigured: !!(runtimeConfig?.geminiApiKey && runtimeConfig?.geminiModel) } : {}),
   ...(projects ? { projects } : {}),
   ...(tasks ? { tasks } : {}),
@@ -124,7 +97,7 @@ const app = buildApiApp({
   ...(personalPlanner ? { personalPlanner } : {}),
 });
 await app.listen({ port, host });
-const mode=ownerAuthentication?"single-owner HTTPS-ready session mode":organizationContext?"legacy local Supabase identity mode":supabaseClientConfig?"legacy Supabase sign-in configured":"local-only mode";
+const mode=founderContext?"Founder direct-access private mode":"local-only mode";
 process.stdout.write(`Company OS is available at http://${host}:${port} (${mode})\n`);
 let shuttingDown = false;
 async function shutdown() { if (shuttingDown) return; shuttingDown = true; await app.close(); await pool?.end(); }

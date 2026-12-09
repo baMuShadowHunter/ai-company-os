@@ -103,7 +103,7 @@ export function FounderApprovalInbox() {
     setHistoryLoadingId(approvalId);
     try {
       const response = await fetch(
-        "/api/v1/approvals/" + approvalId + "/events",
+        "/api/v1/approvals?approvalId=" + encodeURIComponent(approvalId) + "&events=1",
         { headers: { accept: "application/json" }, cache: "no-store", credentials: "same-origin" },
       );
       if (!response.ok) throw new Error(await readError(response));

@@ -190,3 +190,41 @@ This section supersedes the earlier statements above that the Founder Preview's 
 The Vercel project needs a server-only encrypted Preview environment variable named `DATABASE_URL` using the restricted `company_os_backend` login and TLS. Its value must never be pasted into chat, committed to Git, or exposed as a `VITE_*` variable. Do not set the credential until the live migration/backups and target environment are approved. After it is securely configured, the Preview must be retested for bootstrap, Planner GET/PUT, version conflicts and database outages before any Production environment variable or alias change is considered.
 
 Production remains unchanged. The supplied production alias `https://ai-company-os-kappa-three.vercel.app/` still points at the old `main@478f145` deployment and has not been promoted or reassigned.
+
+
+## 2026-12-09 latest validated Founder workspace sync Preview
+
+This checkpoint is the newest state as of feature commit `7d15b1cb69fdaab37890ff91a6e261988e9613c6`.
+
+### Implementation now present in the feature branch
+
+- Added `supabase/migrations/20261209000200_founder_workspace_document.sql`: one versioned JSONB snapshot per singleton Founder workspace, storing the existing five collections `projects`, `tasks`, `people`, `decisions`, and `plans`. The payload preserves source IDs, timestamps, unknown properties and the browser's old `workspaceId` only as source provenance.
+- Added a Founder-only domain validator, service, PostgreSQL repository, transaction-local workspace/actor context, and `/api/v1/workspace` Vercel Node function.
+- Added a React cloud workspace status and explicit sync flow:
+  - Existing browser data is not uploaded automatically. The initial upload requires an explicit Founder action, confirmation and a pre-import backup.
+  - If an existing cloud snapshot differs from browser state, the app shows a conflict instead of picking a winner automatically.
+  - The Founder can choose to use the cloud copy on this browser or replace cloud with the browser copy; each destructive direction downloads a backup first.
+  - Linked workspace changes use expected-version compare-and-swap. Stale-device writes return a conflict and preserve the local copy.
+  - If database connectivity is unavailable, the app states that it saved only in this browser; it does not claim cloud sync.
+- Added browser tests for first upload, preservation of the five collections and unknown fields, no automatic overwrite of a different cloud copy, and versioned cloud-backed edits.
+
+### Exact validation evidence
+
+- Feature branch / PR #25 head: `7d15b1cb69fdaab37890ff91a6e261988e9613c6`.
+- GitHub Actions [run #48238608767](https://github.com/baMuShadowHunter/ai-company-os/actions/runs/48238608767) completed **successfully** on this exact commit. Passed runtime verification, dependency audit, type-check, Vite build, API/domain tests, browser interaction/accessibility tests, the Founder singleton workspace/RLS migration proof, the workspace-document RLS/JSONB round-trip/CAS proof included in the same migration job, and all legacy isolated PostgreSQL proofs.
+- Vercel Preview deployment `dpl_9GtRFd1BN7eZfP8hsDyLDrcJeYRk` is **READY** for the exact same commit: [https://ai-company-kxls54m6x-bamu2.vercel.app/](https://ai-company-kxls54m6x-bamu2.vercel.app/).
+- Live Preview HTTP verification: `/` and `/app/` return 200; the current JavaScript `/app/assets/index-TGvvtMMl.js` and CSS `/app/assets/index-Cs6VlnLB.css` return 200.
+- Both `/api/v1/personal-planner` and `/api/v1/workspace` execute as Vercel functions and return HTTP **503** with `FOUNDER_DATABASE_NOT_CONFIGURED`. This is expected until the restricted database URL is securely configured. They do not return 404.
+- Read-only Vercel environment inventory is still `envs: []`, `hiddenProductionEnvCount: 0`; no secret has been added.
+- Read-only live Supabase migration inventory remains exactly the eight original migrations from Dec 4, 2026. The two new Founder migrations exist only in GitHub and have **not** been applied to live Supabase.
+- The production alias `https://ai-company-os-kappa-three.vercel.app/` remains on old `main@478f145`; it is not promoted or reassigned and still does not serve the current app.
+
+### Not yet delivered
+
+- No working cloud save until a restricted `DATABASE_URL` exists in Vercel Preview and the Founder-only migrations are reviewed/applied to the chosen database.
+- No safe laptop/phone remote access acceptance has passed. The Preview is protected by Vercel SSO for non-custom domains, but this is not yet a tested allowlist of the Founder's enrolled devices. Private gateway/device acceptance remains a separate release gate.
+- No personal browser data was imported into Supabase. The first upload action exists in the UI but cannot succeed until the backend database is configured.
+- No production migration, production environment variable, alias promotion, production branch change, merge, DNS update or public access change occurred.
+- Projects/tasks/workforce/decisions/plans now have a complete snapshot API/UI slice in the feature branch, but it must not be described as cloud-persisted in this Preview until the database connection and live migration are in place.
+
+The next safe step is to review/approve the two new Founder-only migrations, create a backup and prove restore for the live Supabase project, and only then configure `DATABASE_URL` as a server-only Vercel Preview variable with the restricted `company_os_backend` role and TLS. Never paste the connection string into chat, Git or a `VITE_*` environment variable. Production must remain unchanged until Preview database access, backup/restore, conflict handling and approved-device access are verified.

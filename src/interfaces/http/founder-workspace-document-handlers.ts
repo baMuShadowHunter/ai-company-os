@@ -71,9 +71,9 @@ export function createFounderWorkspaceDocumentHandlers(
       let payload: unknown;
       try {
         const raw = await request.text();
-        if (new TextEncoder().encode(raw).byteLength > 8 * 1024 * 1024) {
+        if (new TextEncoder().encode(raw).byteLength > 4 * 1024 * 1024) {
           return json({
-            error: { code: "PAYLOAD_TOO_LARGE", message: "Workspace update exceeds the supported 8 MiB request size." },
+            error: { code: "PAYLOAD_TOO_LARGE", message: "Workspace update exceeds the supported 4 MiB request size." },
           }, 413);
         }
         payload = JSON.parse(raw);

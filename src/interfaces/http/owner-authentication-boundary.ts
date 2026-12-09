@@ -111,7 +111,7 @@ export function registerOwnerAuthenticationBoundary(
       body: {
         type: "object",
         additionalProperties: false,
-        required: ["email", " password".trim()],
+        required: ["email", "password"],
         properties: {
           email: { type: "string", minLength: 3, maxLength: 254 },
           password: { type: "string", minLength: 1, maxLength: 1024 },

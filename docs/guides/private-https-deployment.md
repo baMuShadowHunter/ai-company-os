@@ -151,3 +151,42 @@ Do not auto-upload browser-local data. First produce a preview, validate IDs/rel
 - Thus, the current Preview is a statically served frontend only. Projects/tasks/people/decisions/plans still use browser storage; the Planner's cloud API has no deployed route. Do not enter private Founder data into this Preview or Production alias.
 
 The three application/infrastructure connections are not disconnected: GitHub repository operations, Vercel project/deployment reads, and Supabase project/schema/read-only SQL reads all succeeded. The unresolved issue is app-to-database/backend runtime wiring and the unfinished single-workspace schema, not connector OAuth. Do not add database secrets to Vercel or wire the old membership-scoped database as a shortcut.
+
+
+## 2026-12-09 correction — Founder Planner API function is now deployed in Preview
+
+This section supersedes the earlier statements above that the Founder Preview's Planner API returns 404 or that Vercel deploys only static Vite output.
+
+### Verified current Preview
+
+- Current Founder feature branch: `feat/founder-no-app-login`.
+- Exact code commit: `2e879142849398e689d808ae8d2e8e3cef96c3f4`.
+- Vercel deployment: `dpl_CnmMwnBu7VA2PxV53QsEkohde7iv`, state **READY**.
+- Preview URL: [https://ai-company-nc8nvyj13-bamu2.vercel.app/](https://ai-company-nc8nvyj13-bamu2.vercel.app/).
+- GitHub Actions run [#48236393727](https://github.com/baMuShadowHunter/ai-company-os/actions/runs/48236393727) completed **successfully** on that exact commit. It passed runtime verification, dependency audit, TypeScript checks, Vite build, domain/HTTP tests, browser interaction/accessibility tests, the new Founder singleton-schema/RLS migration proof, and all existing isolated PostgreSQL proofs.
+
+### Current live HTTP checks
+
+- `/`: HTTP 200.
+- `/app/`: HTTP 200.
+- The actual HTML-referenced JS asset `/app/assets/index-jqvtL-zg.js`: HTTP 200.
+- The actual HTML-referenced CSS asset `/app/assets/index-Cs6VlnLB.css`: HTTP 200.
+- `/api/v1/personal-planner`: HTTP **503**, JSON error `FOUNDER_DATABASE_NOT_CONFIGURED`.
+
+**Interpretation:** this is a real deployed Vercel Preview containing both the static Founder UI and a Node.js Planner API function. The function is executing and returning the intended safe failure when the private database connection is absent. This is no longer a Vercel 404/function-discovery issue.
+
+### Why Planner persistence still does not work
+
+- Vercel project environment inventory remains `envs: []` and `hiddenProductionEnvCount: 0`.
+- No server-side `DATABASE_URL` is configured in Vercel, so the function cannot connect to Supabase.
+- No database credential was created, rotated, copied into Vercel or exposed to browser code during this work.
+- The API accepts no Company OS app password/session. It resolves the one Founder workspace and actor through the private `company_os.bootstrap_founder_context()` database function.
+- Planner writes require same-origin requests and the Vercel deployment's outer protection session. This is a CSRF safeguard; it is not a substitute for a verified private device/network boundary.
+- The new database migration exists in the feature branch and has passed isolated PostgreSQL CI, but it has **not** been applied to live Supabase.
+- Main projects, tasks, workforce, decisions and plans still use the browser workspace store. The new API slice currently covers Personal Planner only.
+
+### Safe next step for database connectivity
+
+The Vercel project needs a server-only encrypted Preview environment variable named `DATABASE_URL` using the restricted `company_os_backend` login and TLS. Its value must never be pasted into chat, committed to Git, or exposed as a `VITE_*` variable. Do not set the credential until the live migration/backups and target environment are approved. After it is securely configured, the Preview must be retested for bootstrap, Planner GET/PUT, version conflicts and database outages before any Production environment variable or alias change is considered.
+
+Production remains unchanged. The supplied production alias `https://ai-company-os-kappa-three.vercel.app/` still points at the old `main@478f145` deployment and has not been promoted or reassigned.

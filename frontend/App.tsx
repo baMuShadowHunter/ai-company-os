@@ -1,11 +1,11 @@
-import { useCallback, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   backupEnvelope, readWorkspace, validateBackup, WORKSPACE_STORAGE_KEY,
   type PersonRecord, type ProjectRecord, type TaskRecord, type WorkspaceState,
 } from "./workspace";
 import { canTransitionLocalTask, createTaskDraftsFromPlan, hasReportingCycle, isManagerProfile } from "./workspace-operations";
-import { CloudAccountPanel } from "./CloudAccountPanel";
 import { PersonalPlanner } from "./PersonalPlanner";
+import { ApprovalInbox } from "./ApprovalInbox";
 
 type View = "overview" | "today" | "planner" | "projects" | "tasks" | "workforce" | "decisions" | "plans";
 type FormKind = "project" | "task" | "person" | "decision" | "plan";
@@ -39,10 +39,17 @@ export default function App() {
   const [view, setView] = useState<View>("overview");
   const [workspace, setWorkspace] = useState(() => readInitial());
   const [notice, setNotice] = useState("");
-  const [cloudAccountOpen, setCloudAccountOpen] = useState(false);
-  const [cloudContext, setCloudContext] = useState<{ accessToken: string; organizationId: string } | null>(null);
-  const handleCloudContextChange = useCallback((value: { accessToken: string; organizationId: string } | null) => {
-    setCloudContext(value);
+  const [ownerActor, setOwnerActor] = useState<{ principalId: string; principalKind: string } | null>(null);
+  useEffect(() => {
+    let active = true;
+    fetch("/api/v1/auth/session", { credentials: "same-origin", cache: "no-store" })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("The owner session could not be verified.");
+        return await response.json() as { authenticated: boolean; actor?: { principalId: string; principalKind: string } };
+      })
+      .then((result) => { if (active && result.authenticated && result.actor) setOwnerActor(result.actor); })
+      .catch(() => { if (active) setOwnerActor(null); });
+    return () => { active = false; };
   }, []);
   const [restorePreview, setRestorePreview] = useState<{ fileName: string; state: WorkspaceState } | null>(null);
   const [formKind, setFormKind] = useState<FormKind | null>(null);
@@ -252,17 +259,16 @@ export default function App() {
             {item.id === "tasks" && openTasks.length > 0 && <span className="nav-count">{openTasks.length}</span>}
           </button>)}
         </nav>
-        <div className="sidebar-bottom"><div className="sync-state"><span className="state-dot" /> Local company workspace</div><p>Company projects and tasks remain local. Your Personal Planner can sync across signed-in devices.</p>
+        <div className="sidebar-bottom"><div className="sync-state"><span className="state-dot" /> Private owner workspace</div><p>The Personal Planner is shared across devices. Projects, tasks, workforce profiles, plans and local decisions remain in this browser until their cloud migration is completed.</p>
           <button className="sidebar-link" onClick={exportBackup}>Export / recovery backup</button><button className="sidebar-link" onClick={() => importRef.current?.click()}>Import backup</button>
         </div>
       </aside>
       <main className="main-area">
         <header className="topbar"><div><div className="eyebrow">FOUNDER / CEO</div><h1>{heading}</h1></div>
-          <div className="top-actions"><span className="local-pill"><span className="state-dot" /> Company workspace: local</span><button className="button secondary" onClick={() => setCloudAccountOpen((open) => !open)} aria-expanded={cloudAccountOpen}>Connect account</button><button className="button secondary" onClick={exportBackup}>Backup</button>
+          <div className="top-actions"><span className="local-pill"><span className="state-dot" /> Private owner workspace</span><button className="button secondary" onClick={exportBackup}>Backup</button>
             <button className="button primary" onClick={() => { setView("tasks"); openForm("task"); }}>＋ Capture work</button></div>
         </header>
         {notice && <div className="notice" role="status"><span>{notice}</span><button onClick={() => setNotice("")} aria-label="Dismiss notice">×</button></div>}
-        <CloudAccountPanel open={cloudAccountOpen} onClose={() => setCloudAccountOpen(false)} onContextChange={handleCloudContextChange} localWorkspace={state} />
         {restorePreview && <section className="panel restore-preview" role="region" aria-labelledby="restore-preview-title">
           <div className="panel-heading"><div><span className="eyebrow">BACKUP RESTORE PREVIEW</span><h2 id="restore-preview-title">Review before replacing this workspace</h2>
             <p>{restorePreview.fileName} · No saved data has been changed yet.</p></div></div>
@@ -304,16 +310,7 @@ export default function App() {
           <section className="panel"><div className="panel-heading"><div><h3>Open task queue</h3><p>{openTasks.length} unfinished task records</p></div></div>{openTasks.length ? <TaskTable tasks={sortedTasks.filter((task) => task.status !== "done")} projectName={projectName} onEdit={(id) => { setView("tasks"); openForm("task", id); }} onStatusChange={changeTaskStatus} /> : <Empty title="Your queue is clear" detail="No open tasks are recorded in this workspace." />}</section>
         </section>}
 
-        {view === "planner" && <section className="view-content">
-          {cloudContext
-            ? <PersonalPlanner accessToken={cloudContext.accessToken} organizationId={cloudContext.organizationId} />
-            : <section className="panel planner-connect-prompt">
-                <span className="eyebrow">PRIVATE · ACCOUNT-SYNCED</span>
-                <h2>Personal Planner</h2>
-                <p>Sign in and verify your Personal Company membership to load the same tasks, events, reminders and notes on your laptop and mobile.</p>
-                <button className="button primary" onClick={() => setCloudAccountOpen(true)}>Connect account</button>
-              </section>}
-        </section>}
+        {view === "planner" && <section className="view-content"><PersonalPlanner /></section>}
 
         {view === "projects" && <section className="view-content"><div className="welcome-row"><div><p className="eyebrow">PORTFOLIO</p><h2>Projects</h2><p className="subheading">Keep every product, initiative and internal project visible.</p></div><button className="button primary" onClick={() => openForm("project")}>＋ New project</button></div>
           {formKind === "project" && <ProjectForm key={editingProject?.id ?? "new-project"} initial={editingProject} onSave={saveProject} onCancel={closeForm} />}
@@ -343,7 +340,8 @@ export default function App() {
           <section className="panel">{state.decisions.length ? <div className="record-list">{state.decisions.map((raw, index) => {
             const item = raw as unknown as DecisionRecord;
             return <DecisionRow key={item.id ?? index} item={item} onChange={(status) => changeDecisionStatus(item.id, status)} />;
-          })}</div> : <Empty title="No decisions pending" detail="Record a decision here. AI recommendations and automatic approval workflows are not connected yet." />}</section>
+          })}</div> : <Empty title="No local decisions pending" detail="Record a personal decision here. AI-generated decision workflows are not connected yet." />}</section>
+          {ownerActor && <ApprovalInbox actor={ownerActor} />}
         </section>}
 
         {view === "plans" && <section className="view-content"><div className="welcome-row"><div><p className="eyebrow">MANAGER COORDINATION</p><h2>Plans & Reviews</h2><p className="subheading">Planning briefs and task drafts awaiting manager execution.</p></div><button className="button primary" onClick={() => openForm("plan")} disabled={state.projects.length === 0 || !state.people.some(isManagerProfile)}>＋ New plan</button></div>
@@ -354,7 +352,7 @@ export default function App() {
           })}</div> : <Empty title="No planning briefs yet" detail="Create a manager brief, review the proposed work and approve task drafts. This does not execute AI work." />}</section>
         </section>}
 
-        <footer className="page-footer"><span>Company OS · Founder workspace</span><span>Local data only · Last saved state is stored on this device</span></footer>
+        <footer className="page-footer"><span>Company OS · Founder workspace</span><span>Projects, tasks and local records are stored in this browser; Planner and approval records use the private server.</span></footer>
       </main>
       <input ref={importRef} className="visually-hidden" type="file" accept="application/json,.json" onChange={importBackup} aria-label="Import Company OS backup" />
     </div>

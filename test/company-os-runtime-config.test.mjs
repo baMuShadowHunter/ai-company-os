@@ -35,5 +35,5 @@ test("Gemini configuration remains an explicit key and model pair",()=>{
 });
 test("session lifetime is bounded",()=>{
  assert.throws(()=>readCompanyOsRuntimeConfig({SESSION_TTL_HOURS:"0"}),/between 1 and 720/);
- assert.equal(readCompanyOsRuntimeConfig({SESSION_TTL_HOURS:"24"})?.sessionTtlHours,24);
+ assert.equal(readCompanyOsRuntimeConfig({GEMINI_API_KEY:"test",GEMINI_MODEL:"gemini-2.5-pro",SESSION_TTL_HOURS:"24"})?.sessionTtlHours,24);
 });

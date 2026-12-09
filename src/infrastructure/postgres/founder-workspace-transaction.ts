@@ -1,12 +1,7 @@
 import type { Pool, PoolClient } from "pg";
 
-export type FounderActorKind = "founder" | "ai_employee" | "system";
-
-export interface FounderWorkspaceContext {
-  readonly workspaceId: string;
-  readonly actorId: string;
-  readonly actorKind: FounderActorKind;
-}
+import type { FounderActorKind, FounderWorkspaceContext } from "../../domain/founder-workspace.ts";
+export type { FounderActorKind, FounderWorkspaceContext } from "../../domain/founder-workspace.ts";
 
 export type FounderWorkspaceQueryClient = Pick<PoolClient, "query">;
 export type FounderWorkspaceTransactionWork<T> = (client: FounderWorkspaceQueryClient) => Promise<T>;

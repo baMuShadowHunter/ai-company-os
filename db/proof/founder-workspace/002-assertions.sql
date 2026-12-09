@@ -156,7 +156,7 @@ BEGIN
          state->'futureTopLevel'->>'source'
     INTO document_version, source_workspace_id, unknown_project_field, unknown_top_level
     FROM company_os.workspace_documents
-   WHERE workspace_id = :'founder_workspace_id'::uuid;
+   WHERE workspace_id = nullif(current_setting('app.workspace_id', true), '')::uuid;
 
   IF document_version <> 2 THEN
     RAISE EXCEPTION 'Workspace document compare-and-swap expected version 2, found %', document_version;

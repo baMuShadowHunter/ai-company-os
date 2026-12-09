@@ -89,7 +89,12 @@ VALUES
  '2026-12-09T07:03:00Z');
 COMMIT;
 
-DO $$
+BEGIN;
+SET LOCAL ROLE company_os_runtime;
+SELECT set_config('app.workspace_id', :'proof_workspace_id', true);
+SELECT set_config('app.actor_id', :'proof_system_actor_id', true);
+SELECT set_config('app.actor_kind', 'system', true);
+DO $
 DECLARE state_value text;
 DECLARE version_value integer;
 DECLARE event_count integer;
@@ -104,6 +109,7 @@ BEGIN
       state_value,version_value,event_count,snapshot_count;
   END IF;
 END;
-$$;
+$;
+COMMIT;
 
 SELECT 'Founder actor approval request/decision/consume proof passed' AS result;

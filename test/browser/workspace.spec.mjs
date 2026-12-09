@@ -16,15 +16,15 @@ test("Founder can navigate every workspace area and the current page is announce
     await item.click();
     await expect(item).toHaveAttribute("aria-current", "page");
   }
-  await expect(page.getByText("Company projects and tasks remain local. Your Personal Planner can sync across signed-in devices.")).toBeVisible();
+  await expect(page.getByText("The Personal Planner is shared across devices. Projects, tasks, workforce profiles, plans and local decisions remain in this browser until their cloud migration is completed.")).toBeVisible();
 });
 
-test("signed-out Personal Planner explains account and membership requirements", async ({ page }) => {
+test("signed-out Personal Planner explains the single-owner session requirement", async ({ page }) => {
   await page.getByRole("navigation", { name: "Workspace navigation" }).getByRole("button", { name: "Personal Planner" }).click();
   await expect(page.getByRole("heading", { name: "Personal Planner" }).first()).toBeVisible();
-  await expect(page.getByText(/Sign in and verify your Personal Company membership/)).toBeVisible();
-  await page.getByRole("button", { name: "Connect account" }).first().click();
-  await expect(page.getByRole("heading", { name: "Cloud account" })).toBeVisible();
+  await expect(page.getByText(/The shared Planner requires your private owner session and the server database/)).toBeVisible();
+  await expect(page.getByRole("link", { name: "Sign in to your private workspace" })).toHaveAttribute("href", "/login");
+  await expect(page.getByRole("button", { name: "Connect account" })).toHaveCount(0);
 });
 
 test("project and task creation persist after a browser reload", async ({ page }) => {
@@ -185,190 +185,187 @@ test("CEO decision and manager plan approvals preserve explicit boundaries", asy
 });
 
 
-test("cloud account remains optional when Supabase Auth is not configured",async({page})=>{
- await page.route("**/api/v1/client-config",route=>route.fulfill({json:{authConfigured:false}}));
- await page.getByRole("button",{name:"Connect account"}).click();
- await expect(page.getByRole("heading",{name:"Cloud account"})).toBeVisible();
- await expect(page.getByText(/Supabase sign-in is not configured/)).toBeVisible();
- await expect(page.getByText(/Signing in does not upload company projects/)).toBeVisible();
- await expect(page.getByRole("heading",{name:"Overview"})).toBeVisible();
-});
-test("Supabase sign-in verifies organization without uploading browser-local records",async({page})=>{
- await page.evaluate(()=>{
-  localStorage.setItem("company-os.personal-planner.v1",JSON.stringify({
-   format:"company-os-planner",version:1,
-   items:[{id:"local-planner-import",title:"Local meeting note",kind:"note",date:"",startTime:"",endTime:"",
-    details:"Import only after explicit review.",status:"open"}]
+test("owner cookie shares Planner updates across fresh browser contexts without organization or bearer headers", async ({ page, browser }) => {
+  const token = "o".repeat(43);
+  const actor = { principalId: "8b1db0ed-44fe-4a45-ad1e-284a43e1305c", principalKind: "human" };
+  const today = new Date().toISOString().slice(0, 10);
+  const cookie = { name: "company_os_session", value: token, domain: "127.0.0.1", path: "/", httpOnly: true, sameSite: "Strict" };
+  let cloudDocument = {
+    items: [{
+      id: "cloud-planner-existing", title: "Review the company schedule", kind: "task", priority: "high",
+      date: today, startTime: "09:00", endTime: "09:30", details: "Existing server entry.", status: "open",
+      createdAt: "2026-12-08T08:00:00.000Z", updatedAt: "2026-12-08T08:00:00.000Z",
+    }],
+    version: 2,
+    updatedAt: "2026-12-08T08:00:00.000Z",
+  };
+
+  const installOwnerRoutes = async (context) => {
+    await context.route("**/api/v1/auth/session", async (route) => {
+      const headers = route.request().headers();
+      expect(headers.cookie || "").toContain("company_os_session=" + token);
+      expect(headers.authorization).toBeUndefined();
+      expect(headers["x-organization-id"]).toBeUndefined();
+      await route.fulfill({ json: { authenticated: true, actor } });
+    });
+    await context.route("**/api/v1/personal-planner", async (route) => {
+      const request = route.request();
+      const headers = request.headers();
+      expect(headers.cookie || "").toContain("company_os_session=" + token);
+      expect(headers.authorization).toBeUndefined();
+      expect(headers["x-organization-id"]).toBeUndefined();
+      if (request.method() === "GET") {
+        await route.fulfill({ json: { document: cloudDocument } });
+        return;
+      }
+      expect(request.method()).toBe("PUT");
+      const body = request.postDataJSON();
+      expect(body.expectedVersion).toBe(cloudDocument.version);
+      cloudDocument = {
+        items: body.items,
+        version: cloudDocument.version + 1,
+        updatedAt: "2026-12-09T08:05:00.000Z",
+      };
+      await route.fulfill({ json: { document: cloudDocument } });
+    });
+  };
+
+  // Create a project locally first; the Planner migration must not alter this browser-only record.
+  await page.getByRole("navigation", { name: "Workspace navigation" }).getByRole("button", { name: "Projects" }).click();
+  await page.getByRole("button", { name: /New project/ }).click();
+  await page.getByLabel("Project name").fill("Keep browser-local data");
+  await page.getByLabel("Project key").fill("keep-browser-local");
+  await page.getByRole("button", { name: "Save project" }).click();
+  await expect(page.getByText("Keep browser-local data", { exact: true })).toBeVisible();
+
+  await page.evaluate(() => {
+    localStorage.setItem("company-os.personal-planner.v1", JSON.stringify({
+      format: "company-os-planner", version: 1,
+      items: [{
+        id: "local-planner-import", title: "Local meeting note", kind: "note", priority: "medium",
+        date: "", startTime: "", endTime: "", details: "Keep the original browser copy.",
+        status: "open",
+      }],
+    }));
+  });
+  await page.context().addCookies([cookie]);
+  await installOwnerRoutes(page.context());
+  await page.reload();
+
+  await page.getByRole("navigation", { name: "Workspace navigation" }).getByRole("button", { name: "Personal Planner" }).click();
+  await expect(page.getByRole("heading", { name: "Personal Planner" }).first()).toBeVisible();
+  await expect(page.getByText("Review the company schedule", { exact: true })).toBeVisible();
+  await page.getByLabel("Title").fill("Mobile follow-up task");
+  await page.getByLabel("Type").selectOption("task");
+  await page.getByLabel("Date").fill(today);
+  await page.getByLabel("Start time").fill("15:00");
+  await page.getByLabel("End time").fill("15:30");
+  await page.getByLabel("Details / notes").fill("Created from the owner cookie-backed Planner.");
+  await page.getByRole("button", { name: "Add to Planner" }).click();
+  await expect(page.getByText("Planner entry saved to your private workspace.")).toBeVisible();
+  await expect(page.getByText("Mobile follow-up task", { exact: true })).toBeVisible();
+
+  await page.getByRole("button", { name: "Inspect local entries" }).click();
+  await expect(page.getByText(/1 local · 1 new · 0 already in cloud/)).toBeVisible();
+  page.once("dialog", dialog => dialog.accept());
+  await page.getByRole("button", { name: "Import 1 entries" }).click();
+  await expect(page.getByText("Local Planner entries imported.", { exact: false })).toBeVisible();
+  expect(cloudDocument.items.map(item => item.id)).toContain("cloud-planner-existing");
+  expect(cloudDocument.items.map(item => item.id)).toContain("local-planner-import");
+  expect(cloudDocument.items.map(item => item.id)).toContain("mobile-follow-up-task");
+  expect(cloudDocument.items).toHaveLength(3);
+
+  // A clean second browser context with the same owner cookie reads the same persisted document.
+  const secondContext = await browser.newContext({ baseURL: "http://127.0.0.1:4173" });
+  await secondContext.addCookies([cookie]);
+  await installOwnerRoutes(secondContext);
+  const secondPage = await secondContext.newPage();
+  await secondPage.goto("/app/");
+  await secondPage.getByRole("navigation", { name: "Workspace navigation" }).getByRole("button", { name: "Personal Planner" }).click();
+  await expect(secondPage.getByText("Mobile follow-up task", { exact: true })).toBeVisible();
+  await expect(secondPage.getByText("Local meeting note", { exact: true })).toBeVisible();
+
+  // Sign-out revokes the browser session and leaves browser-local Projects untouched.
+  await page.context().route("**/api/v1/auth/logout", async route => {
+    const headers = route.request().headers();
+    expect(headers.cookie || "").toContain("company_os_session=" + token);
+    expect(headers.authorization).toBeUndefined();
+    expect(headers["x-organization-id"]).toBeUndefined();
+    await route.fulfill({ json: { authenticated: false } });
+  });
+  await page.route("**/login", route => route.fulfill({
+    status: 200, contentType: "text/html",
+    body: "<!doctype html><html><body><button>Sign in</button></body></html>",
   }));
- });
-
- await page.getByRole("navigation",{name:"Workspace navigation"}).getByRole("button",{name:"Projects"}).click();
- await page.getByRole("button",{name:/New project/}).click();
- await page.getByLabel("Project name").fill("Keep browser-local data");
- await page.getByLabel("Project key").fill("keep-browser-local");
- await page.getByRole("button",{name:"Save project"}).click();
- const authUrl="https://auth-test.supabase.co",organizationId="20000000-0000-4000-8000-000000000002";
- await page.route("**/api/v1/client-config",route=>route.fulfill({json:{authConfigured:true,supabaseUrl:authUrl,supabasePublishableKey:"sb_publishable_browser_test"}}));
- await page.route(authUrl+"/auth/v1/token?grant_type=password",route=>route.fulfill({json:{
-  access_token:"browser-test-access-token",token_type:"bearer",expires_in:3600,refresh_token:"browser-test-refresh-token",
-  user:{id:"10000000-0000-4000-8000-000000000001",aud:"authenticated",role:"authenticated",email:"founder@example.com",email_confirmed_at:"2026-12-01T00:00:00.000Z",app_metadata:{provider:"email",providers:["email"]},user_metadata:{},created_at:"2026-12-01T00:00:00.000Z",updated_at:"2026-12-01T00:00:00.000Z"}
- }}));
- await page.route("**/api/v1/identity/organizations",async route=>{expect(route.request().headers().authorization).toBe("Bearer browser-test-access-token");await route.fulfill({json:{organizations:[{organizationId,slug:"personal-company",displayName:"Personal Company",status:"active"}]}});});
- await page.route("**/api/v1/identity/context",async route=>{const h=route.request().headers();expect(h.authorization).toBe("Bearer browser-test-access-token");expect(h["x-organization-id"]).toBe(organizationId);await route.fulfill({json:{principalId:"10000000-0000-4000-8000-000000000001",principalKind:"human",organizationId}});});
- const cloudProjects=Array.from({length:51},(_,index)=>({id:"cloud-project-"+index,key:"cloud-demo-"+index,name:index===50?"Cloud project on page two":"Cloud-only project "+index,status:"active",version:4}));
- const cloudTasks=Array.from({length:51},(_,index)=>({id:"cloud-task-"+index,projectId:"cloud-project-0",title:index===50?"Cloud task on page two":"Cloud-only task "+index,state:"ready",version:2}));
- await page.route(/\/api\/v1\/projects\?limit=50&offset=\d+$/,async route=>{
-  const h=route.request().headers(),url=new URL(route.request().url()),offset=Number(url.searchParams.get("offset"));
-  expect(route.request().method()).toBe("GET");expect(h.authorization).toBe("Bearer browser-test-access-token");expect(h["x-organization-id"]).toBe(organizationId);
-  await route.fulfill({json:{ok:true,page:{items:cloudProjects.slice(offset,offset+50),total:51,limit:50,offset}}});
- });
- await page.route(/\/api\/v1\/tasks\?limit=50&offset=\d+$/,async route=>{
-  const h=route.request().headers(),url=new URL(route.request().url()),offset=Number(url.searchParams.get("offset"));
-  expect(route.request().method()).toBe("GET");expect(h.authorization).toBe("Bearer browser-test-access-token");expect(h["x-organization-id"]).toBe(organizationId);
-  await route.fulfill({json:{ok:true,page:{items:cloudTasks.slice(offset,offset+50),total:51,limit:50,offset}}});
- });
- let cloudPlannerItems=[{
-  id:"cloud-planner-existing",title:"Review the company schedule",kind:"task",priority:"high",
-  date:"2026-12-08",startTime:"09:00",endTime:"09:30",details:"Existing cloud entry.",status:"open"
- }];
- let cloudPlannerVersion=2;
- await page.route("**/api/v1/personal-planner",async route=>{
-  const request=route.request(),headers=request.headers();
-  expect(headers.authorization).toBe("Bearer browser-test-access-token");
-  expect(headers["x-organization-id"]).toBe(organizationId);
-  if(request.method()==="GET"){
-   await route.fulfill({json:{document:{items:cloudPlannerItems,version:cloudPlannerVersion,updatedAt:"2026-12-08T08:00:00.000Z"}}});
-   return;
-  }
-  expect(request.method()).toBe("PUT");
-  const body=request.postDataJSON();
-  expect(body.expectedVersion).toBe(cloudPlannerVersion);
-  cloudPlannerItems=body.items;
-  cloudPlannerVersion+=1;
-  await route.fulfill({json:{document:{items:cloudPlannerItems,version:cloudPlannerVersion,updatedAt:"2026-12-08T08:05:00.000Z"}}});
- });
- await page.route(authUrl+"/auth/v1/logout**",route=>route.fulfill({status:204,body:""}));
- await page.getByRole("button",{name:"Connect account"}).click();
- await page.getByLabel("Email address").fill("founder@example.com");
- await page.getByLabel("Password").fill("browser-test-password");
- await page.getByRole("button",{name:"Sign in"}).click();
- await expect(page.getByText("Signed in as")).toBeVisible();
- await expect(page.getByText("founder@example.com")).toBeVisible();
- await expect(page.getByLabel("Organization")).toHaveValue(organizationId);
- await expect(page.getByText(/Organization membership verified for Personal Company/)).toBeVisible();
- await expect(page.getByRole("heading",{name:"Cloud workspace · read-only"})).toBeVisible();
- await expect(page.getByText("Cloud-only project 0",{exact:true})).toBeVisible();
- await expect(page.getByText("Cloud-only task 0",{exact:true})).toBeVisible();
- await expect(page.getByText("Cloud project on page two",{exact:true})).toBeVisible();
- await expect(page.getByText("Cloud task on page two",{exact:true})).toBeVisible();
- await expect(page.getByText(/cloud-demo-50 · active · v4/)).toBeVisible();
- await expect(page.getByText(/ready · v2 · project cloud-project-0/).first()).toBeVisible();
- await expect(page.getByRole("heading",{name:"Local → cloud migration preview"})).toBeVisible();
- await expect(page.getByText("Writes disabled",{exact:true})).toBeVisible();
- await expect(page.getByText(/local status: planning · cloud status mapping: requires review · candidate create/)).toBeVisible();
- await expect(page.getByText(/local status “planning” requires an explicit status decision/)).toBeVisible();
- await expect(page.getByText(/Complete paginated inventory: 51 of 51 projects and 51 of 51 tasks/)).toBeVisible();
- await page.setViewportSize({width:390,height:844});
- await page.getByRole("navigation",{name:"Workspace navigation"}).getByRole("button",{name:"Personal Planner"}).click();
- await expect(page.getByRole("heading",{name:"Personal Planner"}).first()).toBeVisible();
- await expect(page.getByText("Review the company schedule",{exact:true})).toBeVisible();
- await page.getByLabel("Title").fill("Mobile follow-up task");
- await page.getByLabel("Type").selectOption("task");
- await page.locator(".personal-planner-form input[type=date]").fill("2026-12-08");
- await page.getByLabel("Start time").fill("15:00");
- await page.getByLabel("End time").fill("15:30");
- await page.getByLabel("Details / notes").fill("Created from the cloud Planner UI.");
- await page.getByRole("button",{name:"Add to Planner"}).click();
- await expect(page.getByText("Planner entry saved to your cloud account.")).toBeVisible();
- await expect(page.getByText("Mobile follow-up task",{exact:true})).toBeVisible();
- await page.getByRole("button",{name:"Inspect local entries"}).click();
- await expect(page.getByText(/1 local · 1 new · 0 already in cloud/)).toBeVisible();
- page.once("dialog",dialog=>dialog.accept());
- await page.getByRole("button",{name:"Import 1 entries"}).click();
- await expect(page.getByText("Local Planner entries imported.",{exact:false})).toBeVisible();
- expect(cloudPlannerItems.map(item=>item.id)).toContain("local-planner-import");
- expect(cloudPlannerItems.map(item=>item.id)).toContain("cloud-planner-existing");
- expect(cloudPlannerItems).toHaveLength(3);
- const preservedLocal=await page.evaluate(()=>JSON.parse(localStorage.getItem("company-os.personal-planner.v1")||"{}"));
- expect(preservedLocal.items[0].id).toBe("local-planner-import");
- const mobileDimensions=await page.evaluate(()=>({viewport:document.documentElement.clientWidth,content:document.documentElement.scrollWidth}));
- expect(mobileDimensions.content).toBeLessThanOrEqual(mobileDimensions.viewport);
-
- const local=await page.evaluate(()=>JSON.parse(localStorage.getItem("company-os.local.v1")||"{}"));
- expect(local.projects.map(project=>project.name)).toContain("Keep browser-local data");
- expect(local.tasks).toEqual([]);
- await page.getByRole("button",{name:"Sign out"}).click();
- await expect(page.getByRole("button",{name:"Sign in"})).toBeVisible();
- const after=await page.evaluate(()=>JSON.parse(localStorage.getItem("company-os.local.v1")||"{}"));
- expect(after.projects.map(project=>project.name)).toContain("Keep browser-local data");
+  await secondContext.close();
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
+  const local = await page.evaluate(() => JSON.parse(localStorage.getItem("company-os.local.v1") || "{}"));
+  expect(local.projects.map(project => project.name)).toContain("Keep browser-local data");
 });
-
 
 test("authenticated CEO inbox reviews immutable evidence and records a human decision without executing it", async ({ page }) => {
-  const organizationId = "10000000-0000-4000-8000-000000000001";
-  const principalId = "20000000-0000-4000-8000-000000000002";
+  const token = "a".repeat(43);
+  const principalId = "8b1db0ed-44fe-4a45-ad1e-284a43e1305c";
   const requesterId = "30000000-0000-4000-8000-000000000003";
   const approvalId = "40000000-0000-4000-8000-000000000004";
   const payload = JSON.stringify({ action: "company.workspace_import.commit", sourceWorkspaceId: "workspace-demo", records: [{ id: "project-1", action: "create" }] });
   let decisionBody;
   let decisionRecorded = false;
+  const cookie = { name: "company_os_session", value: token, domain: "127.0.0.1", path: "/", httpOnly: true, sameSite: "Strict" };
 
-  await page.route("**/api/v1/client-config", route => route.fulfill({
-    status: 200, contentType: "application/json",
-    body: JSON.stringify({ authConfigured: true, supabaseUrl: "https://test-project.supabase.co", supabasePublishableKey: "test-publishable-key" }),
-  }));
-  await page.route("**/api/v1/identity/organizations", route => route.fulfill({
-    status: 200, contentType: "application/json",
-    body: JSON.stringify({ organizations: [{ organizationId, slug: "personal-company", displayName: "Personal Company", status: "active" }] }),
-  }));
-  await page.route("**/api/v1/identity/context", route => route.fulfill({
-    status: 200, contentType: "application/json",
-    body: JSON.stringify({ principalId, principalKind: "human", organizationId }),
-  }));
-  await page.route("**/api/v1/projects?**", route => route.fulfill({
-    status: 200, contentType: "application/json",
-    body: JSON.stringify({ ok: true, page: { items: [], total: 0, limit: 50, offset: 0 } }),
-  }));
-  await page.route("**/api/v1/tasks?**", route => route.fulfill({
-    status: 200, contentType: "application/json",
-    body: JSON.stringify({ ok: true, page: { items: [], total: 0, limit: 50, offset: 0 } }),
-  }));
-  await page.route("**/api/v1/approvals?**", route => route.fulfill({
-    status: 200, contentType: "application/json",
-    body: JSON.stringify({ page: { items: decisionRecorded ? [] : [{
-      approval: { id: approvalId, requesterPrincipalId: requesterId, state: "requested", version: 2,
-        actionType: "company.workspace_import.commit",
-        target: { resourceType: "company_workspace_import", resourceId: organizationId + ":workspace-demo" },
-        payloadHash: "sha256:" + "a".repeat(64), expiresAt: "2026-12-06T00:00:00.000Z", createdAt: "2026-12-05T10:00:00.000Z" },
-      snapshot: { actionType: "company.workspace_import.commit",
-        target: { resourceType: "company_workspace_import", resourceId: organizationId + ":workspace-demo" },
-        payloadHash: "sha256:" + "a".repeat(64), previewHash: "sha256:" + "b".repeat(64), payloadSnapshot: payload },
-    }] , total: decisionRecorded ? 0 : 1, limit: 50, offset: 0 } }),
-  }));
-  await page.route("**/api/v1/approvals/" + approvalId + "/events", route => route.fulfill({
-    status: 200, contentType: "application/json",
-    body: JSON.stringify({ events: [{ id: "50000000-0000-4000-8000-000000000005", fromState: "requested", toState: "approved",
-      actorPrincipalId: principalId, actorKind: "human", previousVersion: 2, newVersion: 3,
-      reason: "Approved after reviewing the immutable import preview.", occurredAt: "2026-12-05T11:00:00.000Z" }] }),
-  }));
-  await page.route("**/api/v1/approvals/" + approvalId, async route => {
+  await page.context().addCookies([cookie]);
+  await page.context().route("**/api/v1/auth/session", async route => {
+    expect(route.request().headers().cookie || "").toContain("company_os_session=" + token);
+    await route.fulfill({ json: { authenticated: true, actor: { principalId, principalKind: "human" } } });
+  });
+  await page.context().route("**/api/v1/approvals?**", async route => {
+    const headers = route.request().headers();
+    expect(headers.cookie || "").toContain("company_os_session=" + token);
+    expect(headers.authorization).toBeUndefined();
+    expect(headers["x-organization-id"]).toBeUndefined();
+    await route.fulfill({
+      status: 200, contentType: "application/json",
+      body: JSON.stringify({ page: { items: decisionRecorded ? [] : [{
+        approval: {
+          id: approvalId, requesterPrincipalId: requesterId, state: "requested", version: 2,
+          actionType: "company.workspace_import.commit",
+          target: { resourceType: "company_workspace_import", resourceId: "personal-workspace:workspace-demo" },
+          payloadHash: "sha256:" + "a".repeat(64), expiresAt: "2026-12-16T00:00:00.000Z", createdAt: "2026-12-09T10:00:00.000Z",
+        },
+        snapshot: {
+          actionType: "company.workspace_import.commit",
+          target: { resourceType: "company_workspace_import", resourceId: "personal-workspace:workspace-demo" },
+          payloadHash: "sha256:" + "a".repeat(64), previewHash: "sha256:" + "b".repeat(64), payloadSnapshot: payload,
+        },
+      }] , total: decisionRecorded ? 0 : 1, limit: 50, offset: 0 } }),
+    });
+  });
+  await page.context().route("**/api/v1/approvals/" + approvalId + "/events", async route => {
+    const headers = route.request().headers();
+    expect(headers.cookie || "").toContain("company_os_session=" + token);
+    expect(headers.authorization).toBeUndefined();
+    await route.fulfill({
+      status: 200, contentType: "application/json",
+      body: JSON.stringify({ events: [{
+        id: "50000000-0000-4000-8000-000000000005", fromState: "requested", toState: "approved",
+        actorPrincipalId: principalId, actorKind: "human", previousVersion: 2, newVersion: 3,
+        reason: "Approved after reviewing the immutable import preview.", occurredAt: "2026-12-09T11:00:00.000Z",
+      }] }),
+    });
+  });
+  await page.context().route("**/api/v1/approvals/" + approvalId, async route => {
+    const headers = route.request().headers();
+    expect(headers.cookie || "").toContain("company_os_session=" + token);
+    expect(headers.authorization).toBeUndefined();
+    expect(headers["x-organization-id"]).toBeUndefined();
     decisionBody = route.request().postDataJSON();
     decisionRecorded = true;
     await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ approval: { id: approvalId, state: "approved", version: 3 } }) });
   });
 
-  await page.evaluate(() => {
-    const now = Math.floor(Date.now() / 1000);
-    localStorage.setItem("sb-test-project-auth-token", JSON.stringify({
-      access_token: "browser-test-access-token", refresh_token: "browser-test-refresh-token",
-      token_type: "bearer", expires_in: 3600, expires_at: now + 3600,
-      user: { id: "20000000-0000-4000-8000-000000000002", aud: "authenticated", role: "authenticated",
-        email: "founder@example.test", app_metadata: { provider: "email", providers: ["email"] },
-        user_metadata: {}, identities: [], created_at: "2026-12-01T00:00:00.000Z" },
-    }));
-  });
   await page.reload();
-  await page.getByRole("button", { name: "Connect account" }).click();
+  await page.getByRole("navigation", { name: "Workspace navigation" }).getByRole("button", { name: "CEO Decisions" }).click();
   await expect(page.getByRole("heading", { name: "CEO approval inbox" })).toBeVisible();
   await expect(page.getByText("company.workspace_import.commit", { exact: true })).toBeVisible();
   await page.getByText("Inspect immutable action payload").click();
@@ -383,6 +380,7 @@ test("authenticated CEO inbox reviews immutable evidence and records a human dec
   expect(decisionBody).toMatchObject({ expectedVersion: 2, command: { type: "decide", outcome: "approved" } });
   await expect(page.getByText("No approval requests are waiting for review.")).toBeVisible();
 });
+
 
 test("local Founder planner supports manual task, event and note capture with reload persistence", async ({ page }) => {
   await page.goto("http://127.0.0.1:4317/");

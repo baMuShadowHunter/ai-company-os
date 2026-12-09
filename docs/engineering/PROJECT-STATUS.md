@@ -2262,3 +2262,50 @@ This checkpoint supersedes the earlier status that the durable Founder approval 
 8. Keep consequential AI/external actions blocked until the separate action broker verifies exact approved action/target/hash and provider result. Workforce profiles are not running AI agents; Knowledge Factory/source ingestion and autonomous workers remain future implementation work.
 
 **No PR merge, Production promotion, live DDL/migration, production secret configuration, personal-data import, RLS/grant/role change, repository visibility change, DNS/domain change, Tailscale provisioning, paid infrastructure or billing change was performed in this checkpoint.**
+
+
+
+## 2026-12-09 — Founder MVP merged onto main; live runtime not yet provisioned
+
+### Mainline integration completed
+
+- The Founder-only Company OS MVP is now merged into the repository's default `main` branch.
+- Main commit: `60f421c8d8d1ccce59418541b96475a73dcf613e`.
+- Merge PR [#39](https://github.com/baMuShadowHunter/ai-company-os/pull/39) completed by squash at 2026-12-09 09:43 UTC. It was built as a clean one-commit snapshot against the actual `main` head, preserving the main-only engineering records and avoiding the 800-commit divergent legacy history.
+- The previous stacked PR [#25](https://github.com/baMuShadowHunter/ai-company-os/pull/25) targeting `dev` has been closed as superseded; its feature branch was not force-pushed or deleted.
+- The release snapshot initially missed `tsconfig.json` and `tsconfig.frontend.json` because the GitHub compare endpoint returned only a capped file list. This was fixed by rebuilding the release tree from the complete recursive feature tree, overlaying it onto the current main tree, and retaining main-only files. The corrected snapshot is what passed validation and was merged.
+- The complete main-target pull request validation passed in GitHub Actions [run #48273259431 (run 692)](https://github.com/baMuShadowHunter/ai-company-os/actions/runs/48273259431) and the post-merge main push validation passed in [run #48273667238 (run 693)](https://github.com/baMuShadowHunter/ai-company-os/actions/runs/48273667238).
+- Verified on main: dependency audit, TypeScript, frontend production build, domain/API tests, all 19 browser interaction/accessibility specs, principal/tenant PostgreSQL proof, Founder workspace/document RLS proof, Founder actor approval lifecycle/visibility/immutability, work-management and durable approval/import-ledger schema proofs, WorkerInstance model proof, authorization concurrency/transaction proof, and PostgreSQL transaction helper tests.
+- PR #39 has no independent human review submissions or inline review threads. The Founder explicitly instructed that the code be moved to main; the CI and technical review were completed before the squash merge. A separate production/security audit remains appropriate before sensitive personal records are placed online.
+
+### Deployment state after merge (live verification)
+
+- Vercel created/retained Production deployment `dpl_J1VuLbxbMQHuqi7cCSgyveJg9tVc` for pre-release main commit `24490262b764fdcc18cfc9768e0e335ddab1b5b9` (the workflow-only main update), not the merged application commit.
+- Its URL `https://ai-company-llz49eues-bamu2.vercel.app/` returned HTTP **404** for `/`, `/app/`, `/api/v1/workspace`, `/api/v1/personal-planner` and `/api/v1/approvals`. Do not present this as the live app.
+- Vercel latest Production deployment metadata still points to that old SHA. The project reports `live=false`, environment inventory `envs=[]` and `hiddenProductionEnvCount=0`; no restricted `DATABASE_URL` is set.
+- The Vercel Git status is failing with the team's deployment build-rate limit. No plan upgrade or spend was made, and no attempt was made to circumvent the quota. No deployment matching the merged main SHA is verified.
+- Existing Vercel SSO scope remains `all_except_custom_domains`; password and trusted-IP protection remain disabled. This is not an acceptable replacement for the required device-only private HTTPS boundary.
+
+### Live Supabase state and backup discovery
+
+- Live project `AICompany` (`maibjtwdqsjxpprpdcma`) is `ACTIVE_HEALTHY`, Postgres 17.12, region `ap-southeast-2`.
+- Organisation `baMuShadowHunter's Org` is on the **Free** plan. Supabase reports no development branches configured.
+- Exactly **8** historical migrations remain applied, through `20261204100734 align_application_permissions`. The Founder `company_os` schema, singleton workspace, Planner document, workspace document and typed-actor approval tables are not installed in production.
+- Supabase's current [Database Backups documentation](https://supabase.com/docs/guides/platform/backups) says Free projects should regularly export data using the Supabase CLI `db dump` command and maintain off-site backups; automatic daily backup retention applies to Pro, Team and Enterprise. The project therefore has no verified managed daily-backup safety net.
+- The connected Supabase tool exposes read-only SQL, migrations, project metadata and issues, but no backup-download/restore operation. This runtime has neither the Supabase CLI nor `pg_dump`, nor a user-supplied database connection secret / Supabase access token; no logical backup could be produced or restore-proven here.
+- No production DDL, migration, role/password reset, RLS/grant change, personal-data import or destructive action was performed. The three additive Founder migrations remain only in the merged main repository and isolated PostgreSQL CI.
+
+### Operational next steps — concrete and ordered
+
+1. Produce an off-site logical backup of the existing Free-plan Supabase database and verify it can be restored to a disposable database. A restore-to-new-project feature is paid-plan-only; do not upgrade or create a paid branch/project without explicit cost agreement.
+2. Keep the current public legacy schema and user data intact. Review/apply only the additive Founder migrations `20261209000100`, `20261209000200`, `20261209000300` after backup verification. Do not apply the old membership-scoped Planner migration (it was removed) or seed fake company memberships.
+3. Install the production Fastify container on an always-on host. The repository's `compose.yaml` binds only to host loopback `127.0.0.1:4317`.
+4. Configure Tailscale Serve for HTTPS to `http://127.0.0.1:4317`, restrict tailnet access to the enrolled Founder laptop and phone, and test that an un-enrolled device is denied. No Funnel, public tunnel, public port-forward or public listener.
+5. Supply a TLS-protected restricted `company_os_backend` database connection to that private host only. Do not store it in Git, browser variables, ChatGPT or the unverified Vercel project.
+6. Verify live GET/PUT, optimistic conflicts, approval inbox, backup/restore, and same-record laptop/phone sync before enabling personal workspace use.
+
+### Release status
+
+**Code release to GitHub `main`: complete. Production service release: not complete.** The source and validation are in main, but the current Vercel Production target is still the old 404 deployment, no server database credential or Founder schema is configured, the Free-plan database backup has not been exported/restored, and the private host/device gateway is not installed. The service must not be called live until those are completed and tested.
+
+**No Vercel Production promotion, new Vercel secret, Supabase migration/role/RLS change, personal-data import, paid plan/branch/VM, public ingress, Tailscale enrollment or device configuration occurred in this checkpoint.**

@@ -19,11 +19,12 @@ test("Founder can navigate every workspace area and the current page is announce
   await expect(page.getByText("The Personal Planner is shared across devices. Projects, tasks, workforce profiles, plans and local decisions remain in this browser until their cloud migration is completed.")).toBeVisible();
 });
 
-test("signed-out Personal Planner explains the single-owner session requirement", async ({ page }) => {
+test("Personal Planner opens without a Company OS login or browser credentials", async ({ page }) => {
   await page.getByRole("navigation", { name: "Workspace navigation" }).getByRole("button", { name: "Personal Planner" }).click();
   await expect(page.getByRole("heading", { name: "Personal Planner" }).first()).toBeVisible();
-  await expect(page.getByText(/The shared Planner requires your private owner session and the server database/)).toBeVisible();
-  await expect(page.getByRole("link", { name: "Sign in to your private workspace" })).toHaveAttribute("href", "/login");
+  await expect(page.getByRole("link", { name: /sign in/i })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /sign in|sign out/i })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /login/i })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Connect account" })).toHaveCount(0);
 });
 

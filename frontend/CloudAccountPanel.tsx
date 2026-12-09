@@ -120,7 +120,7 @@ export function CloudAccountPanel({onClose,localWorkspace,open,onContextChange}:
    </div>}
    {cloudData&&<p className="cloud-data-footnote">Complete paginated inventory: {cloudData.projects.length} of {cloudData.projectTotal} projects and {cloudData.tasks.length} of {cloudData.taskTotal} tasks, read at {new Date(cloudData.snapshotAt).toLocaleString()}. This is a read-only snapshot, not a transactionally consistent database snapshot; changes made while pages are being read may require refreshing. Local records are not merged.</p>}
   </section>}
-  {session&&verifiedContext&&<ApprovalInbox accessToken={session.access_token} context={verifiedContext} />}
+  {session&&verifiedContext&&<ApprovalInbox actor={{ principalId: verifiedContext.principalId, principalKind: verifiedContext.principalKind }} />}
   {message&&<p className={"auth-message "+messageKind} role={messageKind==="error"?"alert":"status"}>{message}</p>}
  </section>;
 }

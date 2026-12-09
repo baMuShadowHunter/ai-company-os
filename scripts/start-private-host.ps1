@@ -43,7 +43,7 @@ function Protect-SecretFile {
     $acl = New-Object System.Security.AccessControl.FileSecurity
     $acl.SetOwner($identity.User)
     $acl.SetAccessRuleProtection($true, $false)
-    $rule = New-Object System.Security.AccessControl.FileSystemAccessRule(
+    $rule = [System.Security.AccessControl.FileSystemAccessRule]::new(
         $identity.User,
         [System.Security.AccessControl.FileSystemRights]::FullControl,
         [System.Security.AccessControl.AccessControlType]::Allow

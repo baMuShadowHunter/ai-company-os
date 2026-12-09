@@ -305,3 +305,48 @@ The next gate is Founder approval for backup/restore and live migration, followe
 - Live Supabase still contains only the eight initial migrations. Founder schema/document migrations remain un-applied.
 - Tailscale Serve remains a proposed topology only; no host, tailnet, ACL or device enrollment was provisioned.
 - The Production alias, DNS, Vercel settings, repo visibility, live DB data/schema/RLS, secret values and billing plan remain unchanged.
+
+
+## 2026-12-09 — Founder actor approval lifecycle completed and CI green
+
+This checkpoint supersedes earlier statements that the Founder/AI actor approval repository, inbox or API were still unimplemented. The code is implemented and fully CI-tested in the feature branch. It is **not yet operational against live Supabase**, because the Founder schema has not been applied and the server-only database credential is not configured.
+
+### Implemented in the Founder-only branch
+
+- Typed actor approval domain and service use only `founder`, `ai_employee` and `system` actor kinds with workspace scope. There are no organization IDs, principal IDs, memberships or configurable RBAC in the new approval lifecycle.
+- AI employee actors may submit an immutable approval request through trusted internal application/service code. The browser cannot claim actor IDs, submit AI requests, consume or expire approvals.
+- Founder-only inbox/history/read, decision and revocation APIs are exposed locally through Fastify and as the Vercel Node function `/api/v1/approvals`.
+- The Founder inbox replaces the old principal-based Approval Inbox in CEO Decisions. It returns the server-derived Founder actor ID and shows the immutable action snapshot, SHA-256 digest, policy version, expiry and append-only history.
+- An approval is a decision record only. It does not execute a provider action. The action broker must separately verify the exact action type, target and payload hash and confirm the provider result before a system actor records consumption.
+- The API enforces same-origin HTTPS for browser writes, bounded request bodies, exact request/command keys, bounded reason/findings, Founder decision/revoke only, optimistic expected versions and explicit conflict/error responses.
+- The PostgreSQL repository recomputes SHA-256 from canonical immutable snapshot JSON, writes snapshot/state/event in one transaction, uses row locking and version compare, and does not use the legacy public organization/principal tables.
+- Database migration `20261209000300_founder_actor_approval.sql` adds the request, snapshot and event tables under `company_os`, typed actor FKs, RLS, immutable evidence triggers, actor-kind/state-transition triggers, exact-target/action/hash consumption evidence and a single internal system actor.
+- AI employee RLS visibility is limited to the AI actor's own approval requests and associated snapshot/events. Founder and system actors can read workspace-wide approvals. A database proof confirms this boundary.
+- The schema-owner RLS maintenance policies are limited to the NOLOGIN/NOBYPASSRLS `company_os_schema_owner` role, allowing only migration/bootstrap reads of the singleton workspace and maintenance of actor records. Backend/runtime/browser roles do not receive those policies.
+
+### Exact verification
+
+- Latest fully green GitHub Actions run [#48247459444](https://github.com/baMuShadowHunter/ai-company-os/actions/runs/48247459444) completed successfully on application/test commit `20209067df7676f5875ce273567df893f1f627cf`.
+- Passed: dependency audit, TypeScript, frontend build, all domain/HTTP tests, all 19 browser interaction/accessibility tests, PostgreSQL principal/tenant regressions, Founder workspace/document schema and RLS proofs, Founder/AI/system approval lifecycle migration, immutable snapshot/event proofs, per-actor approval visibility, cross-workspace denial, work-management, Planner, durable approval/import-ledger, WorkerInstance, authorization transaction and PostgreSQL transaction helper proofs.
+- The current feature branch has a later README-only documentation commit `13f0b0d08921d315e1cf42e1fda95b40a439a8b2`; the verified application/test commit remains `20209067...`.
+- Main implementation PR [#25](https://github.com/baMuShadowHunter/ai-company-os/pull/25) remains open/draft/unmerged and targets `dev`.
+
+### Live application and database connection status
+
+- Latest available READY Vercel Preview: deployment `dpl_EZRk6BNDPAfbB2j6p2S4dtetdruN`, [https://ai-company-qgn8gnb3q-bamu2.vercel.app/](https://ai-company-qgn8gnb3q-bamu2.vercel.app/), built from earlier commit `4810df44b4856b42371c71a680d3cfae912f1185`. It is **not the latest branch head**; the branch-head CI run is green, but the subsequent latest API-validation/documentation changes have not been proven on a matching Preview.
+- Preview read-only HTTP checks: `/` and `/app/` return HTTP 200. `/api/v1/workspace`, `/api/v1/personal-planner` and `/api/v1/approvals` all execute and return HTTP 503 `FOUNDER_DATABASE_NOT_CONFIGURED`.
+- Vercel environment inventory remains `envs: []`, `hiddenProductionEnvCount: 0`; no `DATABASE_URL` is configured. The HTTP 503s are therefore expected and confirm function execution, not a disconnected connector.
+- Supabase `AICompany` is reachable by the Supabase connector/read-only SQL. It still has exactly eight applied migrations, zero tables in schema `company_os`, and zero legacy `public.approval_%` tables from the check. The new three Founder migrations are isolated-CI-tested only and have not been applied to live Supabase.
+- Roles still read `company_os_backend` LOGIN/NOBYPASSRLS, `company_os_runtime` NOLOGIN/NOBYPASSRLS, `postgres` LOGIN/NOBYPASSRLS false / BYPASSRLS true. No live role, grant, RLS or schema change was made.
+- Tailscale Serve remains a proposal only. No host, tailnet, ACL, laptop/phone enrollment or non-enrolled-device denial test is complete.
+- The GitHub, Vercel and Supabase connectors themselves are responding. The missing application connection is the unconfigured private database runtime plus un-applied Founder schema, not evidence of a broken OAuth/control-plane connector.
+
+### Remaining gates
+
+1. Back up live Supabase, prove restore, review all three Founder migrations and grants/RLS against the actual project; get explicit approval before applying any live DDL.
+2. Select an always-on host, implement Tailscale Serve/HTTPS/ACL/device approval, and prove the enrolled laptop and phone can connect while a non-enrolled device is denied.
+3. Only after those gates, configure the restricted TLS `DATABASE_URL` server-side in the approved environment and verify bootstrap, workspace, Planner and approval GET/POST paths.
+4. Verify real cross-device save/load, optimistic conflicts, backup/restore and browser upload with an explicit Founder action.
+5. Keep all high-impact AI/external execution disabled until an action broker exists, the approved payload is revalidated at execution time, and provider confirmation is recorded by the system actor.
+
+No production domain/alias, Production environment variable, database secret, live migration, data import, RLS policy, role, DNS, billing plan, Tailscale host/device, or PR merge was changed in this checkpoint.

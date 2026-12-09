@@ -12,9 +12,10 @@ The Founder requires direct access to a personal AI Company OS from laptop and p
 
 - Do not show or require a Company OS login page, email, password, session cookie or account flow in this phase.
 - Run the application on one always-on host with its app port bound to host loopback only.
-- Remote devices may reach the app only through a private network/overlay access gateway whose device membership is restricted to the Founder's devices. A product such as Tailscale Serve may be evaluated; it is not selected, connected or configured by this ADR.
+- Remote devices may reach the app only through a private network/overlay access gateway whose device membership is restricted to the Founder's devices. [ADR 0024](0024-private-founder-runtime-tailscale-serve.md) proposes Tailscale Serve as the production gateway and keeps Vercel for Preview/staging. It is not yet installed, selected for production, or acceptance-tested.
 - Do not configure Tailscale Funnel, a public tunnel, public Caddy ingress or a publicly reachable application endpoint while app login is absent.
-- If no private network gateway has been selected and verified, keep access local to the host. Do not relax the boundary to make mobile access appear to work.
+- If no private network gateway has been installed and verified, keep access local to the host. Do not relax the boundary to make mobile access appear to work.
+- Vercel Preview is a build/test environment only until a private production ingress is proven. Do not treat a protected Preview URL or a public custom domain as a substitute for the tailnet device boundary.
 - The app derives a fixed Founder/workspace context from private server configuration. Browser requests cannot supply or override the owner, workspace, organization or actor identity.
 - Application/API mutations validate same-origin/Host boundaries and input schemas. These checks supplement, but do not replace, the private network boundary.
 - The application server uses a restricted PostgreSQL role over TLS. Database credentials and model/provider keys remain server-side. No credentials are placed in the browser.

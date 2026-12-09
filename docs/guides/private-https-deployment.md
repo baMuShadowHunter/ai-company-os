@@ -5,6 +5,21 @@
 **Application login:** none in the current phase  
 **Remote access:** private network gateway only; no public unauthenticated endpoint
 
+## Current verified release state — 2026-12-09, after main CI run #715
+
+This status supersedes the older deployment snapshots below.
+
+- Founder MVP PR #39 and migration-history reconciliation PR #40 are merged to main. Main commit is 3b8ab83400199b0e123f8281bfa60788b8ab78aa.
+- Exact-head CI run #714 passed before merge; post-merge main CI run #715 also passed: https://github.com/baMuShadowHunter/ai-company-os/actions/runs/48283365513.
+- The live Supabase project still has only eight applied migration versions. Main contains the exact eight applied baseline files plus four pending Founder/security migrations. No migration has been applied to live.
+- Vercel's latest inspected Production alias serves the React UI (root and /app return 200), but the workspace, Planner and approvals APIs return 503 FOUNDER_DATABASE_NOT_CONFIGURED. No server-only DATABASE_URL exists in Vercel. The UI is not a persistent private workspace.
+- Live permission_catalog RLS remains disabled. The runtime-only forced-RLS fix is merged and isolated-CI-tested, but not applied live.
+- Free-plan backup and restore, restricted host database URL, Windows Docker startup, Tailscale device policy and remote laptop/phone tests remain incomplete. Do not enter private Founder records in Vercel or apply live DDL until those gates pass.
+
+Use the new [Free-plan backup and restore runbook](free-plan-backup-restore.md), [restricted database connection guide](restricted-database-connection.md), and [private host launch checklist](private-host-launch-checklist.md). The read-only migration preflight is scripts/check-supabase-migrations.ps1.
+
+Historical records below are retained for investigation context. They may describe older commits and deployment URLs and must not override the verified status above.
+
 ## Vercel deployment verification — 2026-12-09
 
 The Founder supplied a Vercel screenshot and connected the Vercel account for read-only inspection.

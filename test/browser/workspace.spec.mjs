@@ -185,52 +185,54 @@ test("CEO decision and manager plan approvals preserve explicit boundaries", asy
 });
 
 
-test("owner cookie shares Planner updates across fresh browser contexts without organization or bearer headers", async ({ page, browser }) => {
-  const token = "o".repeat(43);
-  const actor = { principalId: "8b1db0ed-44fe-4a45-ad1e-284a43e1305c", principalKind: "human" };
+test("Founder direct access shares Planner data without Company OS login credentials", async ({ page, browser }) => {
+  const founderContext = {
+    principalId: "8b1db0ed-44fe-4a45-ad1e-284a43e1305c",
+    principalKind: "human",
+    organizationId: "e3219384-261a-4619-8e17-fb4ae7c7676b",
+  };
   const today = new Date().toISOString().slice(0, 10);
-  const cookie = { name: "company_os_session", value: token, domain: "127.0.0.1", path: "/", httpOnly: true, sameSite: "Strict" };
-  let cloudDocument = {
+  let databaseDocument = {
     items: [{
-      id: "cloud-planner-existing", title: "Review the company schedule", kind: "task", priority: "high",
-      date: today, startTime: "09:00", endTime: "09:30", details: "Existing server entry.", status: "open",
+      id: "database-planner-existing", title: "Review the company schedule", kind: "task", priority: "high",
+      date: today, startTime: "09:00", endTime: "09:30", details: "Existing database entry.", status: "open",
       createdAt: "2026-12-08T08:00:00.000Z", updatedAt: "2026-12-08T08:00:00.000Z",
     }],
     version: 2,
     updatedAt: "2026-12-08T08:00:00.000Z",
   };
 
-  const installOwnerRoutes = async (context) => {
-    await context.route("**/api/v1/auth/session", async (route) => {
+  const installFounderRoutes = async (context) => {
+    await context.route("**/api/v1/identity/context", async (route) => {
       const headers = route.request().headers();
-      expect(headers.cookie || "").toContain("company_os_session=" + token);
+      expect(headers.cookie).toBeUndefined();
       expect(headers.authorization).toBeUndefined();
       expect(headers["x-organization-id"]).toBeUndefined();
-      await route.fulfill({ json: { authenticated: true, actor } });
+      await route.fulfill({ json: founderContext });
     });
     await context.route("**/api/v1/personal-planner", async (route) => {
       const request = route.request();
       const headers = request.headers();
-      expect(headers.cookie || "").toContain("company_os_session=" + token);
+      expect(headers.cookie).toBeUndefined();
       expect(headers.authorization).toBeUndefined();
       expect(headers["x-organization-id"]).toBeUndefined();
       if (request.method() === "GET") {
-        await route.fulfill({ json: { document: cloudDocument } });
+        await route.fulfill({ json: { document: databaseDocument } });
         return;
       }
       expect(request.method()).toBe("PUT");
       const body = request.postDataJSON();
-      expect(body.expectedVersion).toBe(cloudDocument.version);
-      cloudDocument = {
+      expect(body.expectedVersion).toBe(databaseDocument.version);
+      databaseDocument = {
         items: body.items,
-        version: cloudDocument.version + 1,
+        version: databaseDocument.version + 1,
         updatedAt: "2026-12-09T08:05:00.000Z",
       };
-      await route.fulfill({ json: { document: cloudDocument } });
+      await route.fulfill({ json: { document: databaseDocument } });
     });
   };
 
-  // Create a project locally first; the Planner migration must not alter this browser-only record.
+  // Existing workspace records remain local until the separately approved import.
   await page.getByRole("navigation", { name: "Workspace navigation" }).getByRole("button", { name: "Projects" }).click();
   await page.getByRole("button", { name: /New project/ }).click();
   await page.getByLabel("Project name").fill("Keep browser-local data");
@@ -248,8 +250,8 @@ test("owner cookie shares Planner updates across fresh browser contexts without 
       }],
     }));
   });
-  await page.context().addCookies([cookie]);
-  await installOwnerRoutes(page.context());
+
+  await installFounderRoutes(page.context());
   await page.reload();
 
   await page.getByRole("navigation", { name: "Workspace navigation" }).getByRole("button", { name: "Personal Planner" }).click();
@@ -260,7 +262,7 @@ test("owner cookie shares Planner updates across fresh browser contexts without 
   await page.locator(".personal-planner-form input[type=date]").fill(today);
   await page.getByLabel("Start time").fill("15:00");
   await page.getByLabel("End time").fill("15:30");
-  await page.getByLabel("Details / notes").fill("Created from the owner cookie-backed Planner.");
+  await page.getByLabel("Details / notes").fill("Created through the private Founder workspace.");
   await page.getByRole("button", { name: "Add to Planner" }).click();
   await expect(page.getByText("Planner entry saved to your private workspace.")).toBeVisible();
   await expect(page.getByText("Mobile follow-up task", { exact: true })).toBeVisible();
@@ -270,40 +272,24 @@ test("owner cookie shares Planner updates across fresh browser contexts without 
   page.once("dialog", dialog => dialog.accept());
   await page.getByRole("button", { name: "Import 1 entries" }).click();
   await expect(page.getByText("Local Planner entries imported.", { exact: false })).toBeVisible();
-  expect(cloudDocument.items.map(item => item.id)).toContain("cloud-planner-existing");
-  expect(cloudDocument.items.map(item => item.id)).toContain("local-planner-import");
-  expect(cloudDocument.items.map(item => item.title)).toContain("Mobile follow-up task");
-  expect(cloudDocument.items).toHaveLength(3);
+  expect(databaseDocument.items.map(item => item.id)).toContain("database-planner-existing");
+  expect(databaseDocument.items.map(item => item.id)).toContain("local-planner-import");
+  expect(databaseDocument.items.map(item => item.title)).toContain("Mobile follow-up task");
+  expect(databaseDocument.items).toHaveLength(3);
 
-  // A clean second browser context with the same owner cookie reads the same persisted document.
+  // A new browser context has no shared cookie or bearer token, but resolves to the same private Founder workspace.
   const secondContext = await browser.newContext({ baseURL: "http://127.0.0.1:4173" });
-  await secondContext.addCookies([cookie]);
-  await installOwnerRoutes(secondContext);
+  await installFounderRoutes(secondContext);
   const secondPage = await secondContext.newPage();
   await secondPage.goto("/app/");
   await secondPage.getByRole("navigation", { name: "Workspace navigation" }).getByRole("button", { name: "Personal Planner" }).click();
   await expect(secondPage.getByText("Mobile follow-up task", { exact: true })).toBeVisible();
   await expect(secondPage.getByText("Local meeting note", { exact: true })).toBeVisible();
-
-  // Sign-out revokes the browser session and leaves browser-local Projects untouched.
-  await page.context().route("**/api/v1/auth/logout", async route => {
-    const headers = route.request().headers();
-    expect(headers.cookie || "").toContain("company_os_session=" + token);
-    expect(headers.authorization).toBeUndefined();
-    expect(headers["x-organization-id"]).toBeUndefined();
-    await route.fulfill({ json: { authenticated: false } });
-  });
-  await page.route("**/login", route => route.fulfill({
-    status: 200, contentType: "text/html",
-    body: "<!doctype html><html><body><button>Sign in</button></body></html>",
-  }));
   await secondContext.close();
-  await page.getByRole("button", { name: "Sign out" }).click();
-  await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
+
   const local = await page.evaluate(() => JSON.parse(localStorage.getItem("company-os.local.v1") || "{}"));
   expect(local.projects.map(project => project.name)).toContain("Keep browser-local data");
 });
-
 test("authenticated CEO inbox reviews immutable evidence and records a human decision without executing it", async ({ page }) => {
   const token = "a".repeat(43);
   const principalId = "8b1db0ed-44fe-4a45-ad1e-284a43e1305c";

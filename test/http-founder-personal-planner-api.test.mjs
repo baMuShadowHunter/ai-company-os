@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { buildApiApp } from "../src/interfaces/http/app.ts";
 import { FounderPersonalPlannerService } from "../src/application/personal-planner/founder-personal-planner-service.ts";
+import { FounderWorkspaceDocumentService } from "../src/application/workspace/founder-workspace-document-service.ts";
 
 const context = {
   workspaceId: "10000000-0000-4000-8000-000000000001",
@@ -42,10 +43,15 @@ function setup({ conflict = false } = {}) {
     },
   };
   const planner = new FounderPersonalPlannerService({ repository });
+  const workspaceDocument = new FounderWorkspaceDocumentService({ repository: {
+    async get() { return null; },
+    async replace() { return null; },
+  } });
   const app = buildApiApp({
     async checkReadiness() { return true; },
     founderWorkspaceContextProvider: provider,
     founderPersonalPlanner: planner,
+    founderWorkspaceDocument: workspaceDocument,
   });
   return { app, calls, get document() { return document; } };
 }
@@ -135,6 +141,10 @@ test("Founder Planner routes cannot be combined with the legacy organization or 
     founderWorkspaceContextProvider: { async load() { return context; } },
     founderPersonalPlanner: new FounderPersonalPlannerService({ repository: {
       async get() { return { items: [], version: 0, updatedAt: null }; },
+      async replace() { return null; },
+    } }),
+    founderWorkspaceDocument: new FounderWorkspaceDocumentService({ repository: {
+      async get() { return null; },
       async replace() { return null; },
     } }),
     founderContext: {

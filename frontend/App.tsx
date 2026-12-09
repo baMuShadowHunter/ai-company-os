@@ -5,7 +5,7 @@ import {
 } from "./workspace";
 import { canTransitionLocalTask, createTaskDraftsFromPlan, hasReportingCycle, isManagerProfile } from "./workspace-operations";
 import { PersonalPlanner } from "./PersonalPlanner";
-import { ApprovalInbox } from "./ApprovalInbox";
+import { FounderApprovalInbox } from "./FounderApprovalInbox";
 
 type View = "overview" | "today" | "planner" | "projects" | "tasks" | "workforce" | "decisions" | "plans";
 type FormKind = "project" | "task" | "person" | "decision" | "plan";
@@ -82,20 +82,6 @@ export default function App() {
   const initialRecoveryRef = useRef(workspace.recovery !== null);
   const [cloud, setCloud] = useState<CloudWorkspaceState>({ status: "checking", version: 0, document: null });
   const [notice, setNotice] = useState("");
-  const [ownerActor, setOwnerActor] = useState<{ principalId: string; principalKind: string } | null>(null);
-  useEffect(() => {
-    let active = true;
-    fetch("/api/v1/identity/context", { cache: "no-store", credentials: "omit" })
-      .then(async (response) => {
-        if (!response.ok) throw new Error("The Founder workspace context could not be loaded.");
-        return await response.json() as { principalId: string; principalKind: string };
-      })
-      .then((context) => {
-        if (active) setOwnerActor({ principalId: context.principalId, principalKind: context.principalKind });
-      })
-      .catch(() => { if (active) setOwnerActor(null); });
-    return () => { active = false; };
-  }, []);
   useEffect(() => {
     let active = true;
     void requestCloudWorkspace()
@@ -571,13 +557,12 @@ export default function App() {
         </section>}
 
         {view === "decisions" && <section className="view-content"><div className="welcome-row"><div><p className="eyebrow">FOUNDER AUTHORITY</p><h2>CEO Decisions</h2><p className="subheading">Decisions recorded for founder review.</p></div><button className="button primary" onClick={() => openForm("decision")}>＋ Record decision</button></div>
-          {!ownerActor && <div className="notice neutral" role="status"><span>Durable approval requests are not connected to the Founder-only actor model yet. The legacy approval API depends on principal memberships and is intentionally disabled here. Decisions recorded on this page are workspace records; AI or external actions requiring approval must remain blocked until Founder/AI actor-based approvals are connected.</span></div>}
           {formKind === "decision" && <DecisionForm onSave={saveDecision} onCancel={closeForm} />}
           <section className="panel">{state.decisions.length ? <div className="record-list">{state.decisions.map((raw, index) => {
             const item = raw as unknown as DecisionRecord;
             return <DecisionRow key={item.id ?? index} item={item} onChange={(status) => changeDecisionStatus(item.id, status)} />;
           })}</div> : <Empty title="No local decisions pending" detail="Record a personal decision here. AI-generated decision workflows are not connected yet." />}</section>
-          {ownerActor && <ApprovalInbox actor={ownerActor} />}
+          <FounderApprovalInbox />
         </section>}
 
         {view === "plans" && <section className="view-content"><div className="welcome-row"><div><p className="eyebrow">MANAGER COORDINATION</p><h2>Plans & Reviews</h2><p className="subheading">Planning briefs and task drafts awaiting manager execution.</p></div><button className="button primary" onClick={() => openForm("plan")} disabled={state.projects.length === 0 || !state.people.some(isManagerProfile)}>＋ New plan</button></div>

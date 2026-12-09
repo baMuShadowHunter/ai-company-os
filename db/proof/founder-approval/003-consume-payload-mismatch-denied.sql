@@ -13,11 +13,11 @@ INSERT INTO company_os.approval_payload_snapshots
 (workspace_id,approval_request_id,action_type,target_resource_type,target_resource_id,payload_hash,preview_hash,payload_snapshot)
 VALUES
 (:'proof_workspace_id'::uuid,'a3000000-0000-4000-8000-000000000001','test.action','system_command','system:test/wrong-consume',
- 'sha256:eb51a7afbb778862452b3b116652dc706ba3a9436d275792106b5593cec50bb7',NULL,
- '{"actionType":"test.action","target":{"resourceId":"system:test/approval","resourceType":"system_command"}}');
+ 'sha256:e8b4e087f5ae06e8a4d182193df0c44b02933755a12503d858cd2cf33ca167dd',NULL,
+ '{"actionType":"test.action","target":{"resourceId":"system:test/wrong-consume","resourceType":"system_command"}}');
 UPDATE company_os.approval_requests
 SET state='requested',version=1,action_type='test.action',target_resource_type='system_command',
- target_resource_id='system:test/wrong-consume',payload_hash='sha256:eb51a7afbb778862452b3b116652dc706ba3a9436d275792106b5593cec50bb7',
+ target_resource_id='system:test/wrong-consume',payload_hash='sha256:e8b4e087f5ae06e8a4d182193df0c44b02933755a12503d858cd2cf33ca167dd',
  policy_version='policy-v1',expires_at='2026-12-09T09:00:00Z',updated_at='2026-12-09T07:12:00Z'
 WHERE workspace_id=:'proof_workspace_id'::uuid AND id='a3000000-0000-4000-8000-000000000001' AND version=0;
 INSERT INTO company_os.approval_events

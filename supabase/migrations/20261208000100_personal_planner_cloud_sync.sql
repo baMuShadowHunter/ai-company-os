@@ -1,6 +1,7 @@
 -- Cloud-backed personal Planner documents.
--- Depends on the canonical organization/principal identity and RBAC migrations.
--- Each document is private to one verified principal inside one organization.
+-- Uses the existing single Founder/workspace identity as internal compatibility
+-- context for current repositories. No role catalog or permission matrix is used.
+-- Each document is private to the one configured owner principal.
 -- The client submits the complete, validated Planner item collection with an
 -- expected version; updates use compare-and-swap to prevent stale devices from
 -- silently replacing a newer cloud document.
@@ -70,20 +71,6 @@ REVOKE ALL PRIVILEGES ON TABLE public.personal_planner_documents
   FROM PUBLIC, anon, authenticated, service_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.personal_planner_documents
   TO company_os_runtime;
-
-INSERT INTO public.permission_catalog(permission_key, description, risk_level)
-VALUES
-  ('personal_planner.read', 'Read the authenticated principal personal Planner document.','low'),
-  ('personal_planner.write', 'Create and update the authenticated principal personal Planner document.','medium')
-ON CONFLICT (permission_key) DO NOTHING;
-
-INSERT INTO public.organization_role_permissions(organization_id, role_id, permission_key)
-SELECT r.organization_id, r.id, p.permission_key
-FROM public.organization_roles r
-JOIN public.permission_catalog p
-  ON p.permission_key IN ('personal_planner.read', 'personal_planner.write')
-WHERE r.role_key = 'founder-ceo'
-ON CONFLICT (organization_id, role_id, permission_key) DO NOTHING;
 
 COMMENT ON TABLE public.personal_planner_documents IS
   'Versioned personal Planner documents scoped to a verified organization principal; never shared with other organization members.';

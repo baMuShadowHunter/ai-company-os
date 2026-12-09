@@ -9,12 +9,28 @@ docker exec "$POSTGRES_CONTAINER_ID" createdb -U postgres "$DB"
 PSQL=(docker exec -i "$POSTGRES_CONTAINER_ID" psql -X -v ON_ERROR_STOP=1 -U postgres -d "$DB")
 
 "${PSQL[@]}" <<'SQL'
-CREATE ROLE company_os_runtime NOLOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS;
-CREATE ROLE company_os_backend LOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS;
-GRANT company_os_runtime TO company_os_backend;
-CREATE ROLE anon NOLOGIN;
-CREATE ROLE authenticated NOLOGIN;
-CREATE ROLE service_role NOLOGIN BYPASSRLS;
+DO $roles$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'company_os_runtime') THEN
+    CREATE ROLE company_os_runtime NOLOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'company_os_backend') THEN
+    CREATE ROLE company_os_backend LOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+    CREATE ROLE anon NOLOGIN;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+    CREATE ROLE authenticated NOLOGIN;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'service_role') THEN
+    CREATE ROLE service_role NOLOGIN BYPASSRLS;
+  END IF;
+  IF NOT pg_has_role('company_os_backend', 'company_os_runtime', 'MEMBER') THEN
+    GRANT company_os_runtime TO company_os_backend;
+  END IF;
+END;
+$roles$;
 
 CREATE TABLE public.permission_catalog (
   permission_key text PRIMARY KEY,

@@ -95,7 +95,7 @@ UPDATE company_os.personal_planner_documents
  WHERE workspace_id = :'founder_workspace_id'::uuid
    AND version = 1;
 
-DO $$
+DO $
 DECLARE planner_version integer;
 BEGIN
   SELECT version INTO planner_version
@@ -104,7 +104,69 @@ BEGIN
     RAISE EXCEPTION 'Planner compare-and-swap proof expected version 2, found %', planner_version;
   END IF;
 END;
-$$;
+$;
+DO $
+DECLARE backend_can_read_workspace_document boolean;
+BEGIN
+  SELECT has_table_privilege('company_os_backend', 'company_os.workspace_documents', 'SELECT')
+    INTO backend_can_read_workspace_document;
+  IF backend_can_read_workspace_document THEN
+    RAISE EXCEPTION 'Backend login must not read the workspace document table directly';
+  END IF;
+END;
+$;
+
+INSERT INTO company_os.workspace_documents (
+  workspace_id, state, version, created_by_actor_id, updated_by_actor_id
+)
+VALUES (
+  :'founder_workspace_id'::uuid,
+  '{
+    "workspaceId":"browser-source-id",
+    "projects":[{"id":"project-1","name":"Project","key":"project","unknownField":"preserve-me"}],
+    "tasks":[{"id":"task-1","title":"Task","projectId":"project-1","custom":{"keep":true}}],
+    "people":[{"id":"role-ceo","name":"Founder"}],
+    "decisions":[{"id":"decision-1","title":"Decision","extra":"retain"}],
+    "plans":[{"id":"plan-1","title":"Plan"}],
+    "futureTopLevel":{"source":"old-browser"}
+  }'::jsonb,
+  1,
+  :'founder_founder_actor_id'::uuid,
+  :'founder_founder_actor_id'::uuid
+);
+
+UPDATE company_os.workspace_documents
+   SET state = jsonb_set(state, '{projects,0,unknownField}', '"preserved-after-update"'::jsonb, false),
+       version = version + 1,
+       updated_by_actor_id = :'founder_founder_actor_id'::uuid,
+       updated_at = clock_timestamp()
+ WHERE workspace_id = :'founder_workspace_id'::uuid
+   AND version = 1;
+
+DO $
+DECLARE document_version integer;
+DECLARE source_workspace_id text;
+DECLARE unknown_project_field text;
+DECLARE unknown_top_level text;
+BEGIN
+  SELECT version, state->>'workspaceId',
+         state->'projects'->0->>'unknownField',
+         state->'futureTopLevel'->>'source'
+    INTO document_version, source_workspace_id, unknown_project_field, unknown_top_level
+    FROM company_os.workspace_documents
+   WHERE workspace_id = :'founder_workspace_id'::uuid;
+
+  IF document_version <> 2 THEN
+    RAISE EXCEPTION 'Workspace document compare-and-swap expected version 2, found %', document_version;
+  END IF;
+  IF source_workspace_id <> 'browser-source-id' THEN
+    RAISE EXCEPTION 'Browser workspace ID provenance was not preserved';
+  END IF;
+  IF unknown_project_field <> 'preserved-after-update' OR unknown_top_level <> 'old-browser' THEN
+    RAISE EXCEPTION 'Unknown workspace payload fields were not preserved losslessly';
+  END IF;
+END;
+$;
 COMMIT;
 
 BEGIN;
@@ -116,11 +178,13 @@ DO $$
 DECLARE visible_workspaces integer;
 DECLARE visible_actors integer;
 DECLARE visible_planners integer;
+DECLARE visible_workspace_documents integer;
 BEGIN
   SELECT count(*) INTO visible_workspaces FROM company_os.workspaces;
   SELECT count(*) INTO visible_actors FROM company_os.actors;
   SELECT count(*) INTO visible_planners FROM company_os.personal_planner_documents;
-  IF visible_workspaces <> 0 OR visible_actors <> 0 OR visible_planners <> 0 THEN
+  SELECT count(*) INTO visible_workspace_documents FROM company_os.workspace_documents;
+  IF visible_workspaces <> 0 OR visible_actors <> 0 OR visible_planners <> 0 OR visible_workspace_documents <> 0 THEN
     RAISE EXCEPTION 'Mismatched workspace context must see no Founder records';
   END IF;
 END;

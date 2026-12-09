@@ -12,8 +12,6 @@ BEGIN
      OR has_table_privilege('service_role', 'public.personal_planner_documents', 'SELECT') THEN
     RAISE EXCEPTION 'an API-facing role has direct Planner document access';
   END IF;
-  END IF;
-  END IF;
 END;
 $$;
 

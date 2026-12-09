@@ -1,9 +1,23 @@
 # Private access deployment guide — no Company OS login
 
-**Status:** architecture only; not deployed  
+**Status:** a Vercel Production deployment record exists, but delivery of the current Company OS app is not verified  
 **Target:** one Founder, one private application instance, one canonical database  
 **Application login:** none in the current phase  
 **Remote access:** private network gateway only; no public unauthenticated endpoint
+
+## Vercel deployment observation — 2026-12-09
+
+The Founder supplied a Vercel Deployments screenshot and the URL `https://ai-company-os-kappa-three.vercel.app/`.
+
+- The screenshot labels a deployment **Production / Ready** on branch `main`, commit `478f145`.
+- GitHub confirms that `main` points to `478f1452f121252d2519d3e7aa63d0b8bd2fee5e`.
+- The full Git tree at that commit has only seven blobs: the README, documentation files and one PostgreSQL test. It has no `frontend/`, `src/`, `package.json`, `index.html`, `Dockerfile` or app build configuration.
+- The application code is on `dev` and newer feature branches; PR #25 is not merged into `main`.
+- Direct external retrieval of the supplied Vercel URL was unsuccessful in this verification session. Therefore the visible page, deployed artifact contents, API behavior, access restrictions and database connectivity remain unverified.
+
+**Interpretation:** the Vercel dashboard's Ready status proves that Vercel recorded a successful deployment for that commit; it does not prove that the current Company OS application was built and served. The deployment may be using an unexpected root/build configuration or may serve no application. Inspect the Vercel project's Git connection, Production Branch, Root Directory, Build Command and Output Directory before changing settings.
+
+Do not switch the Production Branch to `dev` or a feature branch until the no-login access boundary, single-workspace persistence gap and public exposure risk have been reviewed. Do not enter private Founder data into the public URL until app access control and data persistence have been verified.
 
 ## Required topology
 

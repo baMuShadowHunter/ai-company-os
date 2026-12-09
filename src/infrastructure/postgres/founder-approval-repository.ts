@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { Pool, PoolClient } from "pg";
 import { canonicalizeSourcePayload } from "../../domain/source-import-identity.ts";
 import {
@@ -141,6 +142,8 @@ function validateSnapshot(
   let parsed: unknown;
   try { parsed = JSON.parse(snapshot.payloadSnapshot); } catch { throw new TypeError("Founder approval snapshot must contain valid JSON."); }
   if (canonicalizeSourcePayload(parsed) !== snapshot.payloadSnapshot) throw new TypeError("Founder approval snapshot JSON must use canonical serialization.");
+  const computedHash = "sha256:" + createHash("sha256").update(snapshot.payloadSnapshot, "utf8").digest("hex");
+  if (computedHash !== snapshot.payloadHash) throw new TypeError("Founder approval payload hash must be computed server-side from the canonical immutable snapshot.");
   return snapshot;
 }
 function toEvent(row: ApprovalEventRow): FounderApprovalEventRecord {
@@ -307,7 +310,14 @@ export class PostgresFounderApprovalRepository implements FounderApprovalReposit
         [
           input.context.workspaceId,input.approvalId,result.event.from,result.event.to,input.context.actorId,
           input.context.actorKind,result.event.previousVersion,result.event.newVersion,result.event.reason,
-          JSON.stringify({ commandType: input.command.type }),result.event.occurredAt,
+          JSON.stringify(input.command.type === "consume"
+            ? {
+                commandType: input.command.type,
+                actionType: input.command.actionType,
+                target: input.command.target,
+                payloadHash: input.command.payloadHash,
+              }
+            : { commandType: input.command.type }),result.event.occurredAt,
         ],
       );
       return result;

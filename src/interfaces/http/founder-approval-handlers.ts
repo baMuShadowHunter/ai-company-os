@@ -44,7 +44,7 @@ export function createFounderApprovalHandlers(dependencies: FounderApprovalHandl
           if (!approvalId) return json({ error: { code: "VALIDATION_ERROR", message: "approvalId is required to read approval history." } }, 400);
           const events = await dependencies.approvals.events(context, approvalId);
           if (!events) return json({ error: { code: "NOT_FOUND", message: "Approval request was not found." } }, 404);
-          return json({ events });
+          return json({ events, actorId: context.actorId });
         }
 
         const rawLimit = url.searchParams.get("limit") ?? "50";
@@ -60,7 +60,7 @@ export function createFounderApprovalHandlers(dependencies: FounderApprovalHandl
           offset,
           ...(state ? { state: state as never } : {}),
         });
-        return json({ page });
+        return json({ page, actorId: context.actorId });
       } catch (error) {
         if (error instanceof FounderApprovalForbiddenError) {
           return json({ error: { code: "FORBIDDEN", message: error.message } }, 403);

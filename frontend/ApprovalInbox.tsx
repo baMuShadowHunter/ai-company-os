@@ -82,7 +82,7 @@ export function ApprovalInbox({ actor }: { actor: ApprovalActor }) {
     } finally { setBusyId(null); }
   };
   return <section className="approval-inbox" aria-labelledby="approval-inbox-title">
-    <div className="approval-inbox-heading"><div><span className="eyebrow">FOUNDER REVIEW · AUTHENTICATED CLOUD DATA</span><h3 id="approval-inbox-title">CEO approval inbox</h3><p>Review the exact immutable action snapshot before making a human decision. Approval does not execute the action.</p></div>
+    <div className="approval-inbox-heading"><div><span className="eyebrow">PRIVATE WORKSPACE · FOUNDER REVIEW</span><h3 id="approval-inbox-title">CEO approval inbox</h3><p>Review the exact immutable action snapshot before making a human decision. Approval does not execute the action.</p></div>
       <button className="button secondary compact" type="button" onClick={() => { setOffset(0); setItems([]); setRefresh(value => value + 1); }} disabled={loading || !!busyId}>Refresh</button></div>
     <div className="approval-inbox-count"><strong>{total}</strong><span>requests awaiting a decision</span></div>
     {loading && <p role="status">Loading approval requests…</p>}

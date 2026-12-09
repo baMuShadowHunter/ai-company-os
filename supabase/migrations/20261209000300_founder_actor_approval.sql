@@ -342,6 +342,25 @@ BEGIN
     RAISE EXCEPTION 'Founder approval transition requires matching immutable event evidence in the same transaction';
   END IF;
 
+  IF NEW.state = 'consumed' AND OLD.state = 'approved' THEN
+    SELECT EXISTS (
+      SELECT 1
+        FROM company_os.approval_events AS event
+       WHERE event.workspace_id = NEW.workspace_id
+         AND event.approval_request_id = NEW.id
+         AND event.new_version = NEW.version
+         AND event.actor_kind = 'system'
+         AND event.event_payload ->> 'commandType' = 'consume'
+         AND event.event_payload ->> 'actionType' = NEW.action_type
+         AND event.event_payload -> 'target' ->> 'resourceType' = NEW.target_resource_type
+         AND event.event_payload -> 'target' ->> 'resourceId' = NEW.target_resource_id
+         AND event.event_payload ->> 'payloadHash' = NEW.payload_hash
+    ) INTO matching_snapshot;
+    IF NOT matching_snapshot THEN
+      RAISE EXCEPTION 'Founder approval consumption event must match the exact approved action, target and payload hash';
+    END IF;
+  END IF;
+
   IF NEW.state = 'requested' AND OLD.state = 'draft' THEN
     SELECT EXISTS (
       SELECT 1

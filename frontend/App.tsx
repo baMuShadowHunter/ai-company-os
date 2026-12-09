@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   backupEnvelope, canUseBrowserOnlyWorkspace, readWorkspace, validateBackup, WORKSPACE_STORAGE_KEY,

@@ -639,7 +639,7 @@ export function buildApiApp(dependencies: ApiDependencies): FastifyInstance {
     });
 
     if (dependencies.founderApprovals) {
-      app.get<{ Querystring: { limit?: number; offset?: number; state?: string } }>("/api/v1/approvals", {
+      app.get<{ Querystring: { limit?: number; offset?: number; state?: string; approvalId?: string; events?: string } }>("/api/v1/approvals", {
         preHandler: founderPrivateSiteGuard,
         schema: {
           querystring: {
@@ -649,47 +649,37 @@ export function buildApiApp(dependencies: ApiDependencies): FastifyInstance {
               limit: { type: "integer", minimum: 1, maximum: 100, default: 50 },
               offset: { type: "integer", minimum: 0, default: 0 },
               state: { type: "string", enum: ["draft","requested","approved","rejected","changes_requested","expired","revoked","consumed"] },
+              approvalId: { type: "string", format: "uuid" },
+              events: { type: "string", enum: ["1"] },
             },
           },
         },
       }, async (request, reply) => {
         try {
           const context = await dependencies.founderWorkspaceContextProvider!.load();
+          if (request.query.events === "1") {
+            if (!request.query.approvalId) return reply.code(400).send({ error: { code: "VALIDATION_ERROR", message: "approvalId is required to read approval history.", requestId: request.id } });
+            const events = await dependencies.founderApprovals!.events(context, request.query.approvalId);
+            if (!events) return reply.code(404).send({ error: { code: "NOT_FOUND", message: "Approval request was not found.", requestId: request.id } });
+            return { events, actorId: context.actorId };
+          }
+          if (request.query.approvalId) return reply.code(400).send({ error: { code: "VALIDATION_ERROR", message: "events=1 is required when approvalId is supplied.", requestId: request.id } });
           const page = await dependencies.founderApprovals!.list(context, {
             limit: request.query.limit ?? 50,
             offset: request.query.offset ?? 0,
             ...(request.query.state ? { state: request.query.state as FounderApprovalState } : {}),
           });
-          return { page };
+          return { page, actorId: context.actorId };
         } catch (error) {
           return reply.code(error instanceof TypeError ? 400 : 503).send({
             error: {
               code: error instanceof TypeError ? "VALIDATION_ERROR" : "FOUNDER_APPROVALS_UNAVAILABLE",
-              message: error instanceof Error && error instanceof TypeError
+              message: error instanceof TypeError
                 ? error.message
                 : "The private Founder approval inbox is temporarily unavailable.",
               requestId: request.id,
             },
           });
-        }
-      });
-
-      app.get<{ Params: { approvalId: string } }>("/api/v1/approvals/:approvalId/events", {
-        preHandler: founderPrivateSiteGuard,
-        schema: {
-          params: {
-            type: "object", additionalProperties: false, required: ["approvalId"],
-            properties: { approvalId: { type: "string", format: "uuid" } },
-          },
-        },
-      }, async (request, reply) => {
-        try {
-          const context = await dependencies.founderWorkspaceContextProvider!.load();
-          const events = await dependencies.founderApprovals!.events(context, request.params.approvalId);
-          if (!events) return reply.code(404).send({ error: { code: "NOT_FOUND", message: "Approval request was not found.", requestId: request.id } });
-          return { events };
-        } catch {
-          return reply.code(503).send({ error: { code: "FOUNDER_APPROVALS_UNAVAILABLE", message: "Approval history is temporarily unavailable.", requestId: request.id } });
         }
       });
 

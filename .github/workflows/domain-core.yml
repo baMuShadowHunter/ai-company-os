@@ -1,0 +1,141 @@
+name: Domain Core Checks
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [dev, main]
+    paths-ignore:
+      - '**/*.md'
+      - 'README.md'
+      - 'package-lock.json'
+      - '.github/workflows/**'
+  pull_request:
+    branches: [dev, main]
+    paths-ignore:
+      - '**/*.md'
+      - 'README.md'
+      - 'package-lock.json'
+      - '.github/workflows/**'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: domain-core-${{ github.workflow }}-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  domain-core:
+    name: Type-check, API and domain checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:18.7
+        ports:
+          - 5432:5432
+        env:
+          POSTGRES_DB: ai_company_os
+          POSTGRES_PASSWORD: postgres
+        options: >-
+          --health-cmd "pg_isready -U postgres -d ai_company_os"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Verify runtime
+        run: node --version
+
+      - name: Generate lockfile for the newly pinned API dependency
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
+      - name: Install exact locked dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Audit dependency advisories
+        run: npm audit --audit-level=high
+
+      - name: Type-check
+        run: npm run typecheck
+
+      - name: Build React frontend
+        run: npm run build
+
+      - name: Run domain and HTTP API tests
+        run: npm test
+
+      - name: Install Chromium for browser verification
+        run: npx playwright install --with-deps chromium
+
+      - name: Run browser interaction and accessibility tests
+        run: npm run test:e2e
+
+      - name: Run PostgreSQL principal and tenant proof
+        env:
+          POSTGRES_CONTAINER_ID: ${{ job.services.postgres.id }}
+        run: bash scripts/test-postgres-proof.sh
+
+
+      - name: Apply and verify Founder-only private workspace foundation in isolated PostgreSQL database
+        env:
+          POSTGRES_CONTAINER_ID: ${{ job.services.postgres.id }}
+        run: bash scripts/test-founder-workspace-migration.sh
+      - name: Apply and verify Founder actor-based approval lifecycle in isolated PostgreSQL database
+        env:
+          POSTGRES_CONTAINER_ID: ${{ job.services.postgres.id }}
+        run: bash scripts/test-founder-approval-migration.sh
+      - name: Apply and verify production work-management migration in isolated PostgreSQL database
+        env:
+          POSTGRES_CONTAINER_ID: ${{ job.services.postgres.id }}
+        run: bash scripts/test-work-management-migration.sh
+
+      - name: Apply and verify durable approval and import-ledger schemas in isolated PostgreSQL database
+        env:
+          POSTGRES_CONTAINER_ID: ${{ job.services.postgres.id }}
+        run: bash scripts/test-approval-migration.sh
+
+      - name: Run PostgreSQL WorkerInstance alternative-model proof
+        env:
+          POSTGRES_CONTAINER_ID: ${{ job.services.postgres.id }}
+        run: bash scripts/test-worker-instance-proof.sh
+
+      - name: Run PostgreSQL authorization transaction proof
+        env:
+          POSTGRES_CONTAINER_ID: ${{ job.services.postgres.id }}
+        run: bash scripts/test-authorization-transaction-proof.sh
+
+      - name: Test PostgreSQL transaction helper
+        env:
+          DATABASE_URL: postgresql://company_os_app_login:runtime-test-password@127.0.0.1:5432/ai_company_os
+          IDENTITY_DATABASE_URL: postgresql://company_os_identity_login:identity-test-password@127.0.0.1:5432/ai_company_os
+        run: npm run test:postgres
+
+      - name: Commit generated package lock on dev
+        if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
+        run: |
+          if git diff --quiet -- package-lock.json; then
+            echo "Package lock is already current."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add package-lock.json
+            git commit -m "chore: sync package lockfile"
+            git push origin HEAD:dev
+          fi
+
+      - name: Preserve generated lockfile for repository commit
+        uses: actions/upload-artifact@v6
+        with:
+          name: generated-package-lock
+          path: package-lock.json
+          if-no-files-found: error
+          retention-days: 1

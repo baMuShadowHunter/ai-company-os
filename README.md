@@ -11,15 +11,17 @@ The local UI supports project portfolio management, task tracking, AI workforce 
 
 **Requirements:** Node.js `26.14.0` (see `.nvmrc`).
 
-```bash
+```powershell
 git clone https://github.com/baMuShadowHunter/ai-company-os.git
 cd ai-company-os
 git switch main
-npm install
-npm run start
+npm ci
+npm run dev:workspace
 ```
 
-Open [http://127.0.0.1:4317](http://127.0.0.1:4317).
+Open [http://127.0.0.1:4317/app/](http://127.0.0.1:4317/app/).
+
+This is **local development/browser-only mode** until a restricted database connection is configured. It is not cross-device cloud persistence or the production host.
 
 The Founder workspace also includes **Personal Planner** for tasks, events/meetings, timed reminders and notes. A versioned server API and PostgreSQL repository are implemented, with a separate local backup/import flow and optimistic conflict checks. Planner cloud saves are unavailable until the private database connection is configured; it is not synchronized with Google Calendar, Google Tasks or Google Keep. Background notifications and recurring schedules are not included yet.
 
@@ -28,6 +30,29 @@ Keep the terminal running while using the workspace. The server binds to loopbac
 **Current limitations:** The live Supabase project still contains the older identity/workforce/RBAC foundations; they are not the runtime model for the current Founder-only application. The new private `company_os` workspace, Planner and Founder/AI actor-approval migrations are merged to `main` and pass isolated PostgreSQL CI, but have not been applied to live Supabase. The local Fastify server and Vercel Node functions use a server-derived singleton Founder context; without a restricted `DATABASE_URL`, the APIs fail closed and data remains browser-local. The Founder approval domain, PostgreSQL repository, Founder-only inbox/decision API and RLS proofs are implemented and CI-tested, but cannot operate against live data until the private database runtime is connected. No AI execution runtime is active to submit approval requests or execute approved actions. The private Tailscale device boundary is proposed but not configured. Provider integrations and the Knowledge Factory are not live. Do not enter private Founder records into the public Preview or expose secrets.
 
 More details: [Local founder workspace guide](docs/guides/local-founder-workspace-v0.1.md).
+
+## Private production host bootstrap (Windows)
+
+The current production target is a private always-on host, not the Vercel Preview. The app container publishes only `127.0.0.1:4317`. No Company OS email/password login is used; Tailscale device policy is the network access boundary.
+
+1. Export an initial Supabase application-schema snapshot to a private local folder:
+   ```powershell
+   pwsh -File scripts/export-supabase-app-snapshot.ps1
+   ```
+   This uses the Supabase CLI and prompts locally for Supabase/database access. The files are ACL-restricted to your Windows user and have SHA-256 hashes. **Important:** Supabase CLI logical dumps exclude managed `auth`, `storage` and extension schemas; the export is not a full physical project backup or restore proof. Keep the current database unchanged until a complete backup/recovery plan for managed schemas is verified.
+2. After the Founder migrations have been reviewed, the live backup/restore gate is satisfied, and the production database connection is approved, start the local host:
+   ```powershell
+   pwsh -File scripts/start-private-host.ps1
+   ```
+   It prompts for the restricted `company_os_backend` connection string without echoing it, stores it in a host-only `.env.production`, verifies the Docker port is loopback-only, builds the container and checks the database-backed workspace API. It never applies migrations.
+3. Configure Tailscale access rules for only the approved Founder laptop and phone. Do not use an all-devices allow rule or Funnel/public sharing.
+4. Enable private HTTPS:
+   ```powershell
+   pwsh -File scripts/enable-private-serve.ps1
+   ```
+   It requires a typed confirmation of the private device policy and uses Tailscale Serve to proxy to loopback. It does not enable Funnel.
+
+Do not import the old browser workspace until it has been backed up, previewed and explicitly imported. Confirm that both approved devices can open the private HTTPS endpoint over mobile data and that a non-approved device is denied before using it for private records.
 
 ## Technology stack (verified current state)
 

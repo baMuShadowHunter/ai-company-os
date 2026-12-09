@@ -385,7 +385,7 @@ test("cloud Planner captures tasks, events and notes and reloads the server copy
   await page.getByLabel("Title").fill("Review the manager workflow");
   await page.getByLabel("Type").selectOption("task");
   await page.getByLabel("Priority").selectOption("urgent");
-  await page.getByLabel("Date").fill("2026-12-07");
+  await page.getByLabel("Date", { exact: true }).fill("2026-12-07");
   await page.getByLabel("Start time").fill("13:00");
   await page.getByLabel("End time").fill("13:45");
   await page.getByLabel("Details / notes").fill("Check the approval lifecycle and record blockers.");
@@ -394,14 +394,14 @@ test("cloud Planner captures tasks, events and notes and reloads the server copy
 
   await page.getByLabel("Title").fill("Founder planning meeting");
   await page.getByLabel("Type").selectOption("event");
-  await page.getByLabel("Date").fill("2026-12-07");
+  await page.getByLabel("Date", { exact: true }).fill("2026-12-07");
   await page.getByLabel("Start time").fill("11:00");
   await page.getByLabel("End time").fill("11:30");
   await page.getByRole("button", { name: "Add to Planner" }).click();
 
   await page.getByLabel("Title").fill("Idea: connect calendar later");
   await page.getByLabel("Type").selectOption("note");
-  await page.getByLabel("Date").fill("");
+  await page.getByLabel("Date", { exact: true }).fill("");
   await page.getByLabel("Details / notes").fill("Evaluate calendar sync after Planner QA.");
   await page.getByRole("button", { name: "Add to Planner" }).click();
   expect(readDocument().items).toHaveLength(3);

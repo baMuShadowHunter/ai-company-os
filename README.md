@@ -33,26 +33,37 @@ More details: [Local founder workspace guide](docs/guides/local-founder-workspac
 
 ## Private production host bootstrap (Windows)
 
-The current production target is a private always-on host, not the Vercel Preview. The app container publishes only `127.0.0.1:4317`. No Company OS email/password login is used; Tailscale device policy is the network access boundary.
+The current production target is a private always-on host, not Vercel. The app container publishes only 127.0.0.1:4317. No Company OS email/password login is used; the tailnet device policy is the network access boundary.
 
-1. Export an initial Supabase application-schema snapshot to a private local folder:
-   ```powershell
+1. **Create the initial logical export:**
+   ~~~powershell
    pwsh -File scripts/export-supabase-app-snapshot.ps1
-   ```
-   This uses the Supabase CLI and prompts locally for Supabase/database access. The files are ACL-restricted to your Windows user and have SHA-256 hashes. **Important:** Supabase CLI logical dumps exclude managed `auth`, `storage` and extension schemas; the export is not a full physical project backup or restore proof. Keep the current database unchanged until a complete backup/recovery plan for managed schemas is verified.
-2. After the Founder migrations have been reviewed, the live backup/restore gate is satisfied, and the production database connection is approved, start the local host:
-   ```powershell
-   pwsh -File scripts/start-private-host.ps1
-   ```
-   It prompts for the restricted `company_os_backend` connection string without echoing it, stores it in a host-only `.env.production`, verifies the Docker port is loopback-only, builds the container and checks the database-backed workspace API. It never applies migrations.
-3. Configure Tailscale access rules for only the approved Founder laptop and phone. Do not use an all-devices allow rule or Funnel/public sharing.
-4. Enable private HTTPS:
-   ```powershell
-   pwsh -File scripts/enable-private-serve.ps1
-   ```
-   It requires a typed confirmation of the private device policy and uses Tailscale Serve to proxy to loopback. It does not enable Funnel.
+   ~~~
+   This is not a full Supabase backup. It excludes managed Auth and Storage schemas and Storage object bytes. The live legacy public.human_users table references auth.users, so a complete recovery test must explicitly reconcile that relationship. Read the [Free-plan backup and restore runbook](docs/guides/free-plan-backup-restore.md), create an encrypted off-device copy, and prove a disposable restore before any live DDL.
 
-Do not import the old browser workspace until it has been backed up, previewed and explicitly imported. Confirm that both approved devices can open the private HTTPS endpoint over mobile data and that a non-approved device is denied before using it for private records.
+2. **Check the live migration history without applying anything:**
+   ~~~powershell
+   pwsh -File scripts/check-supabase-migrations.ps1
+   ~~~
+   This uses a temporary Supabase CLI workdir and runs migration list plus db push --dry-run only. Expected result: the eight live migration versions match as applied and only the four 20261209 Founder/security migrations are pending locally. Stop if anything else appears. This script never runs db push, migration repair or db reset.
+
+3. **Configure the restricted database connection locally.** Follow the [restricted database connection guide](docs/guides/restricted-database-connection.md). Use company_os_backend with TLS, never postgres/service_role or a browser variable. Keep DATABASE_URL only in the host-side .env.production file.
+
+4. **After the recovery gate, migration review and separate approval have passed, start the host:**
+   ~~~powershell
+   pwsh -File scripts/start-private-host.ps1
+   ~~~
+   It verifies a clean main checkout, protects .env.production, validates the exact loopback-only Docker mapping and waits for the database-backed workspace API. It never applies migrations.
+
+5. **Configure the Tailscale device policy.** Approve only the host, laptop and phone intended for access. Review the existing grants for broad allow rules, enable MagicDNS and HTTPS, and keep Funnel/public sharing disabled.
+
+6. **Enable private HTTPS only after policy and local API checks pass:**
+   ~~~powershell
+   pwsh -File scripts/enable-private-serve.ps1
+   ~~~
+   It proxies to loopback using Tailscale Serve and never enables Funnel.
+
+Do not import the old browser workspace until it has been backed up, previewed and explicitly imported. Confirm that both approved devices can open the private HTTPS endpoint over mobile data and that a non-approved device is denied before using private records. The [private host launch checklist](docs/guides/private-host-launch-checklist.md) contains the complete gate-by-gate acceptance sequence.
 
 ## Technology stack (verified current state)
 

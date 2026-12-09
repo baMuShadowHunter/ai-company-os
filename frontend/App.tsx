@@ -449,16 +449,25 @@ export default function App() {
             {item.id === "tasks" && openTasks.length > 0 && <span className="nav-count">{openTasks.length}</span>}
           </button>)}
         </nav>
-        <div className="sidebar-bottom"><div className="sync-state"><span className="state-dot" /> Private owner workspace</div><p>The Personal Planner is shared across devices. Projects, tasks, workforce profiles, plans and local decisions remain in this browser until their cloud migration is completed.</p>
+        <div className="sidebar-bottom"><div className="sync-state"><span className="state-dot" /> {cloud.status === "linked" ? "Cloud workspace linked" : cloud.status === "checking" ? "Checking private cloud" : cloud.status === "conflict" ? "Cloud/local review needed" : "Browser workspace"}</div><p>{cloud.status === "linked" ? "Projects, tasks, workforce, decisions and plans are saved to the private cloud and cached here." : "Browser records remain local until you explicitly import or link them to the private cloud workspace."}</p>
           <button className="sidebar-link" onClick={exportBackup}>Export / recovery backup</button><button className="sidebar-link" onClick={() => importRef.current?.click()}>Import backup</button>
         </div>
       </aside>
       <main className="main-area">
         <header className="topbar"><div><div className="eyebrow">FOUNDER / CEO</div><h1>{heading}</h1></div>
-          <div className="top-actions"><span className="local-pill"><span className="state-dot" /> Private owner workspace</span><button className="button secondary" onClick={exportBackup}>Backup</button>
+          <div className="top-actions"><span className="local-pill"><span className="state-dot" /> {cloud.status === "linked" ? "Cloud synced · v" + cloud.version : cloud.status === "conflict" ? "Cloud conflict" : cloud.status === "checking" ? "Checking cloud" : "Browser-only"}</span><button className="button secondary" onClick={exportBackup}>Backup</button>
             <button className="button primary" onClick={() => { setView("tasks"); openForm("task"); }}>＋ Capture work</button></div>
         </header>
         {notice && <div className="notice" role="status"><span>{notice}</span><button onClick={() => setNotice("")} aria-label="Dismiss notice">×</button></div>}
+        {cloud.status !== "checking" && <section className="panel cloud-workspace-panel" aria-labelledby="cloud-workspace-title">
+          <div className="panel-heading"><div><span className="eyebrow">PRIVATE WORKSPACE STORAGE</span><h3 id="cloud-workspace-title">{cloud.status === "linked" ? "Cloud workspace connected" : cloud.status === "needs-import" ? "Cloud workspace is empty" : cloud.status === "conflict" ? "Review browser and cloud copies" : "Cloud storage unavailable"}</h3>
+            <p>{cloud.status === "linked" ? "Version " + cloud.version + (cloud.document?.updatedAt ? " · Updated " + new Date(cloud.document.updatedAt).toLocaleString() : "") : cloud.status === "needs-import" ? "Your current browser records have not been uploaded. Nothing will be copied until you choose." : cloud.status === "conflict" ? "The two copies differ. Choose which version should be used; neither copy is silently overwritten." : (cloud.reason || "The private database connection is not ready. Saves remain in this browser.")}</p></div>
+            <button className="button secondary compact" onClick={() => { void refreshCloud(); }}>Refresh</button>
+          </div>
+          {cloud.status === "needs-import" && <><div className="signal-list"><Signal label="Projects in this browser" value={state.projects.length} /><Signal label="Tasks" value={state.tasks.length} /><Signal label="Workforce profiles" value={state.people.length} /><Signal label="CEO decisions" value={state.decisions.length} /><Signal label="Plans" value={state.plans.length} /></div><p className="provenance">Upload creates the first private cloud snapshot. Existing IDs, dates and unrecognized fields are retained. A backup is downloaded first.</p><button className="button primary" onClick={() => { void importBrowserWorkspaceToCloud(); }} disabled={!!workspace.recovery}>Upload this browser workspace</button></>}
+          {cloud.status === "conflict" && cloud.document && <><div className="signal-list"><Signal label="Browser projects" value={state.projects.length} /><Signal label="Cloud projects" value={cloud.document.state.projects.length} /><Signal label="Browser tasks" value={state.tasks.length} /><Signal label="Cloud tasks" value={cloud.document.state.tasks.length} /><Signal label="Cloud version" value={cloud.version} /></div><p className="provenance">The browser copy remains active and is saved locally. Choosing either action downloads a safety copy before changing the browser or cloud.</p><div className="inline-actions"><button className="button secondary" onClick={useCloudWorkspace}>Use cloud copy on this browser</button><button className="button danger" onClick={() => { void replaceCloudWithBrowserWorkspace(); }} disabled={!!workspace.recovery}>Replace cloud with browser copy</button></div></>}
+          {cloud.status === "unavailable" && <p className="provenance">The app will not claim cloud persistence until the API can reach the private Founder database. Your browser records are still available and can be exported.</p>}
+        </section>}
         {restorePreview && <section className="panel restore-preview" role="region" aria-labelledby="restore-preview-title">
           <div className="panel-heading"><div><span className="eyebrow">BACKUP RESTORE PREVIEW</span><h2 id="restore-preview-title">Review before replacing this workspace</h2>
             <p>{restorePreview.fileName} · No saved data has been changed yet.</p></div></div>
@@ -487,7 +496,7 @@ export default function App() {
             </section>
             <section className="panel"><div className="panel-heading"><div><h3>Needs your attention</h3><p>Deterministic signals from saved records</p></div><button className="text-button" onClick={() => setView("today")}>Review queue</button></div>
               <div className="signal-list"><Signal label="Overdue tasks" value={overdue.length} /><Signal label="Due today" value={dueToday.length} /><Signal label="Blocked tasks" value={blocked.length} /><Signal label="Unassigned tasks" value={unassigned.length} /></div>
-              <p className="provenance">This summary reflects local records only. It does not imply that an employee or AI agent performed work.</p>
+              <p className="provenance">This summary reflects the workspace records currently loaded in this browser. It does not imply that an employee or AI agent performed work.</p>
             </section>
           </div>
           <section className="panel"><div className="panel-heading"><div><h3>Recent work</h3><p>Latest tasks in your portfolio</p></div><button className="text-button" onClick={() => setView("tasks")}>All tasks</button></div>
@@ -495,7 +504,7 @@ export default function App() {
           </section>
         </section>}
 
-        {view === "today" && <section className="view-content"><div className="welcome-row"><div><p className="eyebrow">DAILY OPERATING QUEUE · {today}</p><h2>Today’s priorities</h2><p className="subheading">Sorted from due dates and statuses saved in this browser.</p></div><div className="inline-actions"><button className="button secondary" onClick={exportDailyBrief}>Export daily brief</button><button className="button primary" onClick={() => { setView("tasks"); openForm("task"); }}>＋ Capture work</button></div></div>
+        {view === "today" && <section className="view-content"><div className="welcome-row"><div><p className="eyebrow">DAILY OPERATING QUEUE · {today}</p><h2>Today’s priorities</h2><p className="subheading">Sorted from due dates and statuses in the current workspace.</p></div><div className="inline-actions"><button className="button secondary" onClick={exportDailyBrief}>Export daily brief</button><button className="button primary" onClick={() => { setView("tasks"); openForm("task"); }}>＋ Capture work</button></div></div>
           <div className="metric-grid three"><Metric label="Overdue" value={overdue.length} detail="Needs attention" tone="warning" /><Metric label="Due today" value={dueToday.length} detail="Scheduled for today" /><Metric label="Blocked" value={blocked.length} detail="Requires a decision" /></div>
           <section className="panel"><div className="panel-heading"><div><h3>Open task queue</h3><p>{openTasks.length} unfinished task records</p></div></div>{openTasks.length ? <TaskTable tasks={sortedTasks.filter((task) => task.status !== "done")} projectName={projectName} onEdit={(id) => { setView("tasks"); openForm("task", id); }} onStatusChange={changeTaskStatus} /> : <Empty title="Your queue is clear" detail="No open tasks are recorded in this workspace." />}</section>
         </section>}
@@ -542,7 +551,7 @@ export default function App() {
           })}</div> : <Empty title="No planning briefs yet" detail="Create a manager brief, review the proposed work and approve task drafts. This does not execute AI work." />}</section>
         </section>}
 
-        <footer className="page-footer"><span>Company OS · Founder workspace</span><span>Projects, tasks and local records are stored in this browser; Planner and approval records use the private server.</span></footer>
+        <footer className="page-footer"><span>Company OS · Founder workspace</span><span>{cloud.status === "linked" ? "Projects, tasks, workforce, decisions and plans are stored in the private cloud workspace." : "Projects, tasks, workforce, decisions and plans are stored in this browser until cloud storage is connected."}</span></footer>
       </main>
       <input ref={importRef} className="visually-hidden" type="file" accept="application/json,.json" onChange={importBackup} aria-label="Import Company OS backup" />
     </div>

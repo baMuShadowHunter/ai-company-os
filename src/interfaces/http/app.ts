@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { basename, extname, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import Fastify, { type FastifyInstance } from "fastify";
+import Fastify, { type FastifyInstance, type FastifyRequest, type FastifyReply } from "fastify";
 import type { OrganizationContextDependencies } from "../../application/identity/organization-context-service.ts";
 import type { OrganizationContext } from "../../application/identity/organization-context.ts";
 import type { OwnerSessionService } from "../../application/identity/owner-session-service.ts";
@@ -27,6 +27,7 @@ export interface ApiDependencies {
   readonly checkReadiness: () => Promise<boolean>;
   readonly supabaseClientConfig?: { readonly url: string; readonly publishableKey: string };
   readonly organizationContext?: OrganizationContextDependencies;
+  readonly founderContext?: OrganizationContext;
   readonly ownerAuthentication?: {
     readonly sessions: OwnerSessionService;
     readonly context: OrganizationContext;
@@ -72,6 +73,53 @@ function failureStatus(code: string): number {
   if (code === "invalid_input" || code === "invalid_model_output" || code === "invalid_transition" || code === "candidate_not_ready") return 400;
   return 422;
 }
+function hasSameFounderOrigin(request: FastifyRequest): boolean {
+  const origin = request.headers.origin;
+  const host = request.headers.host;
+  if (typeof origin !== "string" || typeof host !== "string" || host.length === 0) return false;
+  try {
+    const parsed = new URL(origin);
+    if (parsed.host.toLowerCase() !== host.toLowerCase()) return false;
+    if (parsed.protocol === "https:") return true;
+    return parsed.protocol === "http:" &&
+      ["localhost", "127.0.0.1", "[::1]"].includes(parsed.hostname);
+  } catch {
+    return false;
+  }
+}
+
+function createFounderDirectAccessGuard(
+  app: FastifyInstance,
+  context: OrganizationContext,
+): (request: FastifyRequest, reply: FastifyReply) => Promise<void> {
+  app.decorateRequest("organizationContext", null);
+  app.addHook("onRequest", async (request, reply) => {
+    request.organizationContext = context;
+    reply.header("cache-control", "no-store");
+    const unsafe = !["GET", "HEAD", "OPTIONS"].includes(request.method.toUpperCase());
+    if (unsafe && !hasSameFounderOrigin(request)) {
+      return reply.code(403).send({
+        error: {
+          code: "CROSS_ORIGIN_REQUEST_REJECTED",
+          message: "This request did not originate from the private Company OS site.",
+          requestId: request.id,
+        },
+      });
+    }
+  });
+  return async (request, reply): Promise<void> => {
+    if (!request.organizationContext) {
+      reply.code(503).send({
+        error: {
+          code: "FOUNDER_CONTEXT_UNAVAILABLE",
+          message: "The Founder workspace context is unavailable.",
+          requestId: request.id,
+        },
+      });
+    }
+  };
+}
+
 export function buildApiApp(dependencies: ApiDependencies): FastifyInstance {
   if (!dependencies || typeof dependencies.checkReadiness !== "function") throw new TypeError("A readiness dependency is required.");
   const app = Fastify({
@@ -91,9 +139,11 @@ export function buildApiApp(dependencies: ApiDependencies): FastifyInstance {
     ? registerOwnerAuthenticationBoundary(app, dependencies.ownerAuthentication)
     : dependencies.organizationContext
       ? createOrganizationContextGuard(app, dependencies.organizationContext)
-      : undefined;
+      : dependencies.founderContext
+        ? createFounderDirectAccessGuard(app, dependencies.founderContext)
+        : undefined;
   app.get("/", async (_request, reply) => {
-    if (dependencies.ownerAuthentication && existsSync(frontendDist)) return reply.redirect("/app/");
+    if ((dependencies.ownerAuthentication || dependencies.founderContext) && existsSync(frontendDist)) return reply.redirect("/app/");
     const html = await readFile(new URL("../../../public/index.html", import.meta.url), "utf8");
     return reply.type("text/html; charset=utf-8").send(html);
   });
@@ -128,7 +178,7 @@ export function buildApiApp(dependencies: ApiDependencies): FastifyInstance {
   }
   app.get("/workspace-storage.js", async (_request, reply) => { const source = await readFile(new URL("../../../public/workspace-storage.js", import.meta.url), "utf8"); return reply.type("text/javascript; charset=utf-8").send(source); });
   app.get("/personal-planner.js", async (_request, reply) => { const source = await readFile(new URL("../../../public/personal-planner.js", import.meta.url), "utf8"); return reply.type("text/javascript; charset=utf-8").send(source); });
-  if (!dependencies.ownerAuthentication) app.get("/api/v1/client-config", async (_request, reply) => {
+  if (!dependencies.ownerAuthentication && !dependencies.founderContext) app.get("/api/v1/client-config", async (_request, reply) => {
     reply.header("cache-control", "no-store");
     if (!dependencies.supabaseClientConfig) return { authConfigured: false as const };
     return { authConfigured: true as const, supabaseUrl: dependencies.supabaseClientConfig.url, supabasePublishableKey: dependencies.supabaseClientConfig.publishableKey };
@@ -138,7 +188,7 @@ export function buildApiApp(dependencies: ApiDependencies): FastifyInstance {
     try { const ready = await dependencies.checkReadiness(); if (!ready) return reply.code(503).send({ status: "not_ready" as const }); return { status: "ready" as const }; }
     catch { return reply.code(503).send({ status: "not_ready" as const }); }
   });
-  if (dependencies.ownerAuthentication || dependencies.organizationContext) {
+  if (dependencies.ownerAuthentication || dependencies.organizationContext || dependencies.founderContext) {
     if (!identityGuard) throw new Error("An authenticated request context guard is required.");
     if (!dependencies.ownerAuthentication && dependencies.organizationContext) {
     app.get("/api/v1/identity/organizations", async (request, reply) => {
@@ -156,6 +206,22 @@ export function buildApiApp(dependencies: ApiDependencies): FastifyInstance {
       return { principalId: context.principalId, principalKind: context.principalKind, organizationId: context.organizationId };
     });
 
+    }
+
+    if (dependencies.founderContext) {
+      app.get("/api/v1/identity/context", { preHandler: identityGuard }, async (request, reply) => {
+        const context = request.organizationContext;
+        if (!context) {
+          return reply.code(503).send({
+            error: { code: "FOUNDER_CONTEXT_UNAVAILABLE", message: "The Founder workspace context is unavailable.", requestId: request.id },
+          });
+        }
+        return {
+          principalId: context.principalId,
+          principalKind: context.principalKind,
+          organizationId: context.organizationId,
+        };
+      });
     }
 
     if (dependencies.personalPlanner) {

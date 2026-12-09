@@ -20,6 +20,8 @@ import type { PersonalPlannerService } from "../../application/personal-planner/
 import type { FounderPersonalPlannerService } from "../../application/personal-planner/founder-personal-planner-service.ts";
 import type { FounderWorkspaceContextProviderPort } from "../../application/identity/founder-workspace-context-provider.ts";
 import type { FounderWorkspaceDocumentService } from "../../application/workspace/founder-workspace-document-service.ts";
+import type { FounderApprovalService } from "../../application/approvals/founder-approval-service.ts";
+import type { FounderApprovalCommand, FounderApprovalState } from "../../domain/founder-approval.ts";
 import { ImportReconciliationForbiddenError } from "../../application/workspace-import-reconciliation-service.ts";
 import { createOrganizationContextGuard, readBearerCredential } from "./organization-context-guard.ts";
 import { resolveCredentialPrincipal } from "../../application/identity/organization-context-service.ts";
@@ -39,6 +41,7 @@ export interface ApiDependencies {
   readonly founderWorkspaceContextProvider?: FounderWorkspaceContextProviderPort;
   readonly founderPersonalPlanner?: FounderPersonalPlannerService;
   readonly founderWorkspaceDocument?: FounderWorkspaceDocumentService;
+  readonly founderApprovals?: FounderApprovalService;
 }
 const healthResponseSchema = { type: "object", additionalProperties: false, required: ["status"], properties: { status: { type: "string", enum: ["ok", "ready", "not_ready"] } } } as const;
 const gapBodySchema = {
@@ -119,7 +122,7 @@ function createFounderDirectAccessGuard(
 export function buildApiApp(dependencies: ApiDependencies): FastifyInstance {
   if (!dependencies || typeof dependencies.checkReadiness !== "function") throw new TypeError("A readiness dependency is required.");
   if (dependencies.organizationContext && dependencies.founderContext) throw new TypeError("Configure either legacy organization identity or Founder direct access, not both.");
-  const hasFounderWorkspaceServices = Boolean(dependencies.founderPersonalPlanner || dependencies.founderWorkspaceDocument);
+  const hasFounderWorkspaceServices = Boolean(dependencies.founderPersonalPlanner || dependencies.founderWorkspaceDocument || dependencies.founderApprovals);
   if (Boolean(dependencies.founderWorkspaceContextProvider) !== hasFounderWorkspaceServices) {
     throw new TypeError("The Founder workspace context provider must be configured with Founder workspace persistence services.");
   }
@@ -634,6 +637,127 @@ export function buildApiApp(dependencies: ApiDependencies): FastifyInstance {
         });
       }
     });
+
+    if (dependencies.founderApprovals) {
+      app.get<{ Querystring: { limit?: number; offset?: number; state?: string } }>("/api/v1/approvals", {
+        preHandler: founderPrivateSiteGuard,
+        schema: {
+          querystring: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              limit: { type: "integer", minimum: 1, maximum: 100, default: 50 },
+              offset: { type: "integer", minimum: 0, default: 0 },
+              state: { type: "string", enum: ["draft","requested","approved","rejected","changes_requested","expired","revoked","consumed"] },
+            },
+          },
+        },
+      }, async (request, reply) => {
+        try {
+          const context = await dependencies.founderWorkspaceContextProvider!.load();
+          const page = await dependencies.founderApprovals!.list(context, {
+            limit: request.query.limit ?? 50,
+            offset: request.query.offset ?? 0,
+            ...(request.query.state ? { state: request.query.state as FounderApprovalState } : {}),
+          });
+          return { page };
+        } catch (error) {
+          return reply.code(error instanceof TypeError ? 400 : 503).send({
+            error: {
+              code: error instanceof TypeError ? "VALIDATION_ERROR" : "FOUNDER_APPROVALS_UNAVAILABLE",
+              message: error instanceof Error && error instanceof TypeError
+                ? error.message
+                : "The private Founder approval inbox is temporarily unavailable.",
+              requestId: request.id,
+            },
+          });
+        }
+      });
+
+      app.get<{ Params: { approvalId: string } }>("/api/v1/approvals/:approvalId/events", {
+        preHandler: founderPrivateSiteGuard,
+        schema: {
+          params: {
+            type: "object", additionalProperties: false, required: ["approvalId"],
+            properties: { approvalId: { type: "string", format: "uuid" } },
+          },
+        },
+      }, async (request, reply) => {
+        try {
+          const context = await dependencies.founderWorkspaceContextProvider!.load();
+          const events = await dependencies.founderApprovals!.events(context, request.params.approvalId);
+          if (!events) return reply.code(404).send({ error: { code: "NOT_FOUND", message: "Approval request was not found.", requestId: request.id } });
+          return { events };
+        } catch {
+          return reply.code(503).send({ error: { code: "FOUNDER_APPROVALS_UNAVAILABLE", message: "Approval history is temporarily unavailable.", requestId: request.id } });
+        }
+      });
+
+      app.post<{
+        Body: {
+          approvalId: string;
+          expectedVersion: number;
+          command: Extract<FounderApprovalCommand, { type: "decide" | "revoke" }>;
+        };
+      }>("/api/v1/approvals", {
+        preHandler: founderPrivateSiteGuard,
+        schema: {
+          body: {
+            type: "object", additionalProperties: false,
+            required: ["approvalId", "expectedVersion", "command"],
+            properties: {
+              approvalId: { type: "string", format: "uuid" },
+              expectedVersion: { type: "integer", minimum: 0 },
+              command: {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  type: { type: "string", enum: ["decide", "revoke"] },
+                  outcome: { type: "string", enum: ["approved", "rejected", "changes_requested"] },
+                  reason: { anyOf: [{ type: "string", maxLength: 2000 }, { type: "null" }] },
+                  findings: { type: "array", maxItems: 50, items: { type: "string", minLength: 1, maxLength: 2000 } },
+                },
+                required: ["type"],
+              },
+            },
+          },
+        },
+      }, async (request, reply) => {
+        try {
+          const context = await dependencies.founderWorkspaceContextProvider!.load();
+          const result = await dependencies.founderApprovals!.decide(
+            context,
+            request.body.approvalId,
+            request.body.expectedVersion,
+            request.body.command,
+          );
+          if (!result) return reply.code(404).send({ error: { code: "NOT_FOUND", message: "Approval request was not found.", requestId: request.id } });
+          if (!result.ok) {
+            return reply.code(result.code === "version_conflict" ? 409 : 400).send({
+              error: { code: result.code.toUpperCase(), message: result.message, requestId: request.id },
+            });
+          }
+          return { approval: result.approval, event: result.event };
+        } catch (error) {
+          return reply.code(error instanceof TypeError ? 400 : 503).send({
+            error: {
+              code: error instanceof TypeError ? "VALIDATION_ERROR" : "FOUNDER_APPROVALS_UNAVAILABLE",
+              message: error instanceof Error && error instanceof TypeError
+                ? error.message
+                : "The Founder approval decision could not be stored.",
+              requestId: request.id,
+            },
+          });
+        }
+      });
+    } else {
+      app.get("/api/v1/approvals", { preHandler: founderPrivateSiteGuard }, async (_request, reply) => reply.code(503).send({
+        error: { code: "FOUNDER_APPROVALS_NOT_CONFIGURED", message: "Founder actor-based approvals are not configured.", requestId: _request.id },
+      }));
+      app.post("/api/v1/approvals", { preHandler: founderPrivateSiteGuard }, async (_request, reply) => reply.code(503).send({
+        error: { code: "FOUNDER_APPROVALS_NOT_CONFIGURED", message: "Founder actor-based approvals are not configured.", requestId: _request.id },
+      }));
+    }
   } else {
     const unavailable = (request: FastifyRequest, reply: FastifyReply) => reply.code(503).send({
       error: {
@@ -650,6 +774,8 @@ export function buildApiApp(dependencies: ApiDependencies): FastifyInstance {
       app.get("/api/v1/personal-planner", unavailable);
       app.put("/api/v1/personal-planner", unavailable);
     }
+    app.get("/api/v1/approvals", unavailable);
+    app.post("/api/v1/approvals", unavailable);
   }
 
   return app;

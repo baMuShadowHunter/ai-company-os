@@ -19,6 +19,6 @@ DATABASE_URL="postgresql://postgres:postgres@127.0.0.1:5432/$DB" \
 "${PSQL[@]}" < db/proof/012-owner-session-migration-assertions.sql
 
 DATABASE_URL="postgresql://company_os_backend:owner-session-proof@127.0.0.1:5432/$DB" \
-  node --test test/postgres/owner-session-store.integration.test.mjs
+  node --test test/postgres/owner-session-store.proof.test.mjs
 
 echo "Planner persistence/CAS and private owner-session schema, role and RLS proofs passed."

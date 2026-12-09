@@ -372,3 +372,53 @@ The CLI export is an **application logical export**, not a full Supabase project
 - Verify from both approved devices over mobile data and verify denial from a non-approved device. Do not import personal records until those tests pass.
 
 These helpers do not provision a paid VM, change the Supabase plan, apply a database migration, import personal browser data, configure Vercel Production, create public DNS, or enable Tailscale Funnel. The user must run them on the selected Windows host; no host or tailnet is remotely controlled by this repository.
+
+
+
+## 2026-12-09 final release reconciliation — main merged; current Vercel app is visible but not persistent
+
+This section supersedes earlier statements in this historical investigation that the current Vercel Production alias returns 404 or that Vercel has no API functions.
+
+### Repository and CI
+
+- Founder MVP merge PR [#39](https://github.com/baMuShadowHunter/ai-company-os/pull/39) was squash-merged into `main` at `60f421c8d8d1ccce59418541b96475a73dcf613e`. The clean snapshot avoids importing the divergent 800-commit old feature history. The old PR #25 was closed as superseded.
+- Current application/test source is in `main`. Latest fully validated main application/security tree is `83b7cdd16690a77d55d0459fcba782f6fd2050da`; current main later adds documentation-only updates.
+- GitHub Actions [run #48277345032 (run 710)](https://github.com/baMuShadowHunter/ai-company-os/actions/runs/48277345032) completed successfully on exact SHA `83b7cdd...`. It passed dependency audit, TypeScript, React production build, all API/domain tests, 19 browser/accessibility specs, principal/tenant PostgreSQL proofs, the new forced-RLS permission-catalog proof, Founder schema/document/approval proofs, authorization races and PostgreSQL transaction tests.
+
+### Current Vercel Production deployment — latest live read-only check
+
+- Project: `ai-company-os`, `prj_1M65m5s2ouwuSdu2qE9PfrS87RwR`.
+- Latest inspected Production deployment: `dpl_EtjrwsBcdXPRzDkPp4v7WBF8v1rp`, [deployment URL](https://ai-company-qc0rbp0tu-bamu2.vercel.app/), built from main commit `4af4567bad1419948b5aa097c0c5313f0346a32a`.
+- Production aliases verified: `https://ai-company-os-kappa-three.vercel.app/`, `https://ai-company-os-bamu2.vercel.app/`, and `https://ai-company-os-git-main-bamu2.vercel.app/`.
+- On the first two aliases, `/` and `/app/` returned HTTP **200**. The React UI assets are therefore being served. The three Node API routes `/api/v1/workspace`, `/api/v1/personal-planner` and `/api/v1/approvals` return HTTP **503** with `FOUNDER_DATABASE_NOT_CONFIGURED`. This is the expected fail-closed behavior while the server-only database URL is absent.
+- The deployed commit and current validated main source tree differ only in metadata/docs, host/export helper scripts, the permission-catalog RLS migration, workflow and its proof tests; the application UI/API source files are unchanged.
+- Vercel project metadata still reports `live=false`, environment inventory `envs=[]` / `hiddenProductionEnvCount=0`, SSO scope `all_except_custom_domains`, password protection disabled and trusted-IP restriction disabled.
+- **Conclusion:** a Vercel Production target exists and the UI/API function routes are deployed. It is not a usable persistent workspace: API calls return 503, it is not the chosen private-device gateway, and neither the deployment's protection nor Vercel SSO has been acceptance-tested as the required laptop/phone allowlist. Do not enter private Founder data or promote this into the private-access role.
+
+### Live Supabase and permission-catalog security
+
+- Live project `AICompany` (`maibjtwdqsjxpprpdcma`) is healthy, Postgres 17, region `ap-southeast-2`, and still has exactly the original 8 applied migrations through `20261204100734 align_application_permissions`. No `company_os` schema or Founder workspace, Planner, document or approval tables are installed.
+- The repository contains four new migrations: `20261209000100` Founder foundation, `20261209000200` workspace document, `20261209000300` typed-actor approval and `20261209000400` permission-catalog RLS hardening. None is applied to live Supabase.
+- Live `public.permission_catalog` has RLS disabled and no policies. A fresh read-only privilege check confirmed SELECT is granted only to `company_os_runtime`; `anon`, `authenticated`, `service_role` and `company_os_backend` have no table privileges. The Supabase security advisor nevertheless flags the disabled RLS as critical. No direct browser read was demonstrated, but the missing RLS remains a defence-in-depth issue.
+- The new migration `20261209000400_permission_catalog_rls_hardening.sql` enables **and forces** RLS, adds a SELECT-only `USING (true)` policy for the non-login `company_os_runtime` role, reasserts no direct grants for browser/service/backend roles, and preserves runtime read-only access.
+- Isolated CI proof `scripts/test-permission-catalog-rls.sh` verifies that runtime can read, browser/service/backend login roles cannot read, and runtime cannot write. It passed in main CI run #48277345032. The live migration has not been applied; do not conflate isolated proof with live remediation.
+
+### Backup scope and the Windows host helpers
+
+- The Supabase organisation is on the Free plan. Supabase's current backup guide recommends CLI exports for Free projects; automatic daily managed backups are for paid plans. [Supabase Database Backups](https://supabase.com/docs/guides/platform/backups).
+- `scripts/export-supabase-app-snapshot.ps1` exports roles/schema/data with SHA-256 hashes to `$HOME\CompanyOS-Backups` and protects the directory/files with a current-user-only Windows ACL. The manifest deliberately says it is **not** a full physical Supabase project backup or restore proof.
+- The Supabase CLI's documented `db dump` excludes the managed `auth`, `storage` and extension-created schemas. Live read-only inventory showed one existing Auth user and identity, one Storage bucket, and zero Storage objects. Those managed components are outside the helper's export; the helper alone is insufficient for calling backup/restore complete.
+- No backup has yet been exported by the user, copied off-device, restored to a disposable database, or reconciled against live row counts. No production schema change has been performed.
+- `scripts/start-private-host.ps1` requires Windows PowerShell 7, a clean checkout of `main`, Docker Desktop, and a locally entered restricted `company_os_backend` TLS database URL. It writes a gitignored `.env.production` with current-user-only ACL, proves Compose binds exactly `127.0.0.1:4317`, starts the container, and checks the Founder workspace API. It intentionally does not run migrations.
+- `scripts/enable-private-serve.ps1` checks the live local workspace API, loopback port binding and Tailscale connection; it then requires the operator to confirm the private device policy before configuring Tailscale Serve. It never enables Funnel.
+- These scripts have **not** been run on the user's PC. No Tailscale tailnet, device approval, ACL/grant, laptop/phone enrollment, non-approved-device denial or remote HTTPS acceptance test exists yet.
+
+### Remaining order — no more speculative deployment retries
+
+1. On the selected Windows host, export the application logical snapshot using the helper, then establish a complete recovery path for managed Auth/Storage schemas and any necessary object/config metadata. Retain a protected off-device copy and prove restore to a disposable target; a local hash alone is not a restore proof.
+2. Independently review the four pending migrations against the now-confirmed live schema. After backup/recovery and explicit approval, apply only the intended additive Founder/security migrations. Verify live tables, RLS, grants, bootstrap and row counts.
+3. Create/configure the restricted `company_os_backend` TLS URL locally (never in ChatGPT, Git or browser variables). Run `pwsh -File scripts/start-private-host.ps1` on the Windows host and verify the database-backed local API returns HTTP 200.
+4. Configure Tailscale device approval and a least-privilege tailnet policy that allows only the Founder user and the approved host/laptop/phone devices. Then run `pwsh -File scripts/enable-private-serve.ps1`.
+5. From both approved devices over mobile data, verify HTTPS and shared records. From an unapproved device, verify access is denied. Then test first import, GET/PUT, Planner writes, expected-version conflicts, approvals and backup/restore before normal use.
+
+**Final status:** code is merged to `main` and the current main test pipeline is green. The latest Vercel Production URL serves the UI but has no database-backed persistence. Production service is not complete until the live DB schema/credential, full backup/restore and private Windows-host/Tailscale acceptance gates pass.

@@ -94,7 +94,7 @@ export function PersonalPlanner() {
     setLoading(true);
     setError("");
     try {
-      const response = await fetch("/api/v1/personal-planner", { headers, cache: "no-store", credentials: "same-origin" });
+      const response = await fetch("/api/v1/personal-planner", { headers, cache: "no-store", credentials: "omit" });
       if (!response.ok) throw new Error(await readError(response));
       const result = await response.json() as { document: PlannerDocument };
       setDocument(result.document);
@@ -127,7 +127,7 @@ export function PersonalPlanner() {
       const response = await fetch("/api/v1/personal-planner", {
         method: "PUT",
         headers,
-        credentials: "same-origin",
+        credentials: "omit",
         body: JSON.stringify({ expectedVersion: document.version, items: nextItems }),
       });
       if (response.status === 409) {

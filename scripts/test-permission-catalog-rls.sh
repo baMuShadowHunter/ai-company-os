@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-: "\${POSTGRES_CONTAINER_ID:?POSTGRES_CONTAINER_ID must identify the PostgreSQL service container}"
+: "${POSTGRES_CONTAINER_ID:?POSTGRES_CONTAINER_ID must identify the PostgreSQL service container}"
 
 DB=ai_company_os_permission_catalog_rls_proof
 docker exec "$POSTGRES_CONTAINER_ID" dropdb --if-exists -U postgres "$DB"
 docker exec "$POSTGRES_CONTAINER_ID" createdb -U postgres "$DB"
 PSQL=(docker exec -i "$POSTGRES_CONTAINER_ID" psql -X -v ON_ERROR_STOP=1 -U postgres -d "$DB")
 
-"\${PSQL[@]}" <<'SQL'
+"${PSQL[@]}" <<'SQL'
 CREATE ROLE company_os_runtime NOLOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS;
 CREATE ROLE company_os_backend LOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS;
 GRANT company_os_runtime TO company_os_backend;
@@ -30,9 +30,9 @@ REVOKE ALL PRIVILEGES ON TABLE public.permission_catalog
 GRANT SELECT ON TABLE public.permission_catalog TO company_os_runtime;
 SQL
 
-"\${PSQL[@]}" < supabase/migrations/20261209000400_permission_catalog_rls_hardening.sql
+"${PSQL[@]}" < supabase/migrations/20261209000400_permission_catalog_rls_hardening.sql
 
-"\${PSQL[@]}" <<'SQL'
+"${PSQL[@]}" <<'SQL'
 DO $assertions$
 DECLARE
   relation_id oid := 'public.permission_catalog'::regclass;
@@ -62,7 +62,7 @@ $assertions$;
 SQL
 
 # Backend must explicitly assume the non-login runtime role to read.
-"\${PSQL[@]}" <<'SQL'
+"${PSQL[@]}" <<'SQL'
 BEGIN;
 SET LOCAL ROLE company_os_backend;
 SET LOCAL ROLE company_os_runtime;
@@ -83,7 +83,7 @@ expect_sql_failure() {
   local expected="$2"
   local output
   output="$(mktemp)"
-  if "\${PSQL[@]}" < "$file" >"$output" 2>&1; then
+  if "${PSQL[@]}" < "$file" >"$output" 2>&1; then
     echo "Expected SQL failure but command succeeded: $file"
     cat "$output"
     rm -f "$output"

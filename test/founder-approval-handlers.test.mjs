@@ -61,6 +61,26 @@ test("Founder POST rejects cross-origin writes before resolving identity or touc
  assert.deepEqual(fake.calls,[]);
 });
 
+test("Founder POST rejects oversized decision reasons and findings",async()=>{
+ const fake=setup();
+ const oversizedBodies=[
+  {approvalId,expectedVersion:0,command:{type:"decide",outcome:"rejected",reason:"x".repeat(2001),findings:[]}},
+  {approvalId,expectedVersion:0,command:{type:"decide",outcome:"changes_requested",reason:"Review required",findings:["x".repeat(2001)]}},
+  {approvalId,expectedVersion:0,command:{type:"decide",outcome:"changes_requested",reason:"Review required",findings:Array.from({length:51},()=> "Finding")}},
+  {approvalId,expectedVersion:0,command:{type:"revoke",reason:" "}},
+ ];
+ for(const body of oversizedBodies){
+  const response=await fake.handlers.POST(new Request("https://company-os.test/api/v1/approvals",{
+   method:"POST",
+   headers:{origin:"https://company-os.test",host:"company-os.test","content-type":"application/json"},
+   body:JSON.stringify(body)
+  }));
+  assert.equal(response.status,400);
+  assert.equal((await response.json()).error.code,"VALIDATION_ERROR");
+ }
+ assert.equal(fake.calls.some(x=>x.op==="decide"),false);
+});
+
 test("browser approval endpoint does not expose AI request or system consumption commands",async()=>{
  const fake=setup();
  for(const body of [

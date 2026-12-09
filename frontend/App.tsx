@@ -40,17 +40,33 @@ export default function App() {
   const [workspace, setWorkspace] = useState(() => readInitial());
   const [notice, setNotice] = useState("");
   const [ownerActor, setOwnerActor] = useState<{ principalId: string; principalKind: string } | null>(null);
+  const [ownerSessionChecked, setOwnerSessionChecked] = useState(false);
   useEffect(() => {
     let active = true;
     fetch("/api/v1/auth/session", { credentials: "same-origin", cache: "no-store" })
       .then(async (response) => {
+        if (response.status === 401) {
+          window.location.replace("/login");
+          throw new Error("The owner session expired.");
+        }
         if (!response.ok) throw new Error("The owner session could not be verified.");
         return await response.json() as { authenticated: boolean; actor?: { principalId: string; principalKind: string } };
       })
       .then((result) => { if (active && result.authenticated && result.actor) setOwnerActor(result.actor); })
-      .catch(() => { if (active) setOwnerActor(null); });
+      .catch(() => { if (active) setOwnerActor(null); })
+      .finally(() => { if (active) setOwnerSessionChecked(true); });
     return () => { active = false; };
   }, []);
+  const signOutOwner = async () => {
+    try {
+      const response = await fetch("/api/v1/auth/logout", { method: "POST", credentials: "same-origin", cache: "no-store" });
+      if (!response.ok && response.status !== 401) throw new Error("Sign-out could not be completed.");
+      setOwnerActor(null);
+      window.location.replace("/login");
+    } catch {
+      setNotice("Sign-out could not be completed. Your current session may still be active.");
+    }
+  };
   const [restorePreview, setRestorePreview] = useState<{ fileName: string; state: WorkspaceState } | null>(null);
   const [formKind, setFormKind] = useState<FormKind | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -265,7 +281,7 @@ export default function App() {
       </aside>
       <main className="main-area">
         <header className="topbar"><div><div className="eyebrow">FOUNDER / CEO</div><h1>{heading}</h1></div>
-          <div className="top-actions"><span className="local-pill"><span className="state-dot" /> Private owner workspace</span><button className="button secondary" onClick={exportBackup}>Backup</button>
+          <div className="top-actions"><span className="local-pill"><span className="state-dot" /> Private owner workspace</span>{ownerActor && <button className="button secondary" onClick={() => void signOutOwner}>Sign out</button>}<button className="button secondary" onClick={exportBackup}>Backup</button>
             <button className="button primary" onClick={() => { setView("tasks"); openForm("task"); }}>＋ Capture work</button></div>
         </header>
         {notice && <div className="notice" role="status"><span>{notice}</span><button onClick={() => setNotice("")} aria-label="Dismiss notice">×</button></div>}
@@ -310,7 +326,17 @@ export default function App() {
           <section className="panel"><div className="panel-heading"><div><h3>Open task queue</h3><p>{openTasks.length} unfinished task records</p></div></div>{openTasks.length ? <TaskTable tasks={sortedTasks.filter((task) => task.status !== "done")} projectName={projectName} onEdit={(id) => { setView("tasks"); openForm("task", id); }} onStatusChange={changeTaskStatus} /> : <Empty title="Your queue is clear" detail="No open tasks are recorded in this workspace." />}</section>
         </section>}
 
-        {view === "planner" && <section className="view-content"><PersonalPlanner /></section>}
+        {view === "planner" && <section className="view-content">
+          {ownerActor
+            ? <PersonalPlanner />
+            : <section className="panel planner-connect-prompt">
+                <span className="eyebrow">PRIVATE · CROSS-DEVICE PLANNER</span>
+                <h2>Personal Planner</h2>
+                {!ownerSessionChecked
+                  ? <p role="status">Checking your owner session…</p>
+                  : <><p>The shared Planner requires your private owner session and the server database. Sign in to your private HTTPS Company OS to use the same tasks, events, reminders and notes on your laptop and phone.</p><a className="button primary" href="/login">Sign in to your private workspace</a></>}
+              </section>}
+        </section>}
 
         {view === "projects" && <section className="view-content"><div className="welcome-row"><div><p className="eyebrow">PORTFOLIO</p><h2>Projects</h2><p className="subheading">Keep every product, initiative and internal project visible.</p></div><button className="button primary" onClick={() => openForm("project")}>＋ New project</button></div>
           {formKind === "project" && <ProjectForm key={editingProject?.id ?? "new-project"} initial={editingProject} onSave={saveProject} onCancel={closeForm} />}

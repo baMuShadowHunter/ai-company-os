@@ -18,9 +18,9 @@ function Set-PrivateWindowsAcl {
     param([Parameter(Mandatory)][string]$Path, [switch]$Directory)
     $identity = [System.Security.Principal.WindowsIdentity]::GetCurrent()
     $acl = if ($Directory) {
-        New-Object System.Security.AccessControl.DirectorySecurity
+        [System.Security.AccessControl.DirectorySecurity]::new()
     } else {
-        New-Object System.Security.AccessControl.FileSecurity
+        [System.Security.AccessControl.FileSecurity]::new()
     }
     $acl.SetOwner($identity.User)
     $acl.SetAccessRuleProtection($true, $false)
@@ -31,7 +31,7 @@ function Set-PrivateWindowsAcl {
     } else {
         [System.Security.AccessControl.InheritanceFlags]::None
     }
-    $rule = New-Object System.Security.AccessControl.FileSystemAccessRule(
+    $rule = [System.Security.AccessControl.FileSystemAccessRule]::new(
         $identity.User, $rights, $inheritance,
         [System.Security.AccessControl.PropagationFlags]::None,
         [System.Security.AccessControl.AccessControlType]::Allow

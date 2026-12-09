@@ -78,7 +78,7 @@ function readInitial() {
 export default function App() {
   const [view, setView] = useState<View>("overview");
   const [workspace, setWorkspace] = useState(() => readInitial());
-  const initialWorkspaceRef = useRef(workspace.state);
+  const workspaceStateRef = useRef(workspace.state);
   const initialRecoveryRef = useRef(workspace.recovery !== null);
   const [cloud, setCloud] = useState<CloudWorkspaceState>({ status: "checking", version: 0, document: null });
   const [notice, setNotice] = useState("");
@@ -105,7 +105,7 @@ export default function App() {
           setCloud({ status: "needs-import", version: 0, document: null });
           return;
         }
-        const localState = initialWorkspaceRef.current;
+        const localState = workspaceStateRef.current;
         const cloudDocument = result.document;
         if (!initialRecoveryRef.current && JSON.stringify(localState) === JSON.stringify(cloudDocument.state)) {
           try { window.localStorage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(cloudDocument.state)); } catch { /* Cloud remains canonical even if the local cache cannot be refreshed. */ }
@@ -181,6 +181,7 @@ export default function App() {
       setNotice("Could not save a safety copy in this browser. Your previous saved data has not been intentionally replaced. " + (error instanceof Error ? error.message : ""));
       return false;
     }
+    workspaceStateRef.current = next;
     setWorkspace({ state: next, recovery: null });
 
     if (cloud.status !== "linked") {
@@ -218,7 +219,7 @@ export default function App() {
         setCloud({ status: "needs-import", version: 0, document: null });
         return;
       }
-      if (!workspace.recovery && JSON.stringify(workspace.state) === JSON.stringify(result.document.state)) {
+      if (!workspace.recovery && JSON.stringify(workspaceStateRef.current) === JSON.stringify(result.document.state)) {
         try { window.localStorage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(result.document.state)); } catch { /* Keep the verified cloud copy available in memory. */ }
         setWorkspace({ state: result.document.state, recovery: null });
         setCloud({ status: "linked", version: result.document.version, document: result.document });
@@ -259,6 +260,7 @@ export default function App() {
     download("company-os-local-before-cloud-switch-" + today + ".json", backupEnvelope(state));
     try {
       window.localStorage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(cloud.document.state));
+      workspaceStateRef.current = cloud.document.state;
       setWorkspace({ state: cloud.document.state, recovery: null });
       setCloud({ status: "linked", version: cloud.document.version, document: cloud.document });
       setNotice("This browser is now using the cloud workspace. Your previous browser copy was downloaded as a backup.");
@@ -413,7 +415,9 @@ export default function App() {
       if (cloud.status === "linked") {
         const saved = await writeCloudWorkspace(cloud.version, restorePreview.state);
         window.localStorage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(restorePreview.state));
-        setWorkspace({ state: restorePreview.state, recovery: null });
+        workspaceStateRef.current = restorePreview.state;
+        workspaceStateRef.current = restorePreview.state;
+      setWorkspace({ state: restorePreview.state, recovery: null });
         setCloud({ status: "linked", version: saved.version, document: saved });
         setRestorePreview(null);
         setNotice("Backup restored to the private cloud workspace. The previous browser copy was downloaded.");
@@ -432,7 +436,9 @@ export default function App() {
     if (!workspace.recovery || !window.confirm("Permanently clear this browser's saved Company OS value and start a new empty workspace? Export the original value first if it is available. This cannot be undone.")) return;
     try {
       window.localStorage.removeItem(WORKSPACE_STORAGE_KEY);
-      setWorkspace(readWorkspace(window.localStorage));
+      const reset = readWorkspace(window.localStorage);
+      workspaceStateRef.current = reset.state;
+      setWorkspace(reset);
       if (cloud.status === "linked") setCloud({ status: "conflict", version: cloud.version, document: cloud.document });
       setNotice("A new empty browser workspace is ready. The cloud copy, if any, has not been changed.");
     } catch (error) { setNotice("The saved value could not be reset. " + (error instanceof Error ? error.message : "")); }

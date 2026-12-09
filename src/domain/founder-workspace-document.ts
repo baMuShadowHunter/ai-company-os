@@ -23,7 +23,7 @@ export interface FounderWorkspaceDocumentRecord {
 
 const COLLECTIONS = ["projects", "tasks", "people", "decisions", "plans"] as const;
 const MAX_RECORDS_PER_COLLECTION = 10000;
-const MAX_WORKSPACE_BYTES = 8 * 1024 * 1024;
+const MAX_WORKSPACE_BYTES = 4 * 1024 * 1024;
 
 export type FounderWorkspaceStateValidation =
   | { readonly ok: true; readonly state: FounderWorkspaceState; readonly serialized: string }
@@ -93,7 +93,7 @@ export function validateFounderWorkspaceState(
     return { ok: false, message: "Workspace state could not be serialized as JSON." };
   }
   if (Buffer.byteLength(serialized, "utf8") > MAX_WORKSPACE_BYTES) {
-    return { ok: false, message: "Workspace state exceeds the 8 MiB storage limit." };
+    return { ok: false, message: "Workspace state exceeds the 4 MiB storage limit." };
   }
 
   return {

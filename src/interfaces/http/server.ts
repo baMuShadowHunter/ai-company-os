@@ -5,6 +5,7 @@ import { PostgresWorkforceProfileRepository } from "../../infrastructure/postgre
 import { PostgresWorkforceRequisitionRepository } from "../../infrastructure/postgres/workforce-requisition-repository.ts";
 import { PostgresWorkforceHiringAuthorization } from "../../infrastructure/postgres/postgres-workforce-hiring-authorization.ts";
 import { FounderWorkspaceAuthorization } from "../../infrastructure/authorization/founder-workspace-authorization.ts";
+import { PostgresOrganizationAuthorization } from "../../infrastructure/postgres/postgres-organization-authorization.ts";
 import { PostgresProjectRepository } from "../../infrastructure/postgres/project-repository.ts";
 import { PostgresTaskRepository } from "../../infrastructure/postgres/task-repository.ts";
 import { PostgresPersonalPlannerRepository } from "../../infrastructure/postgres/personal-planner-repository.ts";
@@ -55,7 +56,7 @@ let approvals: ApprovalService | undefined;
 let importReconciliation: WorkspaceImportReconciliationService | undefined;
 let personalPlanner: PersonalPlannerService | undefined;
 if (runtimeConfig && pool) {
-  const authorization = ownerWorkspaceAuthorization ?? new FounderWorkspaceAuthorization({ workspaceId: runtimeConfig!.founderWorkspaceId!, ownerPrincipalId: runtimeConfig!.founderPrincipalId! });
+  const authorization = ownerWorkspaceAuthorization ?? new PostgresOrganizationAuthorization(pool);
   projects = new ProjectService({ authorization, repository: new PostgresProjectRepository(pool), ids: { next: () => randomUUID() }, clock: { now: () => new Date().toISOString() } });
   tasks = new TaskService({ authorization, repository: new PostgresTaskRepository(pool), ids: { next: () => randomUUID() }, clock: { now: () => new Date().toISOString() } });
   approvals = new ApprovalService({ authorization, repository: new PostgresApprovalRepository(pool), ids: { next: () => randomUUID() }, clock: { now: () => new Date().toISOString() } });

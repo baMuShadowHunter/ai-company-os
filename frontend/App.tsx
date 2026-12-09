@@ -191,6 +191,11 @@ export default function App() {
 
     try {
       const saved = await writeCloudWorkspace(cloud.version, next);
+      if (workspaceStateRef.current !== next) {
+        setCloud({ status: "conflict", version: saved.version, document: saved });
+        setNotice("An earlier browser snapshot reached the cloud while a newer local edit was made. The newer edit is preserved here; review the two copies before syncing again.");
+        return true;
+      }
       setCloud({ status: "linked", version: saved.version, document: saved });
       setNotice("Saved to the private cloud workspace and cached in this browser.");
       return true;
@@ -198,11 +203,17 @@ export default function App() {
       if (error instanceof Error && "currentVersion" in error) {
         try {
           const latest = await requestCloudWorkspace();
-          setCloud({ status: "conflict", version: latest.version, document: latest.document });
+          if (latest.document && JSON.stringify(workspaceStateRef.current) === JSON.stringify(latest.document.state)) {
+            setCloud({ status: "linked", version: latest.version, document: latest.document });
+            setNotice("The latest browser changes are already present in the cloud workspace.");
+          } else {
+            setCloud({ status: "conflict", version: latest.version, document: latest.document });
+            setNotice("Saved only in this browser. The cloud changed on another device; review the local and cloud copies before syncing again.");
+          }
         } catch {
           setCloud({ status: "conflict", version: cloud.version, document: cloud.document });
+          setNotice("Saved only in this browser. The cloud changed on another device; review the local and cloud copies before syncing again.");
         }
-        setNotice("Saved only in this browser. The cloud changed on another device; review the local and cloud copies before syncing again.");
       } else {
         setCloud({ status: "unavailable", version: cloud.version, document: cloud.document, reason: error instanceof Error ? error.message : "Cloud update failed." });
         setNotice("Saved in this browser, but the cloud update failed. Your local copy is preserved; refresh cloud status before trying again.");
@@ -239,8 +250,14 @@ export default function App() {
       counts[0] + " projects, " + counts[1] + " tasks, " + counts[2] + " workforce profiles, " +
       counts[3] + " decisions and " + counts[4] + " plans. A safety backup will be downloaded first.")) return;
     download("company-os-pre-cloud-import-" + today + ".json", backupEnvelope(state));
+    const importSnapshot = state;
     try {
-      const saved = await writeCloudWorkspace(0, state);
+      const saved = await writeCloudWorkspace(0, importSnapshot);
+      if (workspaceStateRef.current !== importSnapshot) {
+        setCloud({ status: "conflict", version: saved.version, document: saved });
+        setNotice("The uploaded snapshot is saved in the cloud, but this browser changed during upload. The newer local edits are preserved; review both copies before syncing.");
+        return;
+      }
       setCloud({ status: "linked", version: saved.version, document: saved });
       setNotice("Browser workspace uploaded to the private cloud. Existing IDs and unrecognized record fields were preserved.");
     } catch (error) {
@@ -273,8 +290,14 @@ export default function App() {
     if (!cloud.document || cloud.status !== "conflict" || workspace.recovery) return;
     if (!window.confirm("Replace the current cloud workspace with this browser's copy? The cloud copy will be downloaded as a backup first. This replaces all five cloud collections.")) return;
     download("company-os-cloud-before-local-replacement-" + today + ".json", backupEnvelope(cloud.document.state));
+    const browserSnapshot = state;
     try {
-      const saved = await writeCloudWorkspace(cloud.version, state);
+      const saved = await writeCloudWorkspace(cloud.version, browserSnapshot);
+      if (workspaceStateRef.current !== browserSnapshot) {
+        setCloud({ status: "conflict", version: saved.version, document: saved });
+        setNotice("The selected browser snapshot reached the cloud, but a newer local edit remains. Review the two copies before syncing.");
+        return;
+      }
       setCloud({ status: "linked", version: saved.version, document: saved });
       setNotice("The cloud workspace was updated from this browser's copy. The previous cloud snapshot was downloaded.");
     } catch (error) {
@@ -416,8 +439,7 @@ export default function App() {
         const saved = await writeCloudWorkspace(cloud.version, restorePreview.state);
         window.localStorage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(restorePreview.state));
         workspaceStateRef.current = restorePreview.state;
-        workspaceStateRef.current = restorePreview.state;
-      setWorkspace({ state: restorePreview.state, recovery: null });
+        setWorkspace({ state: restorePreview.state, recovery: null });
         setCloud({ status: "linked", version: saved.version, document: saved });
         setRestorePreview(null);
         setNotice("Backup restored to the private cloud workspace. The previous browser copy was downloaded.");

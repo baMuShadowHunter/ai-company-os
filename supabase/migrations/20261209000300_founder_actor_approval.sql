@@ -127,6 +127,16 @@ CREATE INDEX IF NOT EXISTS company_os_approval_requester_idx
 CREATE INDEX IF NOT EXISTS company_os_approval_events_timeline_idx
   ON company_os.approval_events(workspace_id, approval_request_id, new_version);
 
+CREATE UNIQUE INDEX IF NOT EXISTS company_os_one_system_actor_per_workspace
+  ON company_os.actors(workspace_id)
+  WHERE actor_kind = 'system';
+
+INSERT INTO company_os.actors (workspace_id, actor_kind, display_name, status)
+SELECT workspace.id, 'system', 'Company OS system', 'active'
+  FROM company_os.workspaces AS workspace
+ WHERE workspace.singleton_key IS TRUE
+ON CONFLICT (workspace_id) WHERE actor_kind = 'system' DO NOTHING;
+
 CREATE OR REPLACE FUNCTION company_os.reject_approval_evidence_mutation()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -356,7 +366,9 @@ CREATE CONSTRAINT TRIGGER company_os_approval_requests_transition_evidence
   DEFERRABLE INITIALLY DEFERRED
   FOR EACH ROW EXECUTE FUNCTION company_os.assert_approval_transition_evidence();
 
-RESET ROLE;
+-- Re-enter the private schema owner for RLS, policies and grants. The
+-- migration-runner membership was deliberately revoked after initial setup.
+SET ROLE company_os_schema_owner;
 
 ALTER TABLE company_os.approval_requests ENABLE ROW LEVEL SECURITY;
 ALTER TABLE company_os.approval_requests FORCE ROW LEVEL SECURITY;
@@ -434,8 +446,8 @@ CREATE POLICY company_os_runtime_approval_event_owner
     )
   );
 
-REVOKE ALL ON ALL TABLES IN SCHEMA company_os
-  FROM PUBLIC, anon, authenticated, service_role, company_os_backend;
+REVOKE ALL ON company_os.approval_requests, company_os.approval_payload_snapshots, company_os.approval_events
+  FROM PUBLIC, anon, authenticated, service_role, company_os_backend, company_os_runtime;
 GRANT SELECT, INSERT, UPDATE ON company_os.approval_requests TO company_os_runtime;
 GRANT SELECT, INSERT ON company_os.approval_payload_snapshots, company_os.approval_events TO company_os_runtime;
 REVOKE UPDATE, DELETE ON company_os.approval_payload_snapshots, company_os.approval_events FROM company_os_runtime;
@@ -447,3 +459,5 @@ COMMENT ON TABLE company_os.approval_payload_snapshots IS
   'Immutable canonical action payload snapshots bound to exact action, target, policy and SHA-256 digest.';
 COMMENT ON TABLE company_os.approval_events IS
   'Append-only, immutable Founder/AI/system actor transition events, one per approval version.';
+
+RESET ROLE;

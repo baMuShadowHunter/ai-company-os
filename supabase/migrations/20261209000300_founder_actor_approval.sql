@@ -22,6 +22,7 @@ BEGIN
 END;
 $roles$;
 
+GRANT company_os_schema_owner TO postgres;
 SET ROLE company_os_schema_owner;
 
 CREATE TABLE IF NOT EXISTS company_os.approval_requests (
@@ -366,10 +367,7 @@ CREATE CONSTRAINT TRIGGER company_os_approval_requests_transition_evidence
   DEFERRABLE INITIALLY DEFERRED
   FOR EACH ROW EXECUTE FUNCTION company_os.assert_approval_transition_evidence();
 
--- Re-enter the private schema owner for RLS, policies and grants. The
--- migration-runner membership was deliberately revoked after initial setup.
-SET ROLE company_os_schema_owner;
-
+-- Keep all subsequent policy and grant changes under the private schema owner.
 ALTER TABLE company_os.approval_requests ENABLE ROW LEVEL SECURITY;
 ALTER TABLE company_os.approval_requests FORCE ROW LEVEL SECURITY;
 ALTER TABLE company_os.approval_payload_snapshots ENABLE ROW LEVEL SECURITY;
@@ -452,6 +450,10 @@ GRANT SELECT, INSERT, UPDATE ON company_os.approval_requests TO company_os_runti
 GRANT SELECT, INSERT ON company_os.approval_payload_snapshots, company_os.approval_events TO company_os_runtime;
 REVOKE UPDATE, DELETE ON company_os.approval_payload_snapshots, company_os.approval_events FROM company_os_runtime;
 REVOKE DELETE ON company_os.approval_requests FROM company_os_runtime;
+REVOKE ALL ON FUNCTION company_os.current_founder_approval_actor_kind(uuid, uuid)
+  FROM PUBLIC, anon, authenticated, service_role, company_os_backend;
+GRANT EXECUTE ON FUNCTION company_os.current_founder_approval_actor_kind(uuid, uuid)
+  TO company_os_runtime;
 
 COMMENT ON TABLE company_os.approval_requests IS
   'Founder-only approval lifecycle state keyed by singleton workspace and typed actor identities; no organizations, principals or membership records.';
@@ -459,5 +461,8 @@ COMMENT ON TABLE company_os.approval_payload_snapshots IS
   'Immutable canonical action payload snapshots bound to exact action, target, policy and SHA-256 digest.';
 COMMENT ON TABLE company_os.approval_events IS
   'Append-only, immutable Founder/AI/system actor transition events, one per approval version.';
+
+RESET ROLE;
+REVOKE company_os_schema_owner FROM postgres;
 
 RESET ROLE;

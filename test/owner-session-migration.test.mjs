@@ -15,7 +15,7 @@ test("owner session migration stores only opaque token digests in a private sche
     "TO company_os_backend",
     "GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE app_private.owner_sessions TO company_os_backend",
   ]) assert.ok(sql.includes(fragment), "missing owner session migration contract: " + fragment);
-  assert.match(sql, /token_hash ~ '\\^\[0-9a-f\]\{64\}\$'/);
+  assert.ok(sql.includes("CHECK (token_hash ~ '^[0-9a-f]{64}$')"));
 });
 
 test("owner sessions are not granted to browser-facing or service roles", async () => {

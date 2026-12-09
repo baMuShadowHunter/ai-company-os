@@ -350,3 +350,25 @@ This checkpoint supersedes earlier statements that the Founder/AI actor approval
 5. Keep all high-impact AI/external execution disabled until an action broker exists, the approved payload is revalidated at execution time, and provider confirmation is recorded by the system actor.
 
 No production domain/alias, Production environment variable, database secret, live migration, data import, RLS policy, role, DNS, billing plan, Tailscale host/device, or PR merge was changed in this checkpoint.
+
+
+## Current Windows-host bootstrap (2026-12-09)
+
+The following host-side helpers are now in `main`. They are deliberately separate so backup/export, host startup and private HTTPS exposure are distinct, reviewable stages:
+
+1. `scripts/export-supabase-app-snapshot.ps1` — exports application schema, data and role SQL to a private Windows folder, creates SHA-256 hashes and records scope in a manifest. Supabase CLI is run locally; account/database passwords are entered at local prompts, never stored in the repository.
+2. `scripts/start-private-host.ps1` — requires a clean checkout of `main`, Docker Desktop and a restricted `company_os_backend` TLS database URL. It stores that URL in gitignored `.env.production` with a current-user-only Windows ACL, verifies Docker maps only `127.0.0.1:4317`, starts the container and requires both database readiness and a working Founder workspace API. It does not run migrations.
+3. `scripts/enable-private-serve.ps1` — requires the local database-backed workspace API to return HTTP 200, verifies loopback Compose binding and Tailscale connectivity, checks for a Funnel endpoint, then requires the operator to type `I CONFIRM PRIVATE DEVICE POLICY` before running Tailscale Serve. It never enables Funnel.
+
+### Backup scope warning
+
+The CLI export is an **application logical export**, not a full Supabase project backup or restore proof. Supabase CLI excludes the managed `auth`, `storage` and extension-managed schemas from ordinary database dumps. This matters for this existing project: live Auth contains one existing user/identity and Storage has a bucket, even though no Storage objects were observed. Do not run production migrations based only on this export. The current Free-plan project does not have automatic daily managed backups; obtain and verify an appropriate backup/recovery path for managed schemas before live DDL.
+
+### Preconditions before running the host scripts
+
+- The Founder-only migrations must have been reviewed and applied to the target project only after the approved backup/recovery gate. The host-start script intentionally fails before startup if `/api/v1/workspace` cannot read the canonical Founder database.
+- The restricted `DATABASE_URL` is typed locally at a hidden prompt. Never send it in ChatGPT, put it in Git or expose it to browser/Vite variables.
+- Configure the tailnet so only the approved Founder laptop and phone can reach the host; broad tailnet member/device grants are not acceptable. The Serve helper's confirmation is an operational checkpoint, not an automated proof that the ACL is correct.
+- Verify from both approved devices over mobile data and verify denial from a non-approved device. Do not import personal records until those tests pass.
+
+These helpers do not provision a paid VM, change the Supabase plan, apply a database migration, import personal browser data, configure Vercel Production, create public DNS, or enable Tailscale Funnel. The user must run them on the selected Windows host; no host or tailnet is remotely controlled by this repository.

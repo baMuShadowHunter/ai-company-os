@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { backupEnvelope, createWorkspaceId, readWorkspace, summarizeWorkspace, validateBackup, WORKSPACE_STORAGE_KEY } from "../frontend/workspace.ts";
+import { backupEnvelope, canUseBrowserOnlyWorkspace, createWorkspaceId, readWorkspace, summarizeWorkspace, validateBackup, WORKSPACE_STORAGE_KEY } from "../frontend/workspace.ts";
 
 function memoryStorage(initial = null) {
   let value = initial;
@@ -117,4 +117,18 @@ test("workspace identity survives backup export and restore validation", () => {
 
 test("workspace IDs are unique across newly initialized browser workspaces", () => {
   assert.notEqual(createWorkspaceId(), createWorkspaceId());
+});
+
+
+test("browser-only writes are allowed only in development, never in a production release", () => {
+  assert.equal(canUseBrowserOnlyWorkspace(true), true);
+  assert.equal(canUseBrowserOnlyWorkspace(false), false);
+});
+
+test("production workspace saves and backup restores require a database-linked path", async () => {
+  const app = await readFile(new URL("../frontend/App.tsx", import.meta.url), "utf8");
+  assert.match(app, /cloud\.status !== "linked" && !canUseBrowserOnlyWorkspace\(import\.meta\.env\.DEV\)/);
+  assert.match(app, /const shouldWriteToCloud = cloud\.status === "linked" \|\| cloud\.status === "needs-import"/);
+  assert.match(app, /No local-only save was accepted/);
+  assert.match(app, /Development-only browser save/);
 });

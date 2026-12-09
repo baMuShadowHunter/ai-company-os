@@ -7,7 +7,7 @@ import {
   type PersonalPlannerDocument,
   type PersonalPlannerItem,
 } from "../../domain/personal-planner.ts";
-import type { FounderWorkspaceContext } from "./founder-workspace-transaction.ts";
+import type { FounderWorkspaceContext } from "../../domain/founder-workspace.ts";
 import { withFounderWorkspaceTransaction } from "./founder-workspace-transaction.ts";
 
 interface PlannerRow {

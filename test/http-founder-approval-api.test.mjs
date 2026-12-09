@@ -7,6 +7,8 @@ import { FounderPersonalPlannerService } from "../src/application/personal-plann
 
 const context={workspaceId:"10000000-0000-4000-8000-000000000001",actorId:"11000000-0000-4000-8000-000000000001",actorKind:"founder"};
 const approvalId="a1000000-0000-4000-8000-000000000001";
+const requesterActorId="12000000-0000-4000-8000-000000000001";
+const approvalPayloadHash="sha256:"+"a".repeat(64);
 
 function setup(){
  const calls=[];
@@ -14,7 +16,13 @@ function setup(){
  const approvals=new FounderApprovalService({
   repository:{
    async createDraft(){throw new Error("not exposed by UI");},
-   async get(){return null;},
+   async get(){return{approval:{
+    id:approvalId,workspaceId:context.workspaceId,requesterActorId,state:"requested",version:3,
+    actionType:"github.merge",target:{resourceType:"github_pull_request",resourceId:"repo/pull/7"},
+    payloadHash:approvalPayloadHash,policyVersion:"policy-v1",expiresAt:"2026-12-09T08:00:00.000Z",
+    decision:null,revokedByActorId:null,revocationReason:null,expiredAt:null,consumedByActorId:null,consumedAt:null,
+    createdAt:"2026-12-09T07:00:00.000Z",updatedAt:"2026-12-09T07:00:00.000Z"
+   },snapshot:null};},
    async list(received,options){calls.push("list");return{items:[],total:0,limit:options.limit,offset:options.offset};},
    async events(){calls.push("events");return[];},
    async transition(input){calls.push(input.command.type);return{ok:true,approval:{id:approvalId,state:"approved",version:input.expectedVersion+1},event:{to:"approved"}};}

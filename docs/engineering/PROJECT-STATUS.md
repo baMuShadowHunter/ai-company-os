@@ -1,5 +1,25 @@
 # AI Company OS — Engineering Master Record
 
+> ## Current verified checkpoint — 2026-12-09 (UTC)
+>
+> **Latest Founder direction:** This is a personal AI Company OS for the Founder’s own projects, products, plans, notes, decisions, knowledge and AI workforce. There is **no Company OS email/password login in the current phase**; the login/session implementation is deferred as a future extension. Do not put credentials into source, docs, tests or browser code. “No app login” does not mean public unauthenticated internet access: until a private network ingress is selected and verified, keep the app local-only. A private overlay gateway (for example, Tailscale Serve) is a candidate, not yet configured or approved.
+>
+> **Data requirement:** Projects, products, plans, tasks, notes, schedules, decisions and knowledge must ultimately live in one canonical server-side database so laptop and phone use the same records. This is a target requirement, **not yet an implemented or deployed capability**. The current main workspace remains browser-local; the Planner cloud PR #22 is built on the old Supabase Auth / membership / RBAC assumptions and must not be merged as-is.
+>
+> **Live repository:** `baMuShadowHunter/ai-company-os` is still **public** on GitHub. Default branch is `main`; the engineering work remains on feature branches stacked from `dev`. Do not place secrets or personal records in the repository. The Founder should decide separately whether to change repository visibility; no visibility change has been made.
+>
+> **Current relevant PRs:** PR #24 (temporary validation for `feat/founder-private-https`) is open/draft and must not be merged. Its exact-head workflow run #535 (`48224648117`, head `e8b2fe33ff1778b4c8a990d5f6cb39dc6dc02bac`) **failed**: type-check, React build and domain/HTTP API tests passed; browser verification had 14 passing tests and one failure. The failing test expected a “Sign in” button after sign-out and could not find it. PostgreSQL proof steps were skipped after the browser stage failed. This is not a full green CI result. PR #22 remains open/draft and explicitly must not be merged as-is. PR #12 remains the documentation/master-record PR. Other open implementation PRs #1/#3/#4/#5/#7/#9/#14 remain draft, stacked and unmerged.
+>
+> **Live AICompany database:** Supabase project `AICompany` (`maibjtwdqsjxpprpdcma`) is `ACTIVE_HEALTHY`, PostgreSQL 17.12.0.002. Exactly eight migrations are currently applied: `company_private_storage`, `company_identity_foundation`, `company_workforce_hiring_foundation`, `workforce_table_privilege_hardening`, `secure_ai_employee_principal_provisioning`, `company_os_backend_login_role`, `organization_rbac_foundation`, and `align_application_permissions`. The live database does **not** yet contain the required personal Planner/projects/tasks cloud schema. No new migration, production write, local-record import or deployment was performed in this checkpoint.
+>
+> **Security blocker:** Supabase reports critical advisory `rls_disabled` for `public.permission_catalog`. It remains untouched. Do not simply enable RLS without first designing and testing the policy, because doing so without an appropriate policy would block legitimate access.
+>
+> **Current work branch:** `feat/founder-no-app-login` was created from `feat/founder-private-https` to separate the new no-app-login direction from the still-running/failed temporary validation snapshot. The new branch must replace the active owner-login deployment path with a no-app-login path protected by private-network ingress. No Company OS app-login removal has yet been implemented in runtime code.
+>
+> **Next priority:** (1) finalize and test the no-app-login/private-ingress boundary; (2) refactor workspace APIs to derive one trusted Founder context server-side; (3) design a non-destructive canonical schema for projects/products/plans/tasks/notes/schedules/decisions/knowledge; (4) add migration and real PostgreSQL isolation/concurrency tests; (5) only after backup, independent review and explicit approval, apply migrations and import any existing local records; (6) verify edits sync across laptop and phone through the private HTTPS endpoint. Do not merge, deploy, expose public ports, apply a live migration or import browser data without the necessary evidence and approval.
+>
+---
+
 > **Purpose:** Durable, evidence-based handoff for every ChatGPT/engineering session. Read this file before repository work; update it after every meaningful implementation batch, CI result, architecture decision, or handoff.
 >
 > **Last verified against GitHub:** 2026-12-08 (UTC), repository-wide review of main/dev, all eight open PRs, exact-head CI jobs for PR #9 and PR #14, and the current product/architecture baseline; independent reviews remain pending

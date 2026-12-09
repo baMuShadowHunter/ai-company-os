@@ -9,12 +9,12 @@ VALUES (:'proof_workspace_id'::uuid,'a2000000-0000-4000-8000-000000000001','1200
 INSERT INTO company_os.approval_payload_snapshots
 (workspace_id,approval_request_id,action_type,target_resource_type,target_resource_id,payload_hash,preview_hash,payload_snapshot)
 VALUES
-(:'proof_workspace_id'::uuid,'a2000000-0000-4000-8000-000000000001','test.action','system_command','system:test/self',
+(:'proof_workspace_id'::uuid,'a2000000-0000-4000-8000-000000000001','test.action','system_command','system:test/approval',
  'sha256:eb51a7afbb778862452b3b116652dc706ba3a9436d275792106b5593cec50bb7',NULL,
  '{"actionType":"test.action","target":{"resourceId":"system:test/approval","resourceType":"system_command"}}');
 UPDATE company_os.approval_requests
 SET state='requested',version=1,action_type='test.action',target_resource_type='system_command',
- target_resource_id='system:test/self',payload_hash='sha256:eb51a7afbb778862452b3b116652dc706ba3a9436d275792106b5593cec50bb7',
+ target_resource_id='system:test/approval',payload_hash='sha256:eb51a7afbb778862452b3b116652dc706ba3a9436d275792106b5593cec50bb7',
  policy_version='policy-v1',expires_at='2026-12-09T09:00:00Z',updated_at='2026-12-09T07:10:00Z'
 WHERE workspace_id=:'proof_workspace_id'::uuid AND id='a2000000-0000-4000-8000-000000000001' AND version=0;
 INSERT INTO company_os.approval_events

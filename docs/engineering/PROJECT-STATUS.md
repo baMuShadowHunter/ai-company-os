@@ -1,3 +1,75 @@
+# CURRENT VERIFIED RELEASE CHECKPOINT — 2026-12-09 (UTC)
+
+> This checkpoint supersedes earlier statements below wherever they conflict. Re-verify live systems at the start of the next session.
+
+## Founder requirements
+
+- Personal AI Company OS for one Founder and the Founder's projects, products, plans, tasks, notes, schedules, decisions and knowledge.
+- **No Company OS login/logout, password prompt, user account or app session in this phase.**
+- No customer/staff accounts, organization memberships, multi-tenant product features or enterprise RBAC in this phase. Do not implement dormant account features.
+- **Every production record mutation must be confirmed in the one canonical server-side database.** Browser storage is only a cache, recovery copy or explicit first-import source. A production edit must not appear successful if only localStorage changed.
+- No app login does not mean public internet access. Keep the app local-only until a private device-only HTTPS gateway is configured and acceptance-tested.
+
+## Live GitHub state
+
+- Repository: `baMuShadowHunter/ai-company-os` (visibility remains public; no visibility change).
+- Implementation branch: `feat/founder-no-app-login`.
+- PR #25: open, draft, targets `dev`, 349 commits / 108 changed files, not merged and not independently reviewed.
+- Latest verified feature branch head: `d9f5e23484c00322c9ccdf5e236b9a10b7ae010b`.
+- Changes in the latest batch: production workspace saves/restores now refuse browser-only persistence outside development; cloud write confirmation precedes browser cache refresh; regression assertions were added; Playwright now starts Vite dev mode (not `vite preview`) so development-only local-storage workflows are tested in the correct mode. Exact-head CI for this latest commit has not appeared yet.
+- PR #25 is not approved for merge. Do not merge the 349-commit stack blindly.
+
+## CI evidence and interrupted point
+
+- Exact head `48c243e59806dd7ce92b65d3ef00f3814c6358a0` ran GitHub Actions #48268114766 and failed in the browser stage. Dependency audit, TypeScript, React build and domain/API tests passed. Browser tests failed because Playwright used a production-built `vite preview`, while several tests intentionally exercise development-only browser storage and expected messages; PostgreSQL migration/concurrency proofs were skipped after browser failure.
+- The failure is not evidence that production local-only writes should be re-enabled. The test harness has been corrected to run Vite dev mode for those local-only UI tests. Production-mode refusal is separately asserted in frontend tests. The corrected exact-head CI is pending.
+- The latest Vercel Preview is still built from `48c243e59806dd7ce92b65d3ef00f3814c6358a0`, not the new Playwright config commit. It is not a production deployment.
+
+## Live Supabase state — read-only verified
+
+- Project `AICompany` (`maibjtwdqsjxpprpdcma`) is accessible and reports healthy in the prior verified project listing.
+- Exactly eight migrations are applied; the latest is `20261204100734 align_application_permissions`. Founder workspace/document/actor-approval migrations are **not applied**.
+- Current live database has not yet got the new `company_os` Founder workspace and Planner tables. No production migration or personal-record import has been made.
+- Read-only role check: `company_os_backend` is LOGIN, non-superuser and NOBYPASSRLS; `company_os_runtime` is NOLOGIN, non-superuser and NOBYPASSRLS. No schema-owner role is present yet.
+- Read-only policy query returned **no policies** for `public.permission_catalog`. The table is exposed, has RLS disabled and has a critical Supabase advisory. Do not blindly enable RLS or create a broad policy; trace its actual readers/writers and design least privilege first.
+- No database credentials or project secrets were changed.
+
+## Persistence implementation scope and limitations
+
+- Main Founder workspace branch implementation persists a versioned JSONB workspace document containing projects, tasks, people/workforce profiles, decisions and plans. Personal Planner has a separate versioned document. Approval evidence is stored in separate request/payload/event tables.
+- This is document-based MVP persistence, not normalized row-per-project/task/plan tables. It still needs exact-head CI, isolated PostgreSQL migration/transaction/concurrency proof, review and safe production migration.
+- Existing UI models Product as a project with `type = Product`; it does not currently define a distinct Product record. Do not invent one.
+- Workforce profiles are role definitions, not active agents. Knowledge ingestion, connected source sync, durable autonomous worker execution and full multi-agent operations are not delivered by this release slice.
+
+## Vercel and private access
+
+- Latest inspected Preview hostname `ai-company-4c6a1tqrr-bamu2.vercel.app` is READY but built from older commit `48c243e59806dd7ce92b65d3ef00f3814c6358a0`. Its frontend routes were previously confirmed HTTP 200; its workspace and Planner APIs returned HTTP 503 `FOUNDER_DATABASE_NOT_CONFIGURED`.
+- Vercel project has no database environment variables configured. Do not add `DATABASE_URL` to a Preview or public alias before a reviewed schema and private ingress exist.
+- Production alias was previously observed returning HTTP 404. No working production app is verified.
+- Vercel SSO protection has a custom-domain exception; password and trusted-IP protection were previously disabled. This is not a verified device-only access boundary.
+- Tailscale Serve remains a proposal only. No always-on host, private gateway, ACL, device enrollment or remote acceptance test is configured.
+
+## Release decision
+
+**Not ready for the first workable production release.** The exact release is blocked by: current-head full CI; independent review of the large stacked PR; safe source inventory/backup/restore/import preview; the exposed `permission_catalog` RLS issue; live schema migration and restricted database connection; private device-only HTTPS ingress; and cross-device acceptance tests.
+
+## Ordered next actions
+
+1. Verify the corrected exact-head GitHub Actions run. If browser tests pass, inspect the isolated PostgreSQL stages and fix any real migration/transaction failures without weakening security.
+2. Review Founder schema migrations, RLS, grants, context bootstrap and transaction/concurrency behavior. Keep the legacy organization/RBAC tables untouched until dependencies are proven safe to retire.
+3. Build and test an encrypted backup/restore and local-to-cloud import preview with stable IDs, relationship checks, unknown-field preservation, duplicate/conflict classification, idempotency and rollback. No auto-overwrite.
+4. Design and test least-privilege access for `permission_catalog`; only then resolve the critical RLS advisory.
+5. Obtain explicit Founder approval before applying production DDL or importing personal data.
+6. Choose an always-on host and private device gateway only after actual cost/operational tradeoffs are known; verify approved laptop/phone access and deny non-enrolled devices.
+7. Resolve branch/release strategy. Current PR #25 targets `dev`; `main` was previously verified docs-only. Do not promote the current Vercel Preview or blindly merge the stacked PR.
+8. Verify production GET/PUT, optimistic concurrency, conflict handling, backup/restore and cross-device synchronization before calling release workable.
+
+## Session safety boundary
+
+The interrupted session resumed with successful GitHub, Supabase and Vercel reads. This session made one code/test-harness change on `feat/founder-no-app-login` (Playwright now runs the Vite dev server), and updated this engineering checkpoint. No PR was merged, no production deployment was promoted, no secret was configured, no production migration/data import/role change/RLS change was performed, and no public ingress was enabled.
+
+---
+
 # CURRENT RELEASE CHECKPOINT — 2026-12-09
 
 > This checkpoint supersedes earlier status statements in this file wherever they differ. Re-check live systems before relying on it in a later session.

@@ -42,7 +42,7 @@ export default function App() {
   const [ownerActor, setOwnerActor] = useState<{ principalId: string; principalKind: string } | null>(null);
   useEffect(() => {
     let active = true;
-    fetch("/api/v1/identity/context", { cache: "no-store" })
+    fetch("/api/v1/identity/context", { cache: "no-store", credentials: "omit" })
       .then(async (response) => {
         if (!response.ok) throw new Error("The Founder workspace context could not be loaded.");
         return await response.json() as { principalId: string; principalKind: string };

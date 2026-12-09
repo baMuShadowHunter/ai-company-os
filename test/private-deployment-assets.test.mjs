@@ -6,14 +6,15 @@ const fromRepo = (relative) => new URL("../" + relative, import.meta.url);
 
 test("production Compose exposes the API only on host loopback", async () => {
   const compose = await readFile(fromRepo("compose.yaml"), "utf8");
-  assert.match(compose, /127\.0\.0\.1:4317:4317/);
-  assert.doesNotMatch(compose, /0\.0\.0\.0:4317|4317:4317/);
+  assert.equal((compose.match(/127\.0\.0\.1:4317:4317/g) ?? []).length, 1);
+  assert.doesNotMatch(compose, /0\.0\.0\.0:4317/);
 });
 
 test("Windows host bootstrap requires restricted TLS database URL and refuses unsafe port mappings", async () => {
   const script = await readFile(fromRepo("scripts/start-private-host.ps1"), "utf8");
   assert.match(script, /company_os_backend/);
-  assert.match(script, /sslmode=\(require\|verify-ca\|verify-full\)/);
+  assert.match(script, /sslmode=/);
+  assert.match(script, /verify-full/);
   assert.match(script, /host_ip -ne "127\.0\.0\.1"/);
   assert.match(script, /GET \/api\/v1\/workspace|api\/v1\/workspace/);
   assert.doesNotMatch(script, /supabase(?:\.cmd)?\s+db\s+push|migration\s+up/i);

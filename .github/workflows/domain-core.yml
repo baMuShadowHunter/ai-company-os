@@ -84,6 +84,11 @@ jobs:
           POSTGRES_CONTAINER_ID: ${{ job.services.postgres.id }}
         run: bash scripts/test-postgres-proof.sh
 
+      - name: Verify global permission catalog forced RLS and runtime-only access
+        env:
+          POSTGRES_CONTAINER_ID: ${{ job.services.postgres.id }}
+        run: bash scripts/test-permission-catalog-rls.sh
+
 
       - name: Apply and verify Founder-only private workspace foundation in isolated PostgreSQL database
         env:

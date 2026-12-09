@@ -21,7 +21,7 @@ test("Founder runtime config rejects old workspace/principal ID aliases", () => 
       FOUNDER_WORKSPACE_ID: "10000000-0000-4000-8000-000000000001",
       FOUNDER_PRINCIPAL_ID: "11000000-0000-4000-8000-000000000001",
     }),
-    /must come from company_os\.bootstrap_founder_context/,
+    /legacy Founder ID aliases are not part of the current runtime/,
   );
 });
 
@@ -37,4 +37,13 @@ test("Founder runtime config requires TLS for remote PostgreSQL connections", ()
   const url = new URL(validDatabaseUrl);
   url.searchParams.delete("sslmode");
   assert.throws(() => readFounderWorkspaceRuntimeConfig({ DATABASE_URL: url.toString() }), /require TLS/);
+});
+
+test("Founder runtime config rejects old app-login and Supabase browser-auth variables", () => {
+  for (const variable of ["OWNER_EMAIL", "OWNER_PASSWORD_HASH", "SESSION_TTL_HOURS", "SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY"]) {
+    assert.throws(() => readFounderWorkspaceRuntimeConfig({
+      DATABASE_URL: validDatabaseUrl,
+      [variable]: "not-allowed",
+    }), /not part of the current runtime/);
+  }
 });

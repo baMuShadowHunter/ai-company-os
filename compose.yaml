@@ -11,11 +11,11 @@ services:
       HOST: 0.0.0.0
       PORT: 4317
       APP_PRIVATE_BIND: "true"
-      TRUST_PROXY: "true"
-    expose:
-      - "4317"
-    networks:
-      - private-app
+      TRUST_PROXY: "false"
+    # Publish only on host loopback. A separately selected private gateway
+    # may proxy to this address; never publish the app on a public interface.
+    ports:
+      - "127.0.0.1:4317:4317"
     read_only: true
     tmpfs:
       - /tmp:rw,noexec,nosuid,size=64m
@@ -33,32 +33,3 @@ services:
       timeout: 5s
       retries: 3
       start_period: 20s
-
-  caddy:
-    image: caddy:2
-    restart: unless-stopped
-    env_file:
-      - .env.production
-    depends_on:
-      app:
-        condition: service_healthy
-    ports:
-      - "80:80"
-      - "443:443"
-      - "443:443/udp"
-    volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy_data:/data
-      - caddy_config:/config
-    networks:
-      - private-app
-    security_opt:
-      - no-new-privileges:true
-
-networks:
-  private-app:
-    driver: bridge
-
-volumes:
-  caddy_data:
-  caddy_config:

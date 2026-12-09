@@ -124,9 +124,12 @@ export function createFounderApprovalHandlers(dependencies: FounderApprovalHandl
         command.type === "decide" &&
         exactKeys(command, ["type", "outcome", "reason", "findings"]) &&
         ["approved", "rejected", "changes_requested"].includes(String(command.outcome)) &&
-        (command.reason === null || typeof command.reason === "string") &&
+        (command.reason === null || (typeof command.reason === "string" && command.reason.length <= 2000)) &&
         Array.isArray(command.findings) &&
-        command.findings.every(finding => typeof finding === "string")
+        command.findings.length <= 50 &&
+        command.findings.every(finding =>
+          typeof finding === "string" && finding.trim().length > 0 && finding.length <= 2000
+        )
       ) {
         supportedCommand = {
           type: "decide",
@@ -137,7 +140,9 @@ export function createFounderApprovalHandlers(dependencies: FounderApprovalHandl
       } else if (
         command.type === "revoke" &&
         exactKeys(command, ["type", "reason"]) &&
-        typeof command.reason === "string"
+        typeof command.reason === "string" &&
+        command.reason.trim().length > 0 &&
+        command.reason.length <= 2000
       ) {
         supportedCommand = { type: "revoke", reason: command.reason };
       } else {

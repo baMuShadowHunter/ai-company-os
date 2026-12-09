@@ -16,7 +16,7 @@ test("Founder can navigate every workspace area and the current page is announce
     await item.click();
     await expect(item).toHaveAttribute("aria-current", "page");
   }
-  await expect(page.getByText("The Personal Planner is shared across devices. Projects, tasks, workforce profiles, plans and local decisions remain in this browser until their cloud migration is completed.")).toBeVisible();
+  await expect(page.getByText("Browser records remain local until you explicitly import or link them to the private cloud workspace.")).toBeVisible();
 });
 
 test("Personal Planner opens without a Company OS login or browser credentials", async ({ page }) => {

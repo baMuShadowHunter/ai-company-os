@@ -571,6 +571,7 @@ export default function App() {
         </section>}
 
         {view === "decisions" && <section className="view-content"><div className="welcome-row"><div><p className="eyebrow">FOUNDER AUTHORITY</p><h2>CEO Decisions</h2><p className="subheading">Decisions recorded for founder review.</p></div><button className="button primary" onClick={() => openForm("decision")}>＋ Record decision</button></div>
+          {!ownerActor && <div className="notice neutral" role="status"><span>Durable approval requests are not connected to the Founder-only actor model yet. The legacy approval API depends on principal memberships and is intentionally disabled here. Decisions recorded on this page are workspace records; AI or external actions requiring approval must remain blocked until Founder/AI actor-based approvals are connected.</span></div>}
           {formKind === "decision" && <DecisionForm onSave={saveDecision} onCancel={closeForm} />}
           <section className="panel">{state.decisions.length ? <div className="record-list">{state.decisions.map((raw, index) => {
             const item = raw as unknown as DecisionRecord;

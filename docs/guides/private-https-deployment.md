@@ -422,3 +422,15 @@ This section supersedes earlier statements in this historical investigation that
 5. From both approved devices over mobile data, verify HTTPS and shared records. From an unapproved device, verify access is denied. Then test first import, GET/PUT, Planner writes, expected-version conflicts, approvals and backup/restore before normal use.
 
 **Final status:** code is merged to `main` and the current main test pipeline is green. The latest Vercel Production URL serves the UI but has no database-backed persistence. Production service is not complete until the live DB schema/credential, full backup/restore and private Windows-host/Tailscale acceptance gates pass.
+
+
+## 2026-12-09 — Supabase migration history reconciled with live project
+
+The deployable migration directory has been normalized against the exact remote history, because the former local timestamps differed from the eight versions stored in `supabase_migrations.schema_migrations`. The CLI compares migration timestamps only; the previous local files therefore appeared as new migrations even though the related changes had already been applied.
+
+- Eight baseline migration files now use the exact live version IDs and SQL statements read from the remote migration-history table.
+- The former edited local versions and the four older tenant-scoped `20261205...` work-management/approval prototypes are preserved under `db/legacy-migrations/`, outside the CLI's deployable migration directory. Their remaining tests are explicitly isolated legacy proofs.
+- The deployable directory now contains eight applied baseline versions plus only four intended pending Founder/security migrations (`20261209000100` through `20261209000400`). CI includes tests that enforce the exact directory contents, archive preservation and absence of stale deployable-path references.
+- This is a repository migration-history reconciliation only. No live SQL, schema, table, role, grant or migration-history row was changed.
+
+After initializing/linking the Supabase CLI locally, inspect `npx supabase migration list` and `npx supabase db push --dry-run`. Only the four Founder/security versions may be pending. Stop if any previous eight or archived `20261205...` migration appears. Do not run the actual `db push` until the managed-schema backup/recovery path has been proved and the live operation is explicitly approved. See [Supabase migration history reconciliation](../engineering/SUPABASE-MIGRATION-HISTORY.md).

@@ -2,6 +2,9 @@
 -- the payload for migration provenance; access is keyed only by the database
 -- singleton workspace resolved through company_os.bootstrap_founder_context().
 
+-- A previous Founder migration revokes this temporary membership after its
+-- own owner-scoped work. Acquire it only for this migration and always revoke.
+GRANT company_os_schema_owner TO postgres;
 SET ROLE company_os_schema_owner;
 
 CREATE TABLE IF NOT EXISTS company_os.workspace_documents (
@@ -60,6 +63,7 @@ CREATE POLICY company_os_runtime_workspace_document_owner
   );
 
 RESET ROLE;
+REVOKE company_os_schema_owner FROM postgres;
 
 REVOKE ALL ON company_os.workspace_documents
   FROM PUBLIC, anon, authenticated, service_role, company_os_backend;

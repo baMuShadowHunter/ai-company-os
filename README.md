@@ -225,3 +225,10 @@ The repository contains an earlier Supabase Auth / principal-membership prototyp
 - Legacy organization-scoped routes and repositories remain isolated as deferred code. They must be refactored to workspace/actor IDs before they are used by the Founder UI.
 - The new runtime rejects legacy Supabase browser-auth variables and `FOUNDER_WORKSPACE_ID` / `FOUNDER_PRINCIPAL_ID` environment aliases. Only a restricted TLS-protected `DATABASE_URL` is accepted server-side.
 - The live Supabase project still has only the initial eight migrations. The Founder migrations are merged to `main` but not applied; no live database connection is configured in Vercel.
+
+
+## Supabase migration history and live deployment safety
+
+The deployable `supabase/migrations/` directory now mirrors the eight exact migration versions already recorded by the live AICompany project, followed by the four pending Founder/security migrations. Older edited migration sources and tenant-scoped prototypes are archived in `db/legacy-migrations/` and are used only by isolated legacy regression proofs. See [Supabase migration history reconciliation](docs/engineering/SUPABASE-MIGRATION-HISTORY.md).
+
+Before any live schema change, run `npx supabase migration list` and `npx supabase db push --dry-run` after linking the project. The dry run must list only `20261209000100` through `20261209000400`. Do not run an actual `db push` until the complete backup/recovery path is proved and the live migration operation is explicitly approved. Never use `db reset --linked` on production.

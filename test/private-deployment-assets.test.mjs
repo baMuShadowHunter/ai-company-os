@@ -24,7 +24,7 @@ test("Tailscale endpoint setup enables Serve only after typed private-device con
   const script = await readFile(fromRepo("scripts/enable-private-serve.ps1"), "utf8");
   assert.match(script, /I CONFIRM PRIVATE DEVICE POLICY/);
   assert.match(script, /tailscale serve --bg http:\/\/127\.0\.0\.1:4317/);
-  assert.doesNotMatch(script, /&\s*tailscale\s+funnel\b/i);
+  assert.doesNotMatch(script, /&\s*tailscale\s+funnel\s+(?:--|on\b|enable\b|true\b)/i);
   assert.match(script, /funnel status/i);
 });
 

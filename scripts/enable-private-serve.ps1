@@ -30,6 +30,10 @@ if ($ports.Count -ne 1 -or $ports[0].host_ip -ne "127.0.0.1" -or
 if ($LASTEXITCODE -ne 0) {
     throw "Tailscale is not connected on this host."
 }
+$funnelStatus = (& tailscale funnel status 2>&1 | Out-String)
+if ($funnelStatus -match "(?i)https://") {
+    throw "Tailscale Funnel reports a public HTTPS endpoint. Disable it in Tailscale before configuring private Serve."
+}
 
 Write-Host ""
 Write-Host "Before enabling Serve, verify in the Tailscale admin console that:"

@@ -279,7 +279,7 @@ export function PersonalPlanner() {
         <div>
           <span className="eyebrow">SHARED PRIVATE WORKSPACE · SYNCED</span>
           <h2 id="personal-planner-title">Personal Planner</h2>
-          <p>Tasks, events, reminders and notes are saved on the private server and shared across your signed-in devices.</p>
+          <p>Tasks, events, reminders and notes are saved on the private server and shared across your approved devices.</p>
         </div>
         <button className="button secondary compact" type="button" onClick={() => void load()} disabled={loading || saving}>Refresh</button>
       </div>

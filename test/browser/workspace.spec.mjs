@@ -479,3 +479,127 @@ test("cloud Planner keeps an entry unchanged when the server rejects a state cha
   await expect(page.getByRole("button", { name: "Complete" })).toBeVisible();
   expect(savedDocument.items[0].status).toBe("open");
 });
+
+
+async function installWorkspaceApi(page, initialDocument = null) {
+  let document = initialDocument;
+  const writes = [];
+  await page.route("**/api/v1/workspace", async route => {
+    if (route.request().method() === "GET") {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ document, version: document?.version ?? 0 }),
+      });
+      return;
+    }
+    if (route.request().method() === "PUT") {
+      const body = route.request().postDataJSON();
+      writes.push(body);
+      if (body.expectedVersion !== (document?.version ?? 0)) {
+        await route.fulfill({
+          status: 409,
+          contentType: "application/json",
+          body: JSON.stringify({ error: { code: "VERSION_CONFLICT", message: "Workspace changed." }, currentVersion: document?.version ?? 0 }),
+        });
+        return;
+      }
+      document = {
+        state: body.state,
+        version: (document?.version ?? 0) + 1,
+        updatedAt: "2026-12-09T06:00:00.000Z",
+      };
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ document, version: document.version }),
+      });
+      return;
+    }
+    await route.fulfill({ status: 405, body: "Method not allowed" });
+  });
+  return {
+    readDocument: () => document,
+    writes,
+  };
+}
+
+
+test("first cloud workspace upload is explicit, backed up, and preserves every local collection", async ({ page }) => {
+  const api = await installWorkspaceApi(page);
+  await page.getByRole("button", { name: "Refresh" }).click();
+  await expect(page.getByRole("heading", { name: "Cloud workspace is empty" })).toBeVisible();
+  expect(api.writes).toHaveLength(0);
+
+  const local = await page.evaluate(() => JSON.parse(localStorage.getItem("company-os.local.v1") || "{}"));
+  expect(local.workspaceId).toBeTruthy();
+  expect(Array.isArray(local.projects)).toBe(true);
+  expect(Array.isArray(local.tasks)).toBe(true);
+  expect(Array.isArray(local.people)).toBe(true);
+  expect(Array.isArray(local.decisions)).toBe(true);
+  expect(Array.isArray(local.plans)).toBe(true);
+
+  page.on("dialog", dialog => dialog.accept());
+  await page.getByRole("button", { name: "Upload this browser workspace" }).click();
+  await expect(page.getByText("Browser workspace uploaded to the private cloud. Existing IDs and unrecognized record fields were preserved.")).toBeVisible();
+
+  expect(api.writes).toHaveLength(1);
+  expect(api.writes[0].expectedVersion).toBe(0);
+  expect(api.writes[0].state).toEqual(local);
+  expect(api.readDocument().version).toBe(1);
+  expect(api.readDocument().state.workspaceId).toBe(local.workspaceId);
+  await expect(page.getByRole("heading", { name: "Cloud workspace connected" })).toBeVisible();
+});
+
+test("an existing different cloud workspace is shown as a conflict, never auto-imported or overwritten", async ({ page }) => {
+  const local = await page.evaluate(() => JSON.parse(localStorage.getItem("company-os.local.v1") || "{}"));
+  const cloudState = {
+    ...local,
+    workspaceId: "cloud-source-workspace",
+    projects: [{ id: "cloud-project", name: "Cloud project", key: "cloud-project", customCloudField: "preserve" }],
+    tasks: [],
+    people: [{ id: "cloud-founder", name: "Founder", customProfileField: "preserve" }],
+    decisions: [{ id: "cloud-decision", title: "Cloud decision", extra: { preserved: true } }],
+    plans: [],
+  };
+  const api = await installWorkspaceApi(page, {
+    state: cloudState,
+    version: 7,
+    updatedAt: "2026-12-09T05:00:00.000Z",
+  });
+
+  await page.getByRole("button", { name: "Refresh" }).click();
+  await expect(page.getByRole("heading", { name: "Review browser and cloud copies" })).toBeVisible();
+  expect(api.writes).toHaveLength(0);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("company-os.local.v1") || "{}"))).toEqual(local);
+
+  page.on("dialog", dialog => dialog.accept());
+  await page.getByRole("button", { name: "Use cloud copy on this browser" }).click();
+  await expect(page.getByText("This browser is now using the cloud workspace. Your previous browser copy was downloaded as a backup.")).toBeVisible();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("company-os.local.v1") || "{}"))).toEqual(cloudState);
+  expect(api.writes).toHaveLength(0);
+});
+
+test("linked workspace edits are written to the cloud with the current version", async ({ page }) => {
+  const local = await page.evaluate(() => JSON.parse(localStorage.getItem("company-os.local.v1") || "{}"));
+  const api = await installWorkspaceApi(page, {
+    state: local,
+    version: 4,
+    updatedAt: "2026-12-09T05:00:00.000Z",
+  });
+  await page.getByRole("button", { name: "Refresh" }).click();
+  await expect(page.getByRole("heading", { name: "Cloud workspace connected" })).toBeVisible();
+
+  await page.getByRole("navigation", { name: "Workspace navigation" }).getByRole("button", { name: "Projects" }).click();
+  await page.getByRole("button", { name: /New project/ }).click();
+  await page.getByLabel("Project name").fill("Cloud-backed project");
+  await page.getByLabel("Project key").fill("cloud-backed-project");
+  await page.getByRole("button", { name: "Save project" }).click();
+
+  await expect(page.getByText("Saved to the private cloud workspace and cached in this browser.")).toBeVisible();
+  expect(api.writes).toHaveLength(1);
+  expect(api.writes[0].expectedVersion).toBe(4);
+  expect(api.writes[0].state.projects.some(project => project.name === "Cloud-backed project")).toBe(true);
+  expect(api.readDocument().version).toBe(5);
+  await expect(page.getByText("Cloud synced · v5")).toBeVisible();
+});

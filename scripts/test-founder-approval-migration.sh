@@ -39,7 +39,9 @@ expect_sql_failure "must match the exact approved action, target and payload has
   db/proof/founder-approval/003-consume-payload-mismatch-denied.sql
 expect_sql_failure "Founder approval payload snapshots and events are immutable" \
   db/proof/founder-approval/004-snapshot-mutation-denied.sql
+expect_sql_failure "Founder approval payload snapshots and events are immutable" \
+  db/proof/founder-approval/008-event-mutation-denied.sql
 expect_sql_failure "violates row-level security policy" \
   db/proof/founder-approval/005-cross-workspace-write-denied.sql
 
-echo "Founder/AI/system approval lifecycle, exact-payload consumption, immutable evidence, per-actor approval visibility and cross-workspace RLS proofs passed."
+echo "Founder/AI/system approval lifecycle, exact-payload consumption, immutable snapshot/event evidence, per-actor approval visibility and cross-workspace RLS proofs passed."

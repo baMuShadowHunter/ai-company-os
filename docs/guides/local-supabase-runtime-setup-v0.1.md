@@ -1,3 +1,5 @@
+> **Direction update — 2026-12-09:** This guide records the legacy Supabase Auth / organization-membership implementation, not the target architecture. The Founder has clarified that the Company OS is a private single-owner system, not a product for sale or a multi-tenant SaaS. Do not set up new customer identity/RBAC or deploy the old model as the target. See [ADR 0020](../architecture/decisions/0020-founder-only-personal-company-os.md) and [Founder-only product scope](../product/FOUNDER-ONLY-PRODUCT-SCOPE.md). The legacy code and configuration steps below remain historical until the single-owner login and data path are implemented.
+
 # Local Supabase runtime setup v0.1
 
 The React Founder workspace remains usable in browser-local mode. Supabase Auth sign-in is configured separately from the authenticated Company OS database API.

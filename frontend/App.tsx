@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
-  backupEnvelope, readWorkspace, validateBackup, WORKSPACE_STORAGE_KEY,
+  backupEnvelope, canUseBrowserOnlyWorkspace, readWorkspace, validateBackup, WORKSPACE_STORAGE_KEY,
   type PersonRecord, type ProjectRecord, type TaskRecord, type WorkspaceState,
 } from "./workspace";
 import { canTransitionLocalTask, createTaskDraftsFromPlan, hasReportingCycle, isManagerProfile } from "./workspace-operations";
@@ -161,50 +161,88 @@ export default function App() {
     if (workspace.recovery) { setNotice("Storage recovery is active. Import a valid backup or explicitly reset this browser workspace before editing."); return false; }
     if (!next.workspaceId) { setNotice("Workspace source identity is missing. Reload before saving."); return false; }
 
-    try {
-      window.localStorage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(next));
-    } catch (error) {
-      setNotice("Could not save a safety copy in this browser. Your previous saved data has not been intentionally replaced. " + (error instanceof Error ? error.message : ""));
+    if (cloud.status !== "linked" && !canUseBrowserOnlyWorkspace(import.meta.env.DEV)) {
+      const reason = cloud.status === "checking"
+        ? "The private database connection is still being checked. No record was saved."
+        : cloud.status === "needs-import"
+          ? "Upload or restore your existing browser workspace to the private database before editing records."
+          : cloud.status === "conflict"
+            ? "Resolve the browser/cloud conflict before editing. Neither copy has been replaced."
+            : "The private database is unavailable. Production editing is blocked until the database connection is restored.";
+      setNotice(reason);
       return false;
     }
-    workspaceStateRef.current = next;
-    setWorkspace({ state: next, recovery: null });
 
+    // Development mode keeps a clearly-labelled browser-only path for UI work
+    // and automated tests. Production writes must go to PostgreSQL first.
     if (cloud.status !== "linked") {
-      setNotice("Saved in this browser. The cloud workspace is not linked yet.");
+      try {
+        window.localStorage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(next));
+      } catch (error) {
+        setNotice("Could not save a development recovery copy in this browser. " + (error instanceof Error ? error.message : ""));
+        return false;
+      }
+      workspaceStateRef.current = next;
+      setWorkspace({ state: next, recovery: null });
+      setNotice("Development-only browser save. This change is not stored in the shared database.");
       return true;
     }
 
+    const previousState = workspaceStateRef.current;
     try {
       const saved = await writeCloudWorkspace(cloud.version, next);
-      if (workspaceStateRef.current !== next) {
+      if (workspaceStateRef.current !== previousState) {
         setCloud({ status: "conflict", version: saved.version, document: saved });
-        setNotice("An earlier browser snapshot reached the cloud while a newer local edit was made. The newer edit is preserved here; review the two copies before syncing again.");
-        return true;
+        setNotice("Another workspace update completed while this save was pending. Review the latest database copy before retrying.");
+        return false;
       }
+
+      workspaceStateRef.current = saved.state;
+      let cacheUpdated = true;
+      try {
+        window.localStorage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(saved.state));
+      } catch {
+        cacheUpdated = false;
+      }
+      setWorkspace({ state: saved.state, recovery: null });
       setCloud({ status: "linked", version: saved.version, document: saved });
-      setNotice("Saved to the private cloud workspace and cached in this browser.");
+      setNotice(cacheUpdated
+        ? "Saved to the private database and cached in this browser."
+        : "Saved to the private database. The browser cache could not be refreshed; the database remains canonical.");
       return true;
     } catch (error) {
-      if (error instanceof Error && "currentVersion" in error) {
-        try {
-          const latest = await requestCloudWorkspace();
-          if (latest.document && JSON.stringify(workspaceStateRef.current) === JSON.stringify(latest.document.state)) {
-            setCloud({ status: "linked", version: latest.version, document: latest.document });
-            setNotice("The latest browser changes are already present in the cloud workspace.");
-          } else {
-            setCloud({ status: "conflict", version: latest.version, document: latest.document });
-            setNotice("Saved only in this browser. The cloud changed on another device; review the local and cloud copies before syncing again.");
-          }
-        } catch {
-          setCloud({ status: "conflict", version: cloud.version, document: cloud.document });
-          setNotice("Saved only in this browser. The cloud changed on another device; review the local and cloud copies before syncing again.");
+      const isVersionConflict = error instanceof Error && "currentVersion" in error;
+      try {
+        const latest = await requestCloudWorkspace();
+        if (
+          latest.document &&
+          JSON.stringify(latest.document.state) === JSON.stringify(next) &&
+          workspaceStateRef.current === previousState
+        ) {
+          workspaceStateRef.current = latest.document.state;
+          try { window.localStorage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(latest.document.state)); } catch { /* The database is canonical. */ }
+          setWorkspace({ state: latest.document.state, recovery: null });
+          setCloud({ status: "linked", version: latest.version, document: latest.document });
+          setNotice("The database already contains this exact change; the save is confirmed.");
+          return true;
         }
-      } else {
-        setCloud({ status: "unavailable", version: cloud.version, document: cloud.document, reason: error instanceof Error ? error.message : "Cloud update failed." });
-        setNotice("Saved in this browser, but the cloud update failed. Your local copy is preserved; refresh cloud status before trying again.");
+        if (latest.document) {
+          setCloud({ status: "conflict", version: latest.version, document: latest.document });
+          setNotice(isVersionConflict
+            ? "The database version changed before this save. No overwrite was made; review the cloud copy and retry."
+            : "The database did not confirm this change. Review the current cloud copy before retrying.");
+        } else if (isVersionConflict) {
+          setCloud({ status: "needs-import", version: 0, document: null });
+          setNotice("The database workspace is empty. Review the browser data and explicitly upload it before editing.");
+        } else {
+          setCloud({ status: "unavailable", version: cloud.version, document: cloud.document, reason: error instanceof Error ? error.message : "Cloud update failed." });
+          setNotice("The database did not confirm this save. No local-only save was accepted; check the connection and retry.");
+        }
+      } catch {
+        setCloud({ status: "unavailable", version: cloud.version, document: cloud.document, reason: error instanceof Error ? error.message : "Cloud update could not be confirmed." });
+        setNotice("The database did not confirm this save. No local-only save was accepted; check the connection and retry.");
       }
-      return true;
+      return false;
     }
   };
 
@@ -415,37 +453,49 @@ export default function App() {
   };
   const confirmRestore = async () => {
     if (!restorePreview) return;
+    const restoredState = restorePreview.state;
+    const shouldWriteToCloud = cloud.status === "linked" || cloud.status === "needs-import";
+    if (!shouldWriteToCloud && !canUseBrowserOnlyWorkspace(import.meta.env.DEV)) {
+      setNotice("This backup cannot be restored until the private database is connected or the existing cloud/browser conflict is resolved. The preview is still available.");
+      return;
+    }
+
     try {
       if (workspace.recovery && workspace.recovery.raw !== null) {
         download("company-os-raw-recovery-" + today + ".txt", workspace.recovery.raw, "text/plain");
       } else if (!workspace.recovery) {
         download("company-os-pre-restore-safety-" + today + ".json", backupEnvelope(state));
       }
-      const restoredState = restorePreview.state;
-      if (cloud.status === "linked") {
-        const saved = await writeCloudWorkspace(cloud.version, restoredState);
+
+      if (shouldWriteToCloud) {
+        const expectedVersion = cloud.status === "linked" ? cloud.version : 0;
+        const saved = await writeCloudWorkspace(expectedVersion, restoredState);
         if (workspaceStateRef.current !== state) {
           setCloud({ status: "conflict", version: saved.version, document: saved });
-          setNotice("The backup snapshot reached the cloud, but this browser changed during restore. The newer local edits are preserved; review both copies before syncing.");
+          setNotice("The backup reached the database, but another browser change occurred during restore. Review the cloud and browser copies before continuing.");
           setRestorePreview(null);
           return;
         }
-        window.localStorage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(restoredState));
-        workspaceStateRef.current = restoredState;
-        setWorkspace({ state: restoredState, recovery: null });
+
+        workspaceStateRef.current = saved.state;
+        try { window.localStorage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(saved.state)); } catch { /* The database remains canonical. */ }
+        setWorkspace({ state: saved.state, recovery: null });
         setCloud({ status: "linked", version: saved.version, document: saved });
         setRestorePreview(null);
-        setNotice("Backup restored to the private cloud workspace. The previous browser copy was downloaded.");
+        setNotice("Backup restored to the private database. The previous browser copy was downloaded.");
         return;
       }
+
+      // Browser-only restore is a development/test convenience, never a
+      // production persistence path.
       window.localStorage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(restoredState));
       workspaceStateRef.current = restoredState;
       setWorkspace({ state: restoredState, recovery: null });
       setRestorePreview(null);
-      setNotice("Backup restored in this browser. Cloud storage is not linked, so this restore has not been uploaded.");
+      setNotice("Development-only backup restore. This copy is not stored in the shared database.");
     } catch (error) {
       if (error instanceof Error && "currentVersion" in error) await refreshCloud();
-      setNotice("Restore failed or the cloud changed during restore; the current workspace remains available. " + (error instanceof Error ? error.message : ""));
+      setNotice("Restore was not confirmed. No browser-only production restore was accepted; the preview and existing records remain available. " + (error instanceof Error ? error.message : ""));
     }
   };
   const resetRecovery = () => {
@@ -483,12 +533,12 @@ export default function App() {
         {notice && <div className="notice" role="status"><span>{notice}</span><button onClick={() => setNotice("")} aria-label="Dismiss notice">×</button></div>}
         {cloud.status !== "checking" && <section className="panel cloud-workspace-panel" aria-labelledby="cloud-workspace-title">
           <div className="panel-heading"><div><span className="eyebrow">PRIVATE WORKSPACE STORAGE</span><h3 id="cloud-workspace-title">{cloud.status === "linked" ? "Cloud workspace connected" : cloud.status === "needs-import" ? "Cloud workspace is empty" : cloud.status === "conflict" ? "Review browser and cloud copies" : "Cloud storage unavailable"}</h3>
-            <p>{cloud.status === "linked" ? "Version " + cloud.version + (cloud.document?.updatedAt ? " · Updated " + new Date(cloud.document.updatedAt).toLocaleString() : "") : cloud.status === "needs-import" ? "Your current browser records have not been uploaded. Nothing will be copied until you choose." : cloud.status === "conflict" ? "The two copies differ. Choose which version should be used; neither copy is silently overwritten." : (cloud.reason || "The private database connection is not ready. Saves remain in this browser.")}</p></div>
+            <p>{cloud.status === "linked" ? "Version " + cloud.version + (cloud.document?.updatedAt ? " · Updated " + new Date(cloud.document.updatedAt).toLocaleString() : "") : cloud.status === "needs-import" ? "Your current browser records have not been uploaded. Nothing will be copied until you choose." : cloud.status === "conflict" ? "The two copies differ. Choose which version should be used; neither copy is silently overwritten." : (cloud.reason || "The private database connection is not ready. Production edits are blocked until it is linked.")}</p></div>
             <button className="button secondary compact" onClick={() => { void refreshCloud(); }}>Refresh</button>
           </div>
           {cloud.status === "needs-import" && <><div className="signal-list"><Signal label="Projects in this browser" value={state.projects.length} /><Signal label="Tasks" value={state.tasks.length} /><Signal label="Workforce profiles" value={state.people.length} /><Signal label="CEO decisions" value={state.decisions.length} /><Signal label="Plans" value={state.plans.length} /></div><p className="provenance">Upload creates the first private cloud snapshot. Existing IDs, dates and unrecognized fields are retained. A backup is downloaded first.</p><button className="button primary" onClick={() => { void importBrowserWorkspaceToCloud(); }} disabled={!!workspace.recovery}>Upload this browser workspace</button></>}
           {cloud.status === "conflict" && cloud.document && <><div className="signal-list"><Signal label="Browser projects" value={state.projects.length} /><Signal label="Cloud projects" value={cloud.document.state.projects.length} /><Signal label="Browser tasks" value={state.tasks.length} /><Signal label="Cloud tasks" value={cloud.document.state.tasks.length} /><Signal label="Cloud version" value={cloud.version} /></div><p className="provenance">The browser copy remains active and is saved locally. Choosing either action downloads a safety copy before changing the browser or cloud.</p><div className="inline-actions"><button className="button secondary" onClick={useCloudWorkspace} disabled={!!workspace.recovery}>Use cloud copy on this browser</button><button className="button danger" onClick={() => { void replaceCloudWithBrowserWorkspace(); }} disabled={!!workspace.recovery}>Replace cloud with browser copy</button></div></>}
-          {cloud.status === "unavailable" && <p className="provenance">The app will not claim cloud persistence until the API can reach the private Founder database. Your browser records are still available and can be exported.</p>}
+          {cloud.status === "unavailable" && <p className="provenance">Production edits remain blocked until the API can reach the private Founder database. Existing browser records remain available for backup or explicit first-time import.</p>}
         </section>}
         {restorePreview && <section className="panel restore-preview" role="region" aria-labelledby="restore-preview-title">
           <div className="panel-heading"><div><span className="eyebrow">BACKUP RESTORE PREVIEW</span><h2 id="restore-preview-title">Review before replacing this workspace</h2>

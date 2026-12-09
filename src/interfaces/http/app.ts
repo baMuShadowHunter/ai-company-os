@@ -5,6 +5,9 @@ import { basename, extname, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import Fastify, { type FastifyInstance } from "fastify";
 import type { OrganizationContextDependencies } from "../../application/identity/organization-context-service.ts";
+import type { OrganizationContext } from "../../application/identity/organization-context.ts";
+import type { OwnerSessionService } from "../../application/identity/owner-session-service.ts";
+import { registerOwnerAuthenticationBoundary } from "./owner-authentication-boundary.ts";
 import type { WorkforceHiringService, AssessWorkforceGapCommand } from "../../application/workforce/workforce-hiring-service.ts";
 import type { WorkforceRequisitionCommand } from "../../domain/workforce-requisition.ts";
 import type { ProjectService } from "../../application/projects/project-service.ts";
@@ -24,6 +27,14 @@ export interface ApiDependencies {
   readonly checkReadiness: () => Promise<boolean>;
   readonly supabaseClientConfig?: { readonly url: string; readonly publishableKey: string };
   readonly organizationContext?: OrganizationContextDependencies;
+  readonly ownerAuthentication?: {
+    readonly sessions: OwnerSessionService;
+    readonly context: OrganizationContext;
+    readonly cookieName: string;
+    readonly secureCookies: boolean;
+    readonly sessionTtlSeconds: number;
+    readonly trustProxy?: boolean;
+  };
   readonly workforceHiring?: WorkforceHiringService;
   readonly geminiConfigured?: boolean;
   readonly projects?: ProjectService;
@@ -63,15 +74,29 @@ function failureStatus(code: string): number {
 }
 export function buildApiApp(dependencies: ApiDependencies): FastifyInstance {
   if (!dependencies || typeof dependencies.checkReadiness !== "function") throw new TypeError("A readiness dependency is required.");
-  const app = Fastify({ logger: false, requestIdHeader: false, genReqId: () => randomUUID() });
+  const app = Fastify({
+    logger: false,
+    requestIdHeader: false,
+    genReqId: () => randomUUID(),
+    trustProxy: dependencies.ownerAuthentication?.trustProxy ?? false,
+  });
   app.setErrorHandler((error, request, reply) => {
     const validationFailed = typeof error === "object" && error !== null && ("code" in error && (error as { readonly code?: unknown }).code === "FST_ERR_VALIDATION" || "validation" in error && (error as { readonly validation?: unknown }).validation !== undefined);
     const statusCode = validationFailed ? 400 : 500;
     return reply.code(statusCode).send({ error: { code: validationFailed ? "VALIDATION_ERROR" : "INTERNAL_ERROR", message: validationFailed ? "Request validation failed." : "An unexpected error occurred.", requestId: request.id } });
   });
   app.setNotFoundHandler((request, reply) => reply.code(404).send({ error: { code: "NOT_FOUND", message: "The requested resource was not found.", requestId: request.id } }));
-  app.get("/", async (_request, reply) => { const html = await readFile(new URL("../../../public/index.html", import.meta.url), "utf8"); return reply.type("text/html; charset=utf-8").send(html); });
   const frontendDist = resolve(fileURLToPath(new URL("../../../dist", import.meta.url)));
+  const identityGuard = dependencies.ownerAuthentication
+    ? registerOwnerAuthenticationBoundary(app, dependencies.ownerAuthentication)
+    : dependencies.organizationContext
+      ? createOrganizationContextGuard(app, dependencies.organizationContext)
+      : undefined;
+  app.get("/", async (_request, reply) => {
+    if (dependencies.ownerAuthentication && existsSync(frontendDist)) return reply.redirect("/app/");
+    const html = await readFile(new URL("../../../public/index.html", import.meta.url), "utf8");
+    return reply.type("text/html; charset=utf-8").send(html);
+  });
   if (existsSync(frontendDist)) {
     app.get("/app", async (_request, reply) => reply.redirect("/app/"));
     app.get("/app/", async (_request, reply) => {
@@ -103,7 +128,7 @@ export function buildApiApp(dependencies: ApiDependencies): FastifyInstance {
   }
   app.get("/workspace-storage.js", async (_request, reply) => { const source = await readFile(new URL("../../../public/workspace-storage.js", import.meta.url), "utf8"); return reply.type("text/javascript; charset=utf-8").send(source); });
   app.get("/personal-planner.js", async (_request, reply) => { const source = await readFile(new URL("../../../public/personal-planner.js", import.meta.url), "utf8"); return reply.type("text/javascript; charset=utf-8").send(source); });
-  app.get("/api/v1/client-config", async (_request, reply) => {
+  if (!dependencies.ownerAuthentication) app.get("/api/v1/client-config", async (_request, reply) => {
     reply.header("cache-control", "no-store");
     if (!dependencies.supabaseClientConfig) return { authConfigured: false as const };
     return { authConfigured: true as const, supabaseUrl: dependencies.supabaseClientConfig.url, supabasePublishableKey: dependencies.supabaseClientConfig.publishableKey };
@@ -113,8 +138,9 @@ export function buildApiApp(dependencies: ApiDependencies): FastifyInstance {
     try { const ready = await dependencies.checkReadiness(); if (!ready) return reply.code(503).send({ status: "not_ready" as const }); return { status: "ready" as const }; }
     catch { return reply.code(503).send({ status: "not_ready" as const }); }
   });
-  if (dependencies.organizationContext) {
-    const identityGuard = createOrganizationContextGuard(app, dependencies.organizationContext);
+  if (dependencies.ownerAuthentication || dependencies.organizationContext) {
+    if (!identityGuard) throw new Error("An authenticated request context guard is required.");
+    if (!dependencies.ownerAuthentication && dependencies.organizationContext) {
     app.get("/api/v1/identity/organizations", async (request, reply) => {
       reply.header("cache-control", "no-store");
       const credential=readBearerCredential(request.headers.authorization);
@@ -129,6 +155,8 @@ export function buildApiApp(dependencies: ApiDependencies): FastifyInstance {
       if (!context) return reply.code(500).send({ error: { code: "IDENTITY_CONTEXT_MISSING", message: "Authenticated organization context was not established.", requestId: request.id } });
       return { principalId: context.principalId, principalKind: context.principalKind, organizationId: context.organizationId };
     });
+
+    }
 
     if (dependencies.personalPlanner) {
       const plannerItemSchema = {

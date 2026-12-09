@@ -1986,3 +1986,82 @@ The Company OS is **not yet a fully connected private cloud service**: the appli
 8. Only after all of the above and explicit Founder release approval, consider Production branch/domain promotion.
 
 **No Production release, PR merge, Vercel environment variable, billing change, Tailscale host/device provisioning, Supabase migration, data import, RLS/role/Auth change or DNS update occurred in this checkpoint.**
+
+
+## 2026-12-09 — Founder/AI approval vertical slice implemented; full CI passed
+
+This checkpoint supersedes the earlier status that the durable Founder approval inbox was still pending integration. It is now implemented in the Founder-only branch and validated by the full isolated CI pipeline. It is not yet live against Supabase because the live schema and private server database credential are deliberately unchanged.
+
+### Exact branch and verification
+
+- Current Founder feature branch at this documentation checkpoint: `feat/founder-no-app-login`, application/test commit `20209067df7676f5875ce273567df893f1f627cf`.
+- Subsequent feature-branch commits `13f0b0d08921d315e1cf42e1fda95b40a439a8b2` (README) and `04a31f1e86cc43428eb8d80c9b306c81fce88603` (deployment guide) are documentation-only; they do not change the validated runtime or SQL.
+- GitHub Actions [#48247459444](https://github.com/baMuShadowHunter/ai-company-os/actions/runs/48247459444) completed **successfully** on the application/test commit. All jobs and steps passed.
+- Verified steps: Node/runtime check, exact locked dependency install and security audit, TypeScript, React production build, domain/HTTP tests, browser interaction/accessibility suite, PostgreSQL principal/tenant proof, Founder workspace + workspace-document migration/RLS, Founder actor approval migration/RLS, work-management migration, Personal Planner schema, legacy durable-approval/import-ledger proofs, WorkerInstance model proof, authorization transaction proof and PostgreSQL transaction-helper tests.
+- Browser suite passed all 19 specs including mobile workspace, WCAG accessibility, explicit data import/conflict flows, and the Founder-only approval inbox that reviews a typed-actor request and records a human decision without executing the provider action.
+- Main implementation PR [#25](https://github.com/baMuShadowHunter/ai-company-os/pull/25) remains **open, draft, unmerged**, targeting `dev`. No Production release or merge occurred.
+
+### Founder/AI actor-based approval now implemented
+
+- New files:
+  - `src/domain/founder-approval.ts`
+  - `src/application/approvals/founder-approval-service.ts`
+  - `src/infrastructure/postgres/founder-approval-repository.ts`
+  - `src/interfaces/http/founder-approval-handlers.ts`
+  - `frontend/FounderApprovalInbox.tsx`
+  - `api/v1/approvals.ts`
+  - `supabase/migrations/20261209000300_founder_actor_approval.sql`
+- The UI now uses the Founder actor approval API; it no longer waits for legacy `/api/v1/identity/context` or a principal/membership identity to reveal the inbox.
+- Browser permissions are deliberately limited to Founder list/history, decision and revocation. Browser JSON cannot claim a workspace/actor ID, submit AI-worker requests, consume approvals or expire approvals. AI submission is an internal trusted-service path; system consumption/expiry is a separate internal broker path.
+- Decision is not execution. The Founder sees the immutable action snapshot, SHA-256 payload digest, target, policy version and expiry; the UI states that no provider action was executed. A separate broker must recheck exact action type, target and payload hash and confirm provider outcome before a system actor can consume.
+- The lifecycle preserves requester submission, Founder-human-only decision, requester self-approval prevention, reason/findings for rejection or changes, version checks, expiry/revocation, immutable snapshot/event evidence and exact action/target/hash consumption.
+- Approval tables use workspace/typed-actor foreign keys; no organization/principal/membership or enterprise RBAC structures were added to this new model.
+- RLS visibility is explicit: Founder and system actors can access the workspace approval inbox/evidence; an AI employee can access only approvals it requested and their linked snapshot/event evidence. A dedicated SQL proof seeds a second AI employee and verifies it sees zero of another actor's request, snapshot and events while Founder visibility remains complete.
+- The database trigger checks actual active actor records, not caller-supplied actor-kind claims. It restricts submit, decision, revocation, consume and expiry state transitions. Snapshot/event update/delete are denied to the application runtime and privileged mutation attempts hit immutable-evidence triggers.
+- The NOLOGIN/NOBYPASSRLS schema-owner has narrowly scoped maintenance policies for the singleton workspace and actor bootstrap under FORCE RLS. The API backend/runtime and browser-facing roles do not inherit this policy.
+- The Founder approval migration script includes lifecycle, exact-payload consumption, snapshot/event immutability, per-actor visibility and cross-workspace denial proofs.
+
+### CI failures found and resolved during this work
+
+- A route registration conflict existed when Fastify registered both a legacy approval GET and the new no-database fallback. The fallback now registers only when neither legacy nor Founder approvals are configured.
+- An old browser test still used principal-based identity, URL/POST patterns and the old “Inspect immutable action payload” label. It was rewritten to test the actual Founder actor API, server-returned actor identity, GET history query, same-origin POST without cookie/bearer credentials, optimistic version and the no-provider-execution boundary.
+- The approval SQL proof initially found that FORCE RLS hid the singleton workspace from the NOLOGIN schema-owner during the system actor seed. A role-scoped singleton workspace SELECT policy plus actor maintenance policy fixed that bootstrap path.
+- A malformed dollar-quote delimiter in the final SQL proof was corrected.
+- The snapshot immutability proof initially ran as the runtime AI actor, but the runtime role is intentionally denied UPDATE on evidence tables. The proof now attempts privileged mutation to verify the immutable trigger separately from the runtime privilege denial.
+- The per-actor RLS proof revealed and fixed a Founder decision `WITH CHECK` that incorrectly required the Founder actor ID to equal the AI requester ID. Current policy allows Founder/system transitions across the workspace and AI access only to its own request; the state-transition trigger remains the authoritative actor-kind gate.
+- Vercel approval-handler reason and findings size caps were aligned with Fastify (reason up to 2,000 characters, up to 50 findings, each up to 2,000 characters), with explicit negative tests.
+
+### Latest Vercel Preview and runtime check
+
+- Latest available READY Preview: deployment `dpl_EZRk6BNDPAfbB2j6p2S4dtetdruN`, [https://ai-company-qgn8gnb3q-bamu2.vercel.app/](https://ai-company-qgn8gnb3q-bamu2.vercel.app/), built from commit `4810df44b4856b42371c71a680d3cfae912f1185`.
+- This is not the latest feature branch HEAD; newer handler-size and docs/test commits are CI-validated but no matching newest Preview has been verified.
+- Read-only HTTP verification on that Preview:
+  - `/`: HTTP 200
+  - `/app/`: HTTP 200
+  - `/api/v1/workspace`: HTTP 503 `FOUNDER_DATABASE_NOT_CONFIGURED`
+  - `/api/v1/personal-planner`: HTTP 503 `FOUNDER_DATABASE_NOT_CONFIGURED`
+  - `/api/v1/approvals`: HTTP 503 `FOUNDER_DATABASE_NOT_CONFIGURED`
+- These 503s confirm the deployed functions execute. They are the expected fail-closed response because Vercel project environment inventory remains `envs: []`, `hiddenProductionEnvCount: 0`; no server-only `DATABASE_URL` is set.
+- No new Vercel secret, deployment-protection bypass or Production setting has been added.
+
+### Live Supabase and external connection check
+
+- GitHub API/Actions, Vercel deployment/project/environment APIs and Supabase read-only SQL all responded in this session. No OAuth/control-plane connector disconnection was found.
+- Live Supabase project `AICompany` read-only check: exactly **8** migrations are applied; `company_os` contains **0** live tables; `public.approval_%` count from the check is **0**. Founder migrations `20261209000100`, `20261209000200`, `20261209000300` are in the feature branch and isolated-CI-tested only.
+- Live role check: `company_os_backend` LOGIN/NOSUPERUSER/NOBYPASSRLS; `company_os_runtime` NOLOGIN/NOSUPERUSER/NOBYPASSRLS; `postgres` LOGIN/NOSUPERUSER/BYPASSRLS. No live role, membership, grant or password was changed.
+- The critical Supabase RLS-disabled advisory for `public.permission_catalog` remains unresolved. No live RLS policy, Auth setting or permission catalog data was changed.
+- Vercel's missing `DATABASE_URL` and the live absence of the Founder schema—not disconnected GitHub/Vercel/Supabase connectors—are the current reason API functions cannot persist workspace or approval data.
+- The repository remains public. Production aliases, DNS, custom domains, hosting settings and the Vercel billing/plan were not changed.
+
+### Remaining work and safety boundary
+
+1. Back up the live Supabase project and prove restore. Independently review all three Founder migrations, ownership/grants, FORCE RLS policies, trigger behavior and bootstrap path against the actual project before any live DDL. Obtain explicit Founder approval before applying them.
+2. Select an always-on host and configure private HTTPS via the proposed Tailscale Serve topology. Install/enroll the host and Founder-approved laptop/phone, verify remote mobile-data access and demonstrate that a non-enrolled device is denied. This has not been provisioned.
+3. Only after steps 1–2, configure the restricted TLS `DATABASE_URL` server-side in the approved private runtime. Never paste it into chat, Git or browser-visible `VITE_*` variables.
+4. Verify live workspace, Planner and Founder approval GET/POST, backup/restore, optimistic conflict handling and real two-device data consistency. Only import browser records through the explicit, backed-up Founder upload action.
+5. Build the actual AI employee execution runtime and action broker. Until the broker revalidates the immutable approved payload and records confirmed provider outcome, consequential AI/external actions must remain blocked.
+6. Replace remaining legacy organization/principal-scoped Project/Task/Workforce/Import repositories deliberately; do not seed a fake single organization/member as a shortcut.
+7. Consider a new Vercel Preview for the latest branch head after deployment quota is available; keep current Preview/staging separate from Production.
+8. Only after all access, live database, backup/restore, cross-device and approval-broker gates pass should a Production release be considered.
+
+**No PR merge, Production release, Supabase live migration, Vercel environment variable, live data import, RLS/role/Auth change, DNS/domain update, Tailscale host/device provisioning, paid infrastructure or billing/plan change occurred in this checkpoint.**

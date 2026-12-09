@@ -26,7 +26,7 @@ The restricted PostgreSQL runtime role is the only application database path. It
 |---|---|---|
 | Workspace | single workspace, settings, timezone | singleton constraint, version |
 | Projects | projects, project status, links, metadata | stable ID, unique project key, timestamps, version |
-| Products | products, product status, related projects | stable ID, explicit project relation, timestamps |
+| Product classification | Existing projects can have type=Product; the current UI does not define a separate ProductRecord | Preserve the existing project type; do not invent a separate products table until the Founder confirms a distinct product entity is needed |
 | Plans | plans, milestones, reviews, proposed work | accountable manager/AI employee references, version |
 | Tasks | tasks, acceptance criteria, blockers, assignments, evidence | project/plan references, lifecycle validation, optimistic version |
 | Planner | events, reminders, notes, due dates, time ranges | date/time validation, stable IDs, version |
@@ -38,6 +38,22 @@ The restricted PostgreSQL runtime role is the only application database path. It
 | Activity | append-only workspace activity and audit events | actor, action, target, timestamp, immutable event history |
 
 The table is a domain checklist, not a final physical schema. Exact columns must be mapped from existing domain types, APIs and actual Founder workflows before migrations are authored.
+
+
+## 3A. Existing source record shapes verified in the current workspace UI
+
+These are the fields currently authored by the Founder-facing forms. They are a source inventory, not a final SQL contract. Existing interfaces allow additional unknown properties, so migration must preserve unrecognized fields rather than silently discard them.
+
+- **Project:** id, name, key, type, status, description, owner, managerProfileId, createdAt. The form currently offers Product, Client work, Internal, Research and Marketing as project types.
+- **Task:** id, title, projectId, department, assignee, priority, dueDate, description, deliverable, acceptanceCriteria, evidenceRequired, status, executionReadiness, createdAt and accountableManagerProfileId.
+- **AI workforce profile:** id, name, title, department, kind, responsibility, status, roleLevel, isManager, reportsTo, capabilities, mission, expertise, competencyLimits, deliverables, qualityStandards, decisionRights and successMeasures. The default workspace includes a Founder/CEO human profile and planned AI manager/specialist profiles; planned profiles are not evidence of active agents.
+- **Decision:** id, title, context, recommendation, status, outcome, createdAt.
+- **Plan:** id, title, instruction, objective, projectId, managerId, proposedTasks, evidence, constraints, risks, status, createdAt.
+- **Personal Planner item:** id, title, kind, priority, date, startTime, endTime, details, status, createdAt, updatedAt.
+
+The current browser workspace stores projects, tasks, people, decisions and plans as collections in one JSON document. The Planner uses a separate versioned document in its current cloud code. These are different source shapes and must be mapped deliberately. Do not treat the browser JSON document as the final relational schema.
+
+The current UI uses project type=Product; it does not yet define a separate Product entity with its own fields or lifecycle. If the Founder expects products to have their own lifecycle, links, releases or versions, record that as a product-domain requirement before designing a Product table. Until then, preserve the existing type without assuming more.
 
 ## 4. Data and AI knowledge requirements
 

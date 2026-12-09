@@ -5,6 +5,7 @@ import { PostgresDepartmentRepository } from "../../infrastructure/postgres/depa
 import { PostgresWorkforceProfileRepository } from "../../infrastructure/postgres/workforce-profile-repository.ts";
 import { PostgresWorkforceRequisitionRepository } from "../../infrastructure/postgres/workforce-requisition-repository.ts";
 import { PostgresWorkforceHiringAuthorization } from "../../infrastructure/postgres/postgres-workforce-hiring-authorization.ts";
+import { FounderWorkspaceAuthorization } from "../../infrastructure/authorization/founder-workspace-authorization.ts";
 import { PostgresOrganizationAuthorization } from "../../infrastructure/postgres/postgres-organization-authorization.ts";
 import { PostgresProjectRepository } from "../../infrastructure/postgres/project-repository.ts";
 import { PostgresTaskRepository } from "../../infrastructure/postgres/task-repository.ts";
@@ -57,7 +58,10 @@ const ownerAuthentication = runtimeConfig?.ownerEmail && runtimeConfig.ownerPass
       trustProxy: process.env.TRUST_PROXY === "true",
     }
   : undefined;
-if (process.env.NODE_ENV === "production" && (!ownerAuthentication || !pool)) {
+const ownerWorkspaceAuthorization = ownerAuthentication && runtimeConfig?.ownerWorkspaceId && runtimeConfig.ownerPrincipalId
+  ? new FounderWorkspaceAuthorization({ workspaceId: runtimeConfig.ownerWorkspaceId, ownerPrincipalId: runtimeConfig.ownerPrincipalId })
+  : undefined;
+if (process.env.NODE_ENV === "production" && (!ownerAuthentication || !pool || !ownerWorkspaceAuthorization)) {
   throw new Error("Production requires DATABASE_URL plus the complete single-owner authentication configuration.");
 }
 if (process.env.NODE_ENV === "production" && process.env.TRUST_PROXY !== "true") {
@@ -76,7 +80,7 @@ let approvals: ApprovalService | undefined;
 let importReconciliation: WorkspaceImportReconciliationService | undefined;
 let personalPlanner: PersonalPlannerService | undefined;
 if (runtimeConfig && pool) {
-  const authorization = new PostgresOrganizationAuthorization(pool);
+  const authorization = ownerWorkspaceAuthorization ?? new PostgresOrganizationAuthorization(pool);
   projects = new ProjectService({ authorization, repository: new PostgresProjectRepository(pool), ids: { next: () => randomUUID() }, clock: { now: () => new Date().toISOString() } });
   tasks = new TaskService({ authorization, repository: new PostgresTaskRepository(pool), ids: { next: () => randomUUID() }, clock: { now: () => new Date().toISOString() } });
   approvals = new ApprovalService({ authorization, repository: new PostgresApprovalRepository(pool), ids: { next: () => randomUUID() }, clock: { now: () => new Date().toISOString() } });
@@ -89,7 +93,7 @@ if (runtimeConfig && pool) {
     ? new GeminiWorkforceRoleDesignModel({ apiKey: runtimeConfig.geminiApiKey, model: runtimeConfig.geminiModel })
     : { proposeRole: async () => { throw new Error("Gemini role design is not configured."); } };
   workforceHiring = new WorkforceHiringService({
-    authorization: new PostgresWorkforceHiringAuthorization(pool),
+    authorization: ownerWorkspaceAuthorization ?? new PostgresWorkforceHiringAuthorization(pool),
     profiles: {
       list: (organizationId) => profiles.list(organizationId),
       findById: (organizationId, profileId) => profiles.findById(organizationId, profileId),

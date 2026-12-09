@@ -122,6 +122,8 @@ function createFounderDirectAccessGuard(
 
 export function buildApiApp(dependencies: ApiDependencies): FastifyInstance {
   if (!dependencies || typeof dependencies.checkReadiness !== "function") throw new TypeError("A readiness dependency is required.");
+  const contextModes = [dependencies.ownerAuthentication, dependencies.organizationContext, dependencies.founderContext].filter(Boolean).length;
+  if (contextModes > 1) throw new TypeError("Configure exactly one request identity/context mode.");
   const app = Fastify({
     logger: false,
     requestIdHeader: false,

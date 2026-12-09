@@ -1,5 +1,8 @@
 # AI Company OS
 
+> **Current access direction (2026-12-09):** The personal workspace does not require a Company OS email/password login in this phase. Remote access must be restricted by a private network gateway; do not expose a public no-login endpoint. The main Projects/Tasks/Plans/Decisions workspace is still browser-local, and the live database does not yet contain all required personal-workspace tables. Cross-device database sync is a target, not a completed feature. See [Founder-only product scope](docs/product/FOUNDER-ONLY-PRODUCT-SCOPE.md), [ADR 0022](docs/architecture/decisions/0022-no-app-login-private-network-access.md) and the [engineering master record](docs/engineering/PROJECT-STATUS.md).
+
+
 A personal AI-powered company operating system for one founder/operator to run a portfolio of products and projects with AI executives, managers and specialist employees. The system should help its owner operate the full company lifecycle—from deciding what to build, to engineering, marketing, content/editing, finance, operations and reviewing outcomes—with clear human control and evidence-backed execution.
 
 ## Run the local founder workspace

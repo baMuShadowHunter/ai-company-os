@@ -603,3 +603,55 @@ test("linked workspace edits are written to the cloud with the current version",
   expect(api.readDocument().version).toBe(5);
   await expect(page.getByText("Cloud synced · v5")).toBeVisible();
 });
+
+
+test("an edit made while the first cloud upload is in flight is kept local and shown as a conflict", async ({ page }) => {
+  let document = null;
+  let completeUpload = null;
+  const writes = [];
+  await page.route("**/api/v1/workspace", async route => {
+    if (route.request().method() === "GET") {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ document, version: document?.version ?? 0 }),
+      });
+      return;
+    }
+    if (route.request().method() === "PUT") {
+      const body = route.request().postDataJSON();
+      writes.push(body);
+      await new Promise(resolve => { completeUpload = resolve; });
+      document = { state: body.state, version: 1, updatedAt: "2026-12-09T07:00:00.000Z" };
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ document, version: 1 }),
+      });
+      return;
+    }
+    await route.fulfill({ status: 405, body: "Method not allowed" });
+  });
+
+  await page.getByRole("button", { name: "Refresh" }).click();
+  await expect(page.getByRole("heading", { name: "Cloud workspace is empty" })).toBeVisible();
+  page.on("dialog", dialog => dialog.accept());
+
+  await page.getByRole("button", { name: "Upload this browser workspace" }).click();
+  await expect.poll(() => completeUpload !== null).toBe(true);
+  const uploadedState = writes[0].state;
+
+  await page.getByRole("navigation", { name: "Workspace navigation" }).getByRole("button", { name: "Projects" }).click();
+  await page.getByRole("button", { name: /New project/ }).click();
+  await page.getByLabel("Project name").fill("Created during upload");
+  await page.getByLabel("Project key").fill("created-during-upload");
+  await page.getByRole("button", { name: "Save project" }).click();
+  await expect(page.getByText("Saved in this browser. The cloud workspace is not linked yet.")).toBeVisible();
+
+  completeUpload();
+  await expect(page.getByRole("heading", { name: "Review browser and cloud copies" })).toBeVisible();
+  expect(document.state).toEqual(uploadedState);
+  expect(document.state.projects.some(project => project.name === "Created during upload")).toBe(false);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("company-os.local.v1") || "{}").projects
+    .some(project => project.name === "Created during upload"))).toBe(true);
+});

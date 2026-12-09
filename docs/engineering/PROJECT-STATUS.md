@@ -2309,3 +2309,43 @@ This checkpoint supersedes the earlier status that the durable Founder approval 
 **Code release to GitHub `main`: complete. Production service release: not complete.** The source and validation are in main, but the current Vercel Production target is still the old 404 deployment, no server database credential or Founder schema is configured, the Free-plan database backup has not been exported/restored, and the private host/device gateway is not installed. The service must not be called live until those are completed and tested.
 
 **No Vercel Production promotion, new Vercel secret, Supabase migration/role/RLS change, personal-data import, paid plan/branch/VM, public ingress, Tailscale enrollment or device configuration occurred in this checkpoint.**
+
+
+## 2026-12-09 — Private-host bootstrap and permission-catalog RLS hardened
+
+### New code and runbook work on main
+
+- Current `main` HEAD: `83b7cdd16690a77d55d0459fcba782f6fd2050da`.
+- Added three Windows PowerShell 7 helpers:
+  - `scripts/export-supabase-app-snapshot.ps1`: creates an ACL-restricted application schema/data/role logical export and SHA-256 manifest. Supabase CLI must be authenticated locally; credentials are entered on the user's machine.
+  - `scripts/start-private-host.ps1`: requires clean `main`, Docker Desktop, restricted `company_os_backend` TLS database URL, exact loopback-only Compose mapping `127.0.0.1:4317`, and a successful database-backed `/api/v1/workspace` health check. Stores the secret only in local gitignored `.env.production` with a current-Windows-user-only ACL. It deliberately does not apply migrations.
+  - `scripts/enable-private-serve.ps1`: requires the local DB-backed API, loopback mapping, connected Tailscale and a typed confirmation that only the approved Founder laptop/phone are allowed. Checks that Funnel is not active, configures `tailscale serve --bg http://127.0.0.1:4317`, never invokes Funnel, and requires manual remote acceptance tests.
+- Added static regression coverage in `test/private-deployment-assets.test.mjs` for loopback-only Compose, restricted TLS URL and role, no auto-migration, private Serve confirmation, no Funnel enable and explicit backup-scope warnings.
+- README local quickstart now uses `npm ci` + `npm run dev:workspace` and clearly labels that as local/browser-only development mode. README and private HTTPS guide describe the host bootstrap and operational sequence.
+
+### Global permission catalog security remediation proposal
+
+- Added `supabase/migrations/20261209000400_permission_catalog_rls_hardening.sql` to `main`. It enables and forces RLS on the global read-only `public.permission_catalog`, allows SELECT only to `company_os_runtime`, and reasserts no direct privileges for browser roles, service role or backend login. It does not mutate catalog rows or legacy membership records.
+- Added `scripts/test-permission-catalog-rls.sh` and `test/permission-catalog-rls.test.mjs`; the isolated Postgres proof checks forced RLS, runtime-only SELECT, no write access, and denial for `anon`, `authenticated`, `service_role` and `company_os_backend`.
+- The proof was made idempotent with respect to cluster-wide CI roles already created by preceding PostgreSQL proofs. Earlier CI failures were in test harness setup/assertions and have been corrected; no production code path was loosened.
+- GitHub Actions [run #48277345032 (run 710)](https://github.com/baMuShadowHunter/ai-company-os/actions/runs/48277345032) completed **successfully** on exact main HEAD `83b7cdd...`. Passed dependency audit, TS, production frontend build, API/domain tests, 19 Playwright specs, principal/tenant proof, the new permission-catalog RLS proof, Founder workspace/document and approval proofs, work-management/approval/import ledger, WorkerInstance, authorization races and transaction tests.
+
+### Scope of the logical Supabase export and live database boundary
+
+- Supabase's current CLI reference documents that `supabase db dump --remote` runs `pg_dump` but excludes managed `auth`, `storage` and extension-created schemas. The default dump omits data and custom roles; the helper explicitly adds data-only and role-only exports. See [Supabase CLI db dump reference](https://supabase.com/docs/reference/cli/supabase-db-remote) and [Database Backups](https://supabase.com/docs/guides/platform/backups).
+- The export helper therefore labels its archive as an **application logical export**, not a full physical project backup or a restore proof. Live Auth has one existing user/identity and Storage has a bucket. Keep the DB unchanged until a complete backup/recovery path (including managed schemas/objects where relevant) is verified.
+- Supabase Free projects are advised to make their own CLI exports and maintain off-site copies; automatic daily managed database backups are for Pro, Team and Enterprise according to the current [backup guide](https://supabase.com/docs/guides/platform/backups). No plan upgrade or cost was made.
+- Live Supabase still has exactly eight original migrations. `company_os` schema/Founder tables and the `permission_catalog` forced-RLS migration have **not** been applied. Live `permission_catalog` remains RLS-disabled until this migration is reviewed and explicitly approved for application. The CI proof is isolated-only evidence.
+- No full backup was downloaded, no restore was tested, no production DDL or data import was run, and no Vercel secret, Tailscale device policy, host, paid resource or public endpoint was provisioned.
+
+### Access architecture validation
+
+- Tailscale's current documentation says Serve proxies a local service to other devices on the tailnet and that tailnet access-control rules apply; Funnel is the alternative for public Internet exposure. The local app remains bound to host loopback and the Serve script does not enable Funnel. See [Tailscale Serve](https://tailscale.com/docs/features/tailscale-serve) and [Funnel vs. device sharing](https://tailscale.com/docs/reference/funnel-vs-sharing).
+- Tailscale's Serve reverse-proxy implementation preserves the incoming Host header for a TCP/HTTP backend; this is compatible with the app's same-origin write guard. The actual runtime still needs the approved device tests over HTTPS from mobile data and explicit denial testing from a non-approved device. See [Tailscale Serve proxy implementation](https://github.com/tailscale/tailscale/blob/main/ipn/ipnlocal/serve.go).
+- Vercel remains an unreliable release origin for this project: build-rate quota failure, no DB environment variables, and latest Production alias still belongs to the pre-application commit/404. The private Docker + Tailscale host is the chosen route; it is not live yet.
+
+### Current operational next gate
+
+Run `pwsh -File scripts/export-supabase-app-snapshot.ps1` on the selected Windows host to create the first private application export, then separately verify full-project managed-schema backup/recovery. Do not apply the Founder migrations or the permission-catalog hardening to live Supabase until that gate and explicit approval are satisfied. Only then run the host startup helper with the restricted TLS DB URL, confirm live GET/PUT and concurrency, configure Tailscale access for the approved devices, enable Serve, and verify laptop/phone sync plus non-enrolled-device denial.
+
+**Code is merged to main and main CI is green. Production service is still not live: live DB DDL/credentials, full backup/restore, selected host and device-only access acceptance remain uncompleted.**

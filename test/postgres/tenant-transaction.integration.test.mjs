@@ -1,7 +1,7 @@
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import pg from "pg";
-import { withTenantTransaction } from "../../src/infrastructure/postgres/tenant-transaction.ts";
+import { InvalidPrincipalIdError, withTenantTransaction } from "../../src/infrastructure/postgres/tenant-transaction.ts";
 
 const { Pool } = pg;
 const databaseUrl = process.env.DATABASE_URL;
@@ -87,12 +87,17 @@ test("RLS rejects a cross-tenant write through the application login", async () 
   await assert.rejects(
     withTenantTransaction(pool, orgOne, async (client) => {
       await client.query(
-        "INSERT INTO public.projects (id, organization_id, owner_principal_id, title, created_at) VALUES ($1, $2, $3, $4, $5)",
+        `INSERT INTO public.projects
+           (id, organization_id, key, name, owner_principal_id,
+            created_by_principal_id, status, version, created_at, updated_at)
+         VALUES ($1, $2, $3, $4, $5, $6, 'active', 0, $7, $7)`,
         [
           "85000000-0000-4000-8000-000000000005",
           orgTwo,
-          "22000000-0000-4000-8000-000000000002",
+          "cross-tenant-rls",
           "Must be rejected by RLS",
+          "22000000-0000-4000-8000-000000000002",
+          "22000000-0000-4000-8000-000000000002",
           "2026-12-03T10:00:00Z",
         ],
       );
@@ -104,4 +109,26 @@ test("RLS rejects a cross-tenant write through the application login", async () 
     "SELECT count(*)::int AS count FROM public.projects",
   );
   assert.equal(outsideTransaction.rows[0].count, 0);
+});
+
+
+test("owner-scoped tenant transaction sets and clears principal context on a reused connection", async () => {
+  const principal = "11000000-0000-4000-8000-000000000001";
+  const scoped = await withTenantTransaction(pool, orgOne, async (client) => {
+    const result = await client.query("SELECT current_setting('app.organization_id', true) AS org, current_setting('app.principal_id', true) AS principal");
+    return result.rows[0];
+  }, { principalId: principal });
+
+  assert.equal(scoped.org, orgOne);
+  assert.equal(scoped.principal, principal);
+
+  const outside = await pool.query("SELECT current_setting('app.principal_id', true) AS principal");
+  assert.ok(outside.rows[0].principal === "" || outside.rows[0].principal === null);
+});
+
+test("owner-scoped tenant transaction rejects an invalid principal before acquiring a connection", async () => {
+  await assert.rejects(
+    withTenantTransaction(pool, orgOne, async () => null, { principalId: "not-a-uuid" }),
+    InvalidPrincipalIdError,
+  );
 });

@@ -46,6 +46,11 @@ export function summarizeWorkspace(state: WorkspaceState): WorkspaceRecordCounts
   };
 }
 
+/** Browser-only writes are permitted in local development for UI work and automated tests only. */
+export function canUseBrowserOnlyWorkspace(isDevelopment: boolean): boolean {
+  return isDevelopment;
+}
+
 export interface StorageRecovery {
   kind: "unavailable" | "malformed-json" | "invalid-shape" | "invalid-collection";
   raw: string | null;

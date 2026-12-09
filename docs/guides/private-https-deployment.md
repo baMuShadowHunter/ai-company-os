@@ -77,14 +77,11 @@ A private overlay such as Tailscale Serve is one candidate for the gateway. It i
 
 ## Runtime configuration
 
-The app must receive the Founder context privately from the server environment. These are identifiers, not user credentials:
+The Founder workspace and actor IDs are **not** deployment environment variables. The server resolves the one active Founder context through the private `company_os.bootstrap_founder_context()` database function. Never configure or accept `FOUNDER_WORKSPACE_ID`, `FOUNDER_PRINCIPAL_ID`, client-supplied workspace IDs, or principal/membership aliases in the current runtime.
 
-- `FOUNDER_WORKSPACE_ID`
-- `FOUNDER_PRINCIPAL_ID`
+The server requires only `DATABASE_URL` for persistence, using the restricted `company_os_backend` login with TLS (`sslmode=require` or stronger). This infrastructure credential must remain in the server-side secret store and must never be sent to the browser or exposed through a `VITE_*` variable. The new runtime rejects legacy Founder ID aliases and Company OS login/browser-auth variables. Optional AI provider credentials, when introduced, must also remain server-side.
 
-The server also requires `DATABASE_URL`, using the restricted `company_os_backend` database role with TLS. This DB credential is infrastructure access and must remain in the host secret store; it is not sent to the browser. Optional AI provider credentials are also server-only.
-
-There must be no active `OWNER_EMAIL`, `OWNER_PASSWORD_HASH`, `SESSION_TTL_HOURS` or app login flow for this phase.
+There must be no active `OWNER_EMAIL`, `OWNER_PASSWORD_HASH`, `SESSION_TTL_HOURS`, Supabase browser-auth config, or Company OS app-login flow in this phase.
 
 ## Host deployment sequence — only after implementation review
 
@@ -92,7 +89,7 @@ There must be no active `OWNER_EMAIL`, `OWNER_PASSWORD_HASH`, `SESSION_TTL_HOURS
 2. Install the gateway on the host and the Founder’s own laptop/phone.
 3. Configure the gateway's private access policy for only those devices. Do not use public sharing/Funnel.
 4. Bind the app to host loopback. Keep PostgreSQL and container-only ports unpublished.
-5. Configure the restricted DB connection and Founder context in a host-only secret/config file with restrictive permissions.
+5. Configure only the restricted TLS-protected `DATABASE_URL` in a host-only secret/config file with restrictive permissions. The database bootstrap function supplies workspace and actor IDs; do not configure legacy ID variables.
 6. Verify from a non-enrolled network/device that the app cannot be reached; verify from each approved device that the HTTPS private endpoint works.
 7. Verify no login page or password prompt appears. A direct visit should render the app only after the private gateway permits the request.
 8. Complete database backup/restore and migration acceptance before importing personal records.
@@ -125,6 +122,7 @@ Do not auto-upload browser-local data. First produce a preview, validate IDs/rel
 - Health checks expose only minimal liveness/readiness.
 - Device allowlist works as intended; a non-approved device cannot reach the service.
 - App pages and state-changing APIs work without Company OS credentials inside the private network.
+- The server resolves the singleton Founder workspace and actor through the private database bootstrap; no organization or principal-membership rows are used by current Founder routes.
 - Project/task/Planner records save to PostgreSQL and changes made on one device are visible on the other.
 - Sensitive AI/external/destructive actions still pause for explicit owner approval.
 

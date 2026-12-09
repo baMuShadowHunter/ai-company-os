@@ -517,7 +517,7 @@ export function buildApiApp(dependencies: ApiDependencies): FastifyInstance {
       reply.header("cache-control", "no-store");
       const unsafe = !["GET", "HEAD", "OPTIONS"].includes(request.method.toUpperCase());
       if (unsafe && !hasSameFounderOrigin(request)) {
-        reply.code(403).send({
+        return reply.code(403).send({
           error: {
             code: "CROSS_ORIGIN_REQUEST_REJECTED",
             message: "This request did not originate from the private Company OS site.",

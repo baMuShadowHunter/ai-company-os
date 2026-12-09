@@ -139,6 +139,16 @@ ALTER TABLE company_os.actors FORCE ROW LEVEL SECURITY;
 ALTER TABLE company_os.personal_planner_documents ENABLE ROW LEVEL SECURITY;
 ALTER TABLE company_os.personal_planner_documents FORCE ROW LEVEL SECURITY;
 
+-- The dedicated schema owner is NOLOGIN/NOBYPASSRLS and is used only by
+-- migration/bootstrap maintenance. FORCE RLS also applies to table owners,
+-- so actor seeding in later migrations needs this narrow role-only policy.
+-- company_os_backend and company_os_runtime are not members of this role.
+CREATE POLICY company_os_schema_owner_actor_maintenance
+  ON company_os.actors
+  FOR ALL TO company_os_schema_owner
+  USING (true)
+  WITH CHECK (true);
+
 CREATE POLICY company_os_runtime_workspace_read
   ON company_os.workspaces
   FOR SELECT TO company_os_runtime

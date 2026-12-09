@@ -98,12 +98,12 @@ jobs:
         env:
           POSTGRES_CONTAINER_ID: ${{ job.services.postgres.id }}
         run: bash scripts/test-founder-approval-migration.sh
-      - name: Apply and verify production work-management migration in isolated PostgreSQL database
+      - name: Run archived legacy tenant-scoped work-management schema proof (isolated only; not deployed to Founder production)
         env:
           POSTGRES_CONTAINER_ID: ${{ job.services.postgres.id }}
         run: bash scripts/test-work-management-migration.sh
 
-      - name: Apply and verify durable approval and import-ledger schemas in isolated PostgreSQL database
+      - name: Run archived legacy tenant-scoped approval/import-ledger schema proof (isolated only; not deployed to Founder production)
         env:
           POSTGRES_CONTAINER_ID: ${{ job.services.postgres.id }}
         run: bash scripts/test-approval-migration.sh

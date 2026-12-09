@@ -2,9 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const migrationUrl = new URL("../supabase/migrations/20261205000100_company_work_management_foundation.sql", import.meta.url);
+const migrationUrl = new URL("../db/legacy-migrations/20261205000100_company_work_management_foundation.sql", import.meta.url);
 
-test("production work-management migration matches the project and task repository contracts", async () => {
+test("legacy tenant-scoped work-management migration matches the project and task repository contracts", async () => {
   const sql = await readFile(migrationUrl, "utf8");
   for (const fragment of [
     "CREATE TYPE public.project_status AS ENUM ('active', 'archived')",
@@ -19,7 +19,7 @@ test("production work-management migration matches the project and task reposito
     "scope_resource_type text",
     "UNIQUE (organization_id, key)",
     "UNIQUE (organization_id, task_id, position)",
-  ]) assert.ok(sql.includes(fragment), `missing production schema contract: ${fragment}`);
+  ]) assert.ok(sql.includes(fragment), `missing legacy schema contract: ${fragment}`);
   assert.match(sql, /FOREIGN KEY \(organization_id, project_id\)[\s\S]*REFERENCES public\.projects\(organization_id, id\)/);
   assert.match(sql, /FOREIGN KEY \(organization_id, created_by_principal_id\)[\s\S]*REFERENCES public\.principal_memberships\(organization_id, principal_id\)/);
 });

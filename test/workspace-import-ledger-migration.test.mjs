@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const migration = await readFile(new URL("../supabase/migrations/20261205000300_workspace_import_ledger.sql", import.meta.url), "utf8");
+const migration = await readFile(new URL("../db/legacy-migrations/20261205000300_workspace_import_ledger.sql", import.meta.url), "utf8");
 
 test("workspace import ledger scopes source identity and idempotency to the organization", () => {
   assert.match(migration, /UNIQUE\s*\(organization_id,\s*source_workspace_id,\s*source_record_kind,\s*source_record_id\)/);

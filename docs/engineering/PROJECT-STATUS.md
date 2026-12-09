@@ -10,63 +10,81 @@
 - **Every production record mutation must be confirmed in the one canonical server-side database.** Browser storage is only a cache, recovery copy or explicit first-import source. A production edit must not appear successful if only localStorage changed.
 - No app login does not mean public internet access. Keep the app local-only until a private device-only HTTPS gateway is configured and acceptance-tested.
 
-## Live GitHub state
+## Mainline and exact CI state
 
-- Repository: `baMuShadowHunter/ai-company-os` (visibility remains public; no visibility change).
-- Implementation branch: `feat/founder-no-app-login`.
-- PR #25: open, draft, targets `dev`, 349 commits / 108 changed files, not merged and not independently reviewed.
-- Latest verified feature branch head: `d9f5e23484c00322c9ccdf5e236b9a10b7ae010b`.
-- Changes in the latest batch: production workspace saves/restores now refuse browser-only persistence outside development; cloud write confirmation precedes browser cache refresh; regression assertions were added; Playwright now starts Vite dev mode (not `vite preview`) so development-only local-storage workflows are tested in the correct mode. Exact-head CI for this latest commit has not appeared yet.
-- PR #25 is not approved for merge. Do not merge the 349-commit stack blindly.
+- Default branch `main` contains the Founder-only MVP and the reconciled Supabase migration baseline.
+- Founder MVP integration PR [#39](https://github.com/baMuShadowHunter/ai-company-os/pull/39) was squash-merged at `60f421c8d8d1ccce59418541b96475a73dcf613e`.
+- Supabase migration-history reconciliation PR [#40](https://github.com/baMuShadowHunter/ai-company-os/pull/40) was squash-merged at `3b8ab83400199b0e123f8281bfa60788b8ab78aa`.
+- The old stacked PR #25 targeting `dev` is closed as superseded. Its branch was not force-pushed or deleted.
+- The implementation source and validation have passed exact-head GitHub Actions [run #48282995357 (run 714)](https://github.com/baMuShadowHunter/ai-company-os/actions/runs/48282995357) on `b364223d84e9d4778bcaa16fa2fd86462772aebc`. It passed dependency audit, TypeScript, React production build, all domain/HTTP API tests, 19 browser/accessibility specs, PostgreSQL principal/tenant proof, permission-catalog forced-RLS isolated proof, Founder workspace/document and typed-actor approval migrations, archived legacy schema proofs, WorkerInstance model, authorization concurrency and transaction helper tests.
+- Post-merge `main` validation is currently running as GitHub Actions [run #48283365513 (run 715)](https://github.com/baMuShadowHunter/ai-company-os/actions/runs/48283365513) on `3b8ab834...`. Do not call the post-merge push check green until it completes.
+- No independent human-review submission or review threads were recorded on PRs #39/#40. Both PRs were merged after exact-head technical CI because the Founder explicitly directed the code to be integrated. An independent security review remains useful before personal data is placed online.
+- Repository visibility remains public; no visibility change was made.
 
-## CI evidence and interrupted point
+## Founder requirements
 
-- Exact head `48c243e59806dd7ce92b65d3ef00f3814c6358a0` ran GitHub Actions #48268114766 and failed in the browser stage. Dependency audit, TypeScript, React build and domain/API tests passed. Browser tests failed because Playwright used a production-built `vite preview`, while several tests intentionally exercise development-only browser storage and expected messages; PostgreSQL migration/concurrency proofs were skipped after browser failure.
-- The failure is not evidence that production local-only writes should be re-enabled. The test harness has been corrected to run Vite dev mode for those local-only UI tests. Production-mode refusal is separately asserted in frontend tests. The corrected exact-head CI is pending.
-- The latest Vercel Preview is still built from `48c243e59806dd7ce92b65d3ef00f3814c6358a0`, not the new Playwright config commit. It is not a production deployment.
+- Personal AI Company OS for one Founder and the Founder's projects, products, plans, tasks, notes, schedules, decisions and knowledge.
+- **No Company OS login/logout, password prompt, user account or app session in this phase.**
+- No customer/staff accounts, organization memberships, multi-tenant product features or enterprise RBAC in this phase. Do not implement dormant account features.
+- **Every production record mutation must be confirmed in the one canonical server-side database.** Browser storage is only a cache, recovery copy or explicit first-import source. A production edit must not appear successful if only localStorage changed.
+- No app login does not mean public internet access. Keep the app local-only until a private device-only HTTPS gateway is configured and acceptance-tested.
 
-## Live Supabase state — read-only verified
+## Supabase migration history reconciled — repository only
 
-- Project `AICompany` (`maibjtwdqsjxpprpdcma`) is accessible and reports healthy in the prior verified project listing.
-- Exactly eight migrations are applied; the latest is `20261204100734 align_application_permissions`. Founder workspace/document/actor-approval migrations are **not applied**.
-- Current live database has not yet got the new `company_os` Founder workspace and Planner tables. No production migration or personal-record import has been made.
-- Read-only role check: `company_os_backend` is LOGIN, non-superuser and NOBYPASSRLS; `company_os_runtime` is NOLOGIN, non-superuser and NOBYPASSRLS. No schema-owner role is present yet.
-- Read-only policy query returned **no policies** for `public.permission_catalog`. The table is exposed, has RLS disabled and has a critical Supabase advisory. Do not blindly enable RLS or create a broad policy; trace its actual readers/writers and design least privilege first.
-- No database credentials or project secrets were changed.
+- Live project `AICompany` (`maibjtwdqsjxpprpdcma`) is accessible and reports `ACTIVE_HEALTHY`, PostgreSQL 17.12, region `ap-southeast-2`; the owning Supabase organization is on the Free plan.
+- The live migration inventory still contains exactly eight applied remote versions: `20261204083629`, `20261204090145`, `20261204091518`, `20261204092046`, `20261204092259`, `20261204092616`, `20261204093133`, `20261204100734`. This was re-read after PR #40 merged.
+- Main's `supabase/migrations/` directory now contains exactly 12 SQL files: those eight exact remote version IDs/SQL statements plus four pending Founder/security migrations `20261209000100` through `20261209000400`.
+- Twelve edited historical/tenant-scoped migration sources are preserved in `db/legacy-migrations/`, outside the Supabase CLI deployment directory. Their tests are labelled as isolated legacy proofs, not current Founder production migrations.
+- Supabase CLI migration matching compares timestamps, not SQL content. Prior local filenames used mismatched timestamps, and only two of those eight local SQL files exactly matched the SQL stored remotely. The reconciliation prevents an ordinary CLI `db push` from treating the already-applied migrations as pending and replaying changed SQL.
+- Repository PR #40 added exact-baseline inventory tests, stale-path guards, archive preservation, the Supabase migration history guide, and a self-contained temporary schema-owner membership grant/revoke in Founder migration `20261209000200`.
+- Exact-head run #714 passed the new schema-owner lifecycle proof and all existing application/DB CI stages.
+- **No live Supabase migration, SQL, role, grant, RLS policy, migration-history repair, data import or credential change was performed.** The live project still has only the original eight migrations and no `company_os` Founder schema.
+- After a local Supabase CLI initialization/link on the Windows host, `npx supabase migration list` and `npx supabase db push --dry-run` must be run and inspected. The dry run must list only the four `20261209...` migrations. Stop if any of the original eight or archived `20261205...` versions appears pending. No actual `db push` until complete backup/recovery proof and explicit live-migration approval.
 
-## Persistence implementation scope and limitations
+## Live security state
 
-- Main Founder workspace branch implementation persists a versioned JSONB workspace document containing projects, tasks, people/workforce profiles, decisions and plans. Personal Planner has a separate versioned document. Approval evidence is stored in separate request/payload/event tables.
-- This is document-based MVP persistence, not normalized row-per-project/task/plan tables. It still needs exact-head CI, isolated PostgreSQL migration/transaction/concurrency proof, review and safe production migration.
-- Existing UI models Product as a project with `type = Product`; it does not currently define a distinct Product record. Do not invent one.
-- Workforce profiles are role definitions, not active agents. Knowledge ingestion, connected source sync, durable autonomous worker execution and full multi-agent operations are not delivered by this release slice.
+- Live `public.permission_catalog` currently has RLS disabled and no policies. A read-only privilege inspection confirmed direct SELECT is granted only to the non-login `company_os_runtime` role; `anon`, `authenticated`, `service_role` and `company_os_backend` do not have direct table privileges.
+- The Supabase security advisor still flags the disabled RLS as critical defence-in-depth. Main now has migration `20261209000400_permission_catalog_rls_hardening.sql`, which enables and forces RLS and grants a SELECT-only policy to `company_os_runtime`. It passed isolated PostgreSQL CI in run #714 but is **not applied live**.
+- Live `company_os_backend` remains LOGIN / NOINHERIT / NOBYPASSRLS; `company_os_runtime` remains NOLOGIN / NOBYPASSRLS; the live `postgres` executor has CREATEROLE but is not a superuser. Founder migration `20261209000200` now temporarily grants schema-owner membership to postgres and revokes it after its work; isolated proof asserts no temporary membership remains.
 
 ## Vercel and private access
 
-- Latest inspected Preview hostname `ai-company-4c6a1tqrr-bamu2.vercel.app` is READY but built from older commit `48c243e59806dd7ce92b65d3ef00f3814c6358a0`. Its frontend routes were previously confirmed HTTP 200; its workspace and Planner APIs returned HTTP 503 `FOUNDER_DATABASE_NOT_CONFIGURED`.
-- Vercel project has no database environment variables configured. Do not add `DATABASE_URL` to a Preview or public alias before a reviewed schema and private ingress exist.
-- Production alias was previously observed returning HTTP 404. No working production app is verified.
-- Vercel SSO protection has a custom-domain exception; password and trusted-IP protection were previously disabled. This is not a verified device-only access boundary.
-- Tailscale Serve remains a proposal only. No always-on host, private gateway, ACL, device enrollment or remote acceptance test is configured.
+- The latest inspected Vercel Production deployment serves the React UI: `/` and `/app/` return HTTP 200. The three database APIs `/api/v1/workspace`, `/api/v1/personal-planner` and `/api/v1/approvals` return HTTP 503 `FOUNDER_DATABASE_NOT_CONFIGURED`.
+- No restricted server-only `DATABASE_URL` is configured in Vercel; environment inventory was `envs=[]`, `hiddenProductionEnvCount=0`.
+- Project metadata reports `live=false`, SSO scope `all_except_custom_domains`, password protection disabled and trusted-IP restriction disabled. This is not the device-only private boundary.
+- Do not store private Founder records in the Vercel UI/Preview or use Vercel as the private runtime. The current Production UI is visible but not a persistent workspace.
+- The target remains an always-on Windows host with Docker app bound only to `127.0.0.1:4317`, restricted TLS database URL held on that host, and Tailscale Serve to only enrolled Founder devices.
+- `scripts/start-private-host.ps1`, `scripts/enable-private-serve.ps1` and `scripts/export-supabase-app-snapshot.ps1` exist in main but have not been run on the user's PC. No host is configured, no tailnet ACL/device approvals or laptop/phone enrollment is complete, and no off-network acceptance/denial test exists.
+
+## Backup and recovery status
+
+- The Supabase organization is on the Free plan; do not assume managed daily backups.
+- The Windows app-schema export helper produces a protected local export with hashes, but it is not a complete physical Supabase backup and does not include managed `auth` and `storage` schemas.
+- The helper has not been run; no complete off-device backup has been assembled; no disposable restore has been proven. The existing Auth project has one user/identity and Storage has one bucket with zero objects, but they remain outside the app-schema export.
+- Do not apply live migrations until a complete recovery path including managed Auth/Storage requirements is available, stored off-device and successfully restore-tested.
+
+## Current persistence scope and product limits
+
+- Founder workspace is a versioned JSONB document for five collections: projects, tasks, people/workforce profiles, decisions and plans. Personal Planner and approval evidence use separate versioned documents/tables. This is document-based MVP persistence, not normalized row-per-project/task/plan records.
+- The UI represents Product as a Project with `type = Product`; no distinct Product record lifecycle has been confirmed.
+- Workforce profiles are role definitions, not active agents. Knowledge Factory ingestion/sync, connected provider integrations, autonomous worker runtime, action broker and end-to-end multi-agent execution are not delivered in this Founder persistence slice.
 
 ## Release decision
 
-**Not ready for the first workable production release.** The exact release is blocked by: current-head full CI; independent review of the large stacked PR; safe source inventory/backup/restore/import preview; the exposed `permission_catalog` RLS issue; live schema migration and restricted database connection; private device-only HTTPS ingress; and cross-device acceptance tests.
+**Code is merged into main and the exact-head PR validation is green. Post-merge main validation is still running. Production service is not live.** The live database schema/credential, complete backup/restore, private Windows host/Tailscale device boundary, real laptop/phone sync and non-enrolled-device denial remain unverified.
 
 ## Ordered next actions
 
-1. Verify the corrected exact-head GitHub Actions run. If browser tests pass, inspect the isolated PostgreSQL stages and fix any real migration/transaction failures without weakening security.
-2. Review Founder schema migrations, RLS, grants, context bootstrap and transaction/concurrency behavior. Keep the legacy organization/RBAC tables untouched until dependencies are proven safe to retire.
-3. Build and test an encrypted backup/restore and local-to-cloud import preview with stable IDs, relationship checks, unknown-field preservation, duplicate/conflict classification, idempotency and rollback. No auto-overwrite.
-4. Design and test least-privilege access for `permission_catalog`; only then resolve the critical RLS advisory.
-5. Obtain explicit Founder approval before applying production DDL or importing personal data.
-6. Choose an always-on host and private device gateway only after actual cost/operational tradeoffs are known; verify approved laptop/phone access and deny non-enrolled devices.
-7. Resolve branch/release strategy. Current PR #25 targets `dev`; `main` was previously verified docs-only. Do not promote the current Vercel Preview or blindly merge the stacked PR.
-8. Verify production GET/PUT, optimistic concurrency, conflict handling, backup/restore and cross-device synchronization before calling release workable.
+1. On the selected Windows host, complete a full database recovery export that covers the relevant application schema plus any required Auth/Storage managed metadata, store an off-device copy, and restore to a disposable target. The current app-schema export alone is insufficient.
+2. Initialize/link the Supabase CLI locally, inspect `migration list` and `db push --dry-run`; only the four Founder/security migrations may appear pending. No live DDL until the backup/restore gate is proven and migration operation explicitly approved.
+3. With approval, apply the four reviewed Founder/security migrations and verify live schema, forced RLS, grants, bootstrap function and a real GET/PUT path.
+4. On the Windows host, run `pwsh -File scripts/start-private-host.ps1` with the restricted `company_os_backend` TLS URL entered locally. Do not paste the connection string into chat, Git or browser variables.
+5. Configure Tailscale device approval and least-privilege access for the host and Founder laptop/phone. Then run `pwsh -File scripts/enable-private-serve.ps1`; verify HTTPS from each approved device over mobile data and denial from an unapproved device. Do not enable Funnel.
+6. Only after those gates pass, import local browser data through the reviewed preview/backup/conflict process, then test same-record laptop/phone sync, optimistic conflicts, Planner writes, approval flows and restore.
 
 ## Session safety boundary
 
-The interrupted session resumed with successful GitHub, Supabase and Vercel reads. This session made one code/test-harness change on `feat/founder-no-app-login` (Playwright now runs the Vite dev server), and updated this engineering checkpoint. No PR was merged, no production deployment was promoted, no secret was configured, no production migration/data import/role change/RLS change was performed, and no public ingress was enabled.
+PR #39 and PR #40 were merged to `main`. PR #25 was closed as superseded. Exact-head run #714 passed before PR #40 merge; post-merge run #715 was still in progress at the latest read. No Supabase live DDL, migration repair, role/grant/RLS change, data import, Vercel database secret, paid infrastructure, public ingress or Tailscale Serve/Funnel configuration was performed in this checkpoint.
 
 ---
 

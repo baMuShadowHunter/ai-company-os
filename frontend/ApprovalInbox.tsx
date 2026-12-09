@@ -92,8 +92,8 @@ export function ApprovalInbox({ actor }: { actor: ApprovalActor }) {
     <div className="approval-list">
       {items.map(item => {
         const approval = item.approval;
-        const isRequester = approval.requesterPrincipalId === context.principalId;
-        const canDecide = context.principalKind === "human" && !isRequester;
+        const isRequester = approval.requesterPrincipalId === actor.principalId;
+        const canDecide = actor.principalKind === "human" && !isRequester;
         return <article className="approval-card" key={approval.id}>
           <div className="approval-card-top"><div><strong>{approval.actionType ?? "Approval request"}</strong><span>{approval.target ? approval.target.resourceType + " · " + approval.target.resourceId : "Target not recorded"}</span></div><span className="approval-version">v{approval.version}</span></div>
           <p className="approval-meta">Submitted {new Date(approval.createdAt).toLocaleString()} · Expires {approval.expiresAt ? new Date(approval.expiresAt).toLocaleString() : "not set"}</p>
@@ -103,7 +103,7 @@ export function ApprovalInbox({ actor }: { actor: ApprovalActor }) {
           {historyError && <p className="auth-message error" role="alert">{historyError}</p>}
           {histories[approval.id] && <ol className="approval-history">{histories[approval.id].length ? histories[approval.id].map(event => <li key={event.id}><div><strong>{event.fromState.replaceAll("_"," ")} → {event.toState.replaceAll("_"," ")}</strong><span>v{event.previousVersion} → v{event.newVersion} · {new Date(event.occurredAt).toLocaleString()}</span></div><p>{event.reason}</p><small>{event.actorKind} · {event.actorPrincipalId ?? "System actor"}</small></li>) : <li className="approval-no-history">No state transitions have been recorded yet.</li>}</ol>}
           {isRequester && <p className="approval-warning">You submitted this request. A different authorized human must decide it.</p>}
-          {context.principalKind !== "human" && <p className="approval-warning">Only a verified human principal can make this decision.</p>}
+          {actor.principalKind !== "human" && <p className="approval-warning">Only a verified human principal can make this decision.</p>}
           <div className="approval-actions"><button className="button primary compact" type="button" onClick={() => void decide(item, "approved")} disabled={!canDecide || !item.snapshot || !!busyId}>{busyId === approval.id ? "Saving…" : "Approve"}</button>
             <button className="button secondary compact" type="button" onClick={() => void decide(item, "rejected")} disabled={!canDecide || !item.snapshot || !!busyId}>Reject</button></div>
         </article>;

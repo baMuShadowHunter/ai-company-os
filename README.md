@@ -1,13 +1,13 @@
 # AI Company OS
 
-> **Current access direction (2026-12-09):** The personal workspace does not require a Company OS email/password login in this phase. Remote access must be restricted by a private network gateway; do not expose a public no-login endpoint. The main Projects/Tasks/Plans/Decisions workspace is still browser-local, and the live database does not yet contain all required personal-workspace tables. Cross-device database sync is a target, not a completed feature. See [Founder-only product scope](docs/product/FOUNDER-ONLY-PRODUCT-SCOPE.md), [ADR 0022](docs/architecture/decisions/0022-no-app-login-private-network-access.md) and the [engineering master record](docs/engineering/PROJECT-STATUS.md).
+> **Current access direction (2026-12-09):** No Company OS email/password login in this phase. The intended production access path is private HTTPS through Tailscale Serve on an always-on host; that host and device policy are not installed or acceptance-tested yet. The Vercel Preview serves the UI and API functions, but the APIs return `503 FOUNDER_DATABASE_NOT_CONFIGURED` because no restricted server-side `DATABASE_URL` is configured. The main React workspace has explicit, versioned cloud-sync/upload flows, but cross-device persistence is not live. The Founder-only schema migrations are in the feature branch and have passed isolated PostgreSQL CI; they are not applied to live Supabase. See [ADR 0022](docs/architecture/decisions/0022-no-app-login-private-network-access.md), [ADR 0024](docs/architecture/decisions/0024-private-founder-runtime-tailscale-serve.md), [Founder-only product scope](docs/product/FOUNDER-ONLY-PRODUCT-SCOPE.md) and the [engineering master record](docs/engineering/PROJECT-STATUS.md).
 
 
 A personal AI-powered company operating system for one founder/operator to run a portfolio of products and projects with AI executives, managers and specialist employees. The system should help its owner operate the full company lifecycle—from deciding what to build, to engineering, marketing, content/editing, finance, operations and reviewing outcomes—with clear human control and evidence-backed execution.
 
 ## Run the local founder workspace
 
-The first local UI is available on `dev`. It currently supports project portfolio management, task tracking, AI workforce role profiles, a date-aware Today queue, a founder overview, daily Markdown briefs and JSON backup/restore. Data is stored in the browser's local storage on the machine/browser where it is used.
+The local UI supports project portfolio management, task tracking, AI workforce role profiles, a date-aware Today queue, a founder overview, daily Markdown briefs and JSON backup/restore. Browser storage remains the local cache and recovery source. The main workspace can explicitly upload or sync to the private cloud API after the Founder database runtime is configured; that connection is not live yet.
 
 **Requirements:** Node.js `26.14.0` (see `.nvmrc`).
 
@@ -21,11 +21,11 @@ npm run start
 
 Open [http://127.0.0.1:4317](http://127.0.0.1:4317).
 
-The local Founder workspace also includes **Planner & notes** for manually adding tasks, events/meetings, timed reminders and undated notes with Urgent, High, Medium or Low priority, browsing a month calendar and chronological selected-day agenda with visible priority labels, and exporting/importing a dedicated planner backup. Planner data is currently stored separately in this browser/device; it is not synchronized with Google Calendar, Google Tasks, Google Keep, cloud accounts or the main workspace backup. Background notifications and recurring schedules are not included yet.
+The Founder workspace also includes **Personal Planner** for tasks, events/meetings, timed reminders and notes. A versioned server API and PostgreSQL repository are implemented, with a separate local backup/import flow and optimistic conflict checks. Planner cloud saves are unavailable until the private database connection is configured; it is not synchronized with Google Calendar, Google Tasks or Google Keep. Background notifications and recurring schedules are not included yet.
 
 Keep the terminal running while using the workspace. The server binds to loopback only; it is not exposed to your network. Export a JSON backup regularly. Browser local storage is not cloud sync and can be lost if browser data is cleared.
 
-**Current limitations:** Supabase AICompany now contains the canonical Founder identity, personal organization, department/workforce schema and an AI hiring-requisition foundation. The Founder account is provisioned; the HR & Talent Manager profile is planned, not active. Server-side Supabase Auth verification and membership lookup are wired to an authenticated identity-context API route, Persisted Founder CEO RBAC is seeded. There is still no sign-in UI, cloud project/task API, browser cloud sync or connected AI execution runtime. The local workspace remains browser-local. There is no connected model provider, autonomous agent execution, persistent server-side database for the UI, account authentication, cross-device sync, external app integration or shared Knowledge Factory in this local UI yet. Do not enter secrets or sensitive financial/identity data.
+**Current limitations:** The live Supabase project still contains the older identity/workforce/RBAC foundations; they are not the runtime model for the current Founder-only application. The new private `company_os` schema and Founder workspace/Planner migrations exist in the feature branch and passed isolated PostgreSQL CI, but have not been applied to live Supabase. The local Fastify server and Vercel Node functions use a server-derived singleton Founder context; without a restricted `DATABASE_URL`, the API returns a safe 503 and data remains browser-local. The private Tailscale device boundary is proposed but not configured. AI employee execution, the actor-based durable approval inbox, provider integrations, and the Knowledge Factory are not live. Do not enter private Founder records into the public Preview or expose secrets.
 
 More details: [Local founder workspace guide](docs/guides/local-founder-workspace-v0.1.md).
 
@@ -33,12 +33,12 @@ More details: [Local founder workspace guide](docs/guides/local-founder-workspac
 
 | Layer | Current implementation | Maturity |
 |---|---|---|
-| Browser UI | React 19 + TypeScript + Vite at `/app/`; legacy HTML/CSS/vanilla JS remains at `/` during migration | First React founder-workspace slice is implemented and local-only; see [ADR 0014](docs/architecture/decisions/0014-react-frontend-pilot.md) |
+| Browser UI | React 19 + TypeScript + Vite at `/app/`; legacy HTML/CSS/vanilla JS remains at `/` during migration | Local cache, explicit versioned cloud upload/sync UI, Preview built; live DB sync awaits private server configuration |
 | Runtime | Node.js 26.14+ | Implemented |
 | Backend language | TypeScript 5.9, strict mode | Implemented |
 | HTTP API | Fastify 5 | Implemented |
-| Database | Supabase PostgreSQL 17 | Schema, access roles and repository foundations; app runtime still needs configured credentials and end-to-end verification |
-| Authentication | Supabase Auth | Server-side token verification and organization context foundation; browser sign-in flow not implemented |
+| Database | Supabase PostgreSQL | Founder-only private schema/migrations are in the feature branch and CI-tested; not applied to live Supabase; restricted runtime credential not configured |
+| App access | No Company OS login in this phase | Founder/actor context comes from the private database bootstrap; private tailnet access is proposed but not configured. Legacy Supabase Auth/organization membership code is deferred and not wired into the new Founder runtime |
 | Object storage | Supabase private Storage | Private bucket and server adapter foundation; resource authorization and artifact API integration remain |
 | AI provider | Gemini Developer API | Workforce role-design adapter; API key/model configuration and a live request are not yet verified |
 | Tests | Node.js test runner, JavaScript `.mjs` tests, PostgreSQL integration proofs | Implemented; CI is the authoritative check |
@@ -47,7 +47,7 @@ More details: [Local founder workspace guide](docs/guides/local-founder-workspac
 
 ## Product direction
 
-This is primarily the owner's own operating system, not a hosted multi-tenant SaaS product by default. The system must be flexible enough to manage different kinds of work without being hardcoded to one company, school, product or industry.
+This is one Founder-owned private operating system, not a multi-tenant SaaS product in the current phase. It must be flexible enough to manage different kinds of work without being hardcoded to one product, company or industry.
 
 It should support:
 
@@ -76,7 +76,7 @@ AI roles are configurable workforce capabilities, not a claim that autonomous ag
 ## Product boundaries
 
 - The first intended operating environment is owner-controlled and may begin as a single-owner workspace. Do not assume public SaaS tenancy, billing, customer onboarding or multi-company administration is required.
-- Keep project and organization boundaries where they provide useful data isolation, authorization and knowledge organization. Do not turn those abstractions into a commitment to sell a multi-tenant product.
+- Use projects, products and work-domain boundaries where they provide useful organization. Do not create company organizations, principal memberships or tenant/RBAC workflows in the current Founder-only phase.
 - Existing external products remain source systems for their own live operational data. The OS should integrate with them rather than pretend it owns or has synchronized data that it cannot verify.
 - A virtual office or visual org chart may help navigation later, but the core product is reliable work orchestration, portfolio/project management, shared knowledge, governance and reporting.
 

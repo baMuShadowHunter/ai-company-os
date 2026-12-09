@@ -8,7 +8,7 @@ RUN npm run typecheck && npm run build && npm test
 
 # Minimal runtime image. No source secrets or development dependencies.
 FROM node:26-bookworm-slim AS runtime
-ENV NODE_ENV=production HOST=0.0.0.0 PORT=4317 APP_PRIVATE_BIND=true TRUST_PROXY=true
+ENV NODE_ENV=production HOST=0.0.0.0 PORT=4317 APP_PRIVATE_BIND=true TRUST_PROXY=false
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force

@@ -64,7 +64,13 @@ Record these settings as observed configuration only; do not infer that they mee
 
 `Founder laptop / phone → private network gateway with HTTPS → loopback-only app port → Fastify app → Supabase PostgreSQL over TLS`
 
-A private overlay such as Tailscale Serve is one candidate for the gateway. It is not currently configured or selected. The Founder must be able to approve the device membership/access policy before remote access is enabled.
+[ADR 0024](../architecture/decisions/0024-private-founder-runtime-tailscale-serve.md) proposes **Tailscale Serve** for the production gateway: run the Fastify/Docker app on an always-on host, keep its app port on host loopback, and let Tailscale Serve provide HTTPS to enrolled tailnet devices. The host, tailnet, ACLs and device enrollment have not been configured or acceptance-tested. Until they are, the app must stay local-only.
+
+## Vercel Preview is not the production private gateway
+
+The current Vercel project has Vercel Authentication with scope `all_except_custom_domains`; Trusted IPs and Password Protection are disabled. Current custom domains are excluded from that SSO protection. Vercel Trusted IPs are Enterprise-only and operate on top of Vercel Authentication/Password Protection, so this configuration does not provide the required no-Company-OS-login, device-only boundary. Keep Vercel for Preview/staging; do not publish private Founder data there.
+
+References: [Vercel Deployment Protection](https://vercel.com/docs/deployment-protection), [Trusted IPs](https://vercel.com/docs/deployment-protection/methods-to-protect-deployments/trusted-ips).
 
 ## Non-negotiable boundary
 
@@ -267,7 +273,7 @@ The next gate is private-network/device access design plus backup/restore and ex
 - Added concurrency guards for edits that happen while an upload, save, cloud replacement or backup restore is in flight. New local edits are retained and surfaced as a cloud/local conflict rather than being shown as synced.
 - Added a browser regression that edits the local workspace while the first cloud upload is pending; the cloud stores only the captured snapshot and the newer local edit remains in the browser for review.
 - Corrected an HTTP test fixture that previously referenced an unbound workspace-document service variable. The corrected route fixture is part of the successful validation.
-- Latest code validation: [GitHub Actions run #48239390978](https://github.com/baMuShadowHunter/ai-company-os/actions/runs/48239390978), success on code commit `9f23b989d464bb5f8d065adff4c813e84db6d6db). The later branch commits up to `746fc86b3d944d07456ffedfb1004c5be1ba0674` are documentation-only.
+- Latest code validation: [GitHub Actions run #48239390978](https://github.com/baMuShadowHunter/ai-company-os/actions/runs/48239390978), success on code commit `9f23b989d464bb5f8d065adff4c813e84db6d6db`. The later branch commits up to `746fc86b3d944d07456ffedfb1004c5be1ba0674` are documentation-only.
 - The validated Preview is [https://ai-company-5vc0i8d5l-bamu2.vercel.app/](https://ai-company-5vc0i8d5l-bamu2.vercel.app/). Root and `/app/` serve the app; current JS/CSS assets return HTTP 200; Planner and workspace endpoints execute and return the deliberate `503 FOUNDER_DATABASE_NOT_CONFIGURED` while no restricted DB URL is present.
 - No production settings, secrets, live schema, data or aliases were changed. The eight initial Supabase migrations remain the only live migrations. The workspace and Planner migration files have only passed isolated PostgreSQL CI so far.
 

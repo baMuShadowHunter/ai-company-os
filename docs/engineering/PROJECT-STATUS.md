@@ -18,6 +18,47 @@
 >
 > **Next priority:** (1) finalize and test the no-app-login/private-ingress boundary; (2) refactor workspace APIs to derive one trusted Founder context server-side; (3) design a non-destructive canonical schema for projects/products/plans/tasks/notes/schedules/decisions/knowledge; (4) add migration and real PostgreSQL isolation/concurrency tests; (5) only after backup, independent review and explicit approval, apply migrations and import any existing local records; (6) verify edits sync across laptop and phone through the private HTTPS endpoint. Do not merge, deploy, expose public ports, apply a live migration or import browser data without the necessary evidence and approval.
 >
+> ## Superseding verified checkpoint — 2026-12-09 (UTC)
+>
+> **Current Founder direction:** one personal AI Company OS, one Founder, no Company OS login/password/session in this phase, no customer/staff accounts, no organization membership, no multi-tenant application architecture and no enterprise RBAC. Future authentication/multi-user support remains deferred. No-login does not mean public access: keep the service local-only until a private device gateway is configured and verified.
+>
+> **GitHub connector / repository:** GitHub profile and repository access both succeeded in live smoke checks. Repository `baMuShadowHunter/ai-company-os` remains **public**, default branch `main`, integration branch `dev`. No repository visibility change was made. No credentials or personal records should be committed.
+>
+> **Current implementation PR:** PR #25, `feat/founder-no-app-login`, remains open/draft and currently mergeable. Latest branch head: `e0a8856ec2d223dc7ca3f01e034a0d5e1a2cdbc0`. The executable code tested by CI is commit `b7155735b41d14b2307baa744ab63048f64323e7`; commits after it are documentation-only. Code search on this branch returned no matches for `OWNER_EMAIL`, `OWNER_PASSWORD_HASH`, `/api/v1/auth/session` or `company_os_session`. The Dockerfile default for `TRUST_PROXY` is now false. No Company OS login flow is active in this branch.
+>
+> **Exact-code-head CI:** temporary validation PR #26 was created only to trigger CI on the connector-updated branch head, then closed unmerged after verification. Runs #48228170102 and #48228178641 both completed **successfully** against code commit `b7155735b41d14b2307baa744ab63048f64323e7`. Verified: dependency audit, TypeScript checks, React production build, domain/HTTP API tests, all 15 browser interaction/accessibility tests, PostgreSQL principal/tenant proof, isolated work-management migration proof, Planner persistence/CAS and owner-RLS proof, approval/import-ledger proof, WorkerInstance proof, authorization transaction proof and PostgreSQL transaction helper tests. Earlier failures were traced to stale browser tests targeting port 4317 and an obsolete app-login test; the replacement tests now exercise no-login Founder access and the current cloud Planner UI. One subsequent test locator ambiguity (two Date inputs) was fixed with an exact label match before the successful run.
+>
+> **Temporary PR cleanup:** PR #24 (old owner-session validation) is closed unmerged. PR #26 (exact-head validation only) is closed unmerged. Canonical PR #25 remains draft/open and has no independent review. PR #22 remains draft/open and must not be merged as-is.
+>
+> **Critical architecture correction:** CI passing does not mean the data model meets the current Founder scope. Live source review found that existing work-management, approval, import-ledger and Planner migrations/repositories still rely on `organization_id`, `principal_memberships`, principal-scoped rows and tenant RLS. This is the previous multi-tenant architecture. **Do not merge PR #25 or apply its Planner migration to production until the current application persistence path is refactored to the single-workspace model without organization-membership dependencies.**
+>
+> **Master architecture records added/updated on `feat/founder-no-app-login`:**
+> - ADR 0023: `docs/architecture/decisions/0023-founder-single-workspace-persistence.md`
+> - Data model baseline: `docs/architecture/FOUNDER-SINGLE-WORKSPACE-DATA-MODEL.md`
+> - Product scope correction: `docs/product/FOUNDER-ONLY-PRODUCT-SCOPE.md`
+> The data-model baseline maps the actual current UI source fields for Projects, Tasks, AI workforce profiles, Decisions, Plans and Personal Planner items. The current UI has project type `Product`, but no separate ProductRecord; do not invent a separate products table until its domain requirements are confirmed.
+>
+> **Supabase connector / live database:** Supabase project `AICompany` (`maibjtwdqsjxpprpdcma`) is accessible and healthy. Read-only checks confirmed exactly eight applied migrations (initial private storage, identity, workforce, backend role and RBAC foundations), one organization row, one principal row, one membership row and 20 permission-catalog rows. No live `projects`, `tasks`, `personal_planner_documents`, approval or workspace-import-ledger tables exist. Repository migrations for work-management/approvals/import-ledger and the new Planner exist in code but are not installed in production. No production DDL, record write, migration or import was performed.
+>
+> **Security warning:** Supabase reports critical RLS-disabled advisory on `public.permission_catalog`. The table has 20 rows and RLS is off. Do not auto-enable RLS without a reviewed policy; Supabase warns this can block legitimate access. Also note the existing leaked-password-protection warning belongs to Supabase Auth; Company OS app login is deferred.
+>
+> **Private access / deployment:** no host, domain, private gateway or device allowlist is configured. Tailscale Serve remains an unselected candidate. Do not use public Caddy, public tunnels, Tailscale Funnel or public unauthenticated ingress. The compose template publishes the app only on host loopback; it is not deployed. The GitHub repository being public is separate from the app ingress boundary.
+>
+> **Current data state:** Projects, Tasks, Plans, Decisions and workforce records are still browser-local. PR #25 contains a cloud Planner implementation and isolated PostgreSQL proof, but the migration is not live. The user's goal is a canonical server-side database shared across laptop and phone; this is not yet delivered.
+>
+> **Next work — ordered, evidence-gated:**
+> 1. Refactor authorization context, transaction helper, repositories and migrations from organization/principal-membership/tenant assumptions to one server-derived Founder workspace and actor context. Keep legacy identity tables untouched until dependencies are proven safe to remove.
+> 2. Complete source-to-target mapping for all current local collections, preserving unknown fields, IDs, timestamps, project/task relationships, AI role charters, plans, decisions and Planner items. Clarify whether Products require a separate entity; current UI only has project type=Product.
+> 3. Implement canonical database tables and APIs for projects, products if confirmed, plans, tasks, notes, schedules, decisions, AI workforce, execution history and knowledge provenance. Use optimistic versions, foreign keys, append-only evidence and explicit approval gates.
+> 4. Add isolated PostgreSQL migration, owner-boundary, concurrency, rollback and restore tests. Re-run full CI on the exact final code head.
+> 5. Review Supabase security findings and design a safe policy for `permission_catalog`; do not change it without the policy design.
+> 6. Back up and prove restore, then request explicit Founder approval before applying production migrations or importing personal records.
+> 7. Select/configure a private network gateway on the host and Founder devices; verify approved devices can reach private HTTPS and a non-enrolled device cannot.
+> 8. Verify create/read/update/delete and cross-device consistency before calling the database work complete.
+>
+> **No production deployment, private gateway configuration, live schema change, personal-data import, repository visibility change or merge was performed in this checkpoint.**
+>
+
 ---
 
 > **Purpose:** Durable, evidence-based handoff for every ChatGPT/engineering session. Read this file before repository work; update it after every meaningful implementation batch, CI result, architecture decision, or handoff.

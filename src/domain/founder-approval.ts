@@ -59,6 +59,20 @@ export interface FounderApprovalInboxItem {
   readonly snapshot: FounderApprovalPayloadSnapshot | null;
 }
 
+export interface FounderApprovalEventRecord {
+  readonly id: string;
+  readonly approvalRequestId: string;
+  readonly fromState: FounderApprovalState;
+  readonly toState: FounderApprovalState;
+  readonly actorId: string;
+  readonly actorKind: FounderApprovalActorKind;
+  readonly previousVersion: number;
+  readonly newVersion: number;
+  readonly reason: string;
+  readonly eventPayload: Record<string, unknown>;
+  readonly occurredAt: string;
+}
+
 export interface NewFounderApprovalDraft {
   readonly id: string;
   readonly workspaceId: string;

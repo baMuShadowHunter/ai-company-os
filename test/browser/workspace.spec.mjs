@@ -272,7 +272,7 @@ test("owner cookie shares Planner updates across fresh browser contexts without 
   await expect(page.getByText("Local Planner entries imported.", { exact: false })).toBeVisible();
   expect(cloudDocument.items.map(item => item.id)).toContain("cloud-planner-existing");
   expect(cloudDocument.items.map(item => item.id)).toContain("local-planner-import");
-  expect(cloudDocument.items.map(item => item.id)).toContain("mobile-follow-up-task");
+  expect(cloudDocument.items.map(item => item.title)).toContain("Mobile follow-up task");
   expect(cloudDocument.items).toHaveLength(3);
 
   // A clean second browser context with the same owner cookie reads the same persisted document.

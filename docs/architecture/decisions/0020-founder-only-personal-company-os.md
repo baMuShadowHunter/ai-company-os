@@ -2,54 +2,58 @@
 
 - Status: Accepted for the current phase; future expansion deliberately deferred
 - Date: 2026-12-09
-- Scope: one human owner, one personal workspace, one private instance accessed from multiple devices
+- Scope: one human owner, one personal workspace, one private instance shared across devices
 - Supersedes multi-organization / multi-principal product assumptions in ADRs 0016 and 0019 for the current phase
+- Login clarification: no Company OS email/password login in the current phase; see ADR 0022
 
 ## Context
 
-The Founder is building this system for personal use now: their projects, plans, products, tasks, notes, decisions, knowledge and AI employees. The current deployment must serve one human account across laptop and phone. The Founder has also clarified that wider use may be considered in the future. The architecture should therefore preserve sound extension boundaries without implementing multi-user product features prematurely.
+The Founder is building this system for personal use: projects, products, plans, tasks, notes, schedules, decisions, knowledge and AI employees. The same data must be available on the Founder’s laptop and phone through one always-on application and one canonical database.
 
-The earlier design introduced Supabase Auth, organization membership selection, canonical principals, organization RBAC and tenant-scoped Planner persistence. That was based on a wider product assumption and is not appropriate as the current user experience or implementation target.
+The Founder has explicitly deferred an application login and password prompt. The current phase should open directly when reached through the approved private access path. This does not authorize public, unauthenticated internet access. Remote access must be restricted at the network layer before the app is exposed outside the local machine.
+
+The previous design added Supabase Auth, organization selection, principal membership, RBAC and a new owner email/password session. Those application login and multi-user flows are not required now.
 
 ## Decision for the current phase
 
-- The only human sign-in is one configured owner email and password.
-- The application has one personal workspace and one canonical database.
-- Do not build customer/staff accounts, invitations, user administration, organization selectors, membership workflows, multi-tenancy, customer-specific data partitions, enterprise SSO or a general-purpose RBAC product now.
-- The server authenticates the owner and injects a trusted workspace/actor context. Browser requests never choose their own owner, workspace, organization or principal IDs.
-- Keep personal records stable and durable across devices. Use optimistic concurrency where multiple devices can edit the same aggregate.
-- Use a password hash (Argon2id) stored as private server configuration, never plaintext. The credential previously pasted into chat is considered exposed and must be rotated before use.
-- Store only hashes of opaque random session tokens in a private database table. Send the token only in an HttpOnly, Secure, SameSite cookie. Support expiry, logout/revocation and rate-limited login.
-- All state-changing cookie-authenticated requests validate their same-origin boundary. HTTPS is required for remote access.
-- Retain action approvals, evidence history, least-privilege database credentials and isolated agent execution. These protect one owner and the machine and are not enterprise RBAC.
+- One human owner and one personal workspace.
+- **No Company OS email/password login, login page, app session or account-management UI in this phase.**
+- No customer/staff accounts, invitations, public signup, organization selector, membership workflows, tenant provisioning, customer data partitions or enterprise RBAC product now.
+- The app derives its single Founder/workspace context on the server from private runtime configuration. Browser requests must never choose their own owner, workspace, organization or principal IDs.
+- Direct app access is permitted only behind a verified private ingress. Until that ingress is configured and tested, the server remains local-only / loopback-bound. Public DNS + a public reverse proxy is not an acceptable substitute.
+- Keep database connection credentials and AI/provider credentials server-side. These are infrastructure secrets, not Company OS user-login credentials.
+- Projects, products, plans, tasks, notes, schedules, decisions, knowledge and activity records must become durable in the canonical server-side database. Browser storage may be retained as temporary cache or an explicit import source, but not as the cross-device source of truth.
+- Preserve stable IDs, timestamps, relationships, version checks and non-destructive imports. Use optimistic concurrency where multiple devices can edit the same record.
+- Retain consequential-action approvals, evidence history, least-privilege database access and isolated agent execution. These are safety controls, not a customer-facing login or enterprise RBAC feature.
 
 ## Future-capable architecture boundaries
 
-Build only the interfaces needed by the current implementation, but keep responsibilities separate:
+Keep responsibilities separate so a future login can be introduced without rewriting domain workflows:
 
-1. **Identity boundary:** the current provider verifies one owner credential and session. Future account providers can be added behind the same boundary.
-2. **Workspace context boundary:** the current resolver returns the one configured personal workspace and owner actor. A future requirement for multiple workspaces can evolve this resolver without trusting client-supplied scope IDs.
-3. **Action policy and approvals:** safety policy is separate from login. Current owner authority is simple; future delegated access must be an explicit policy decision and cannot bypass approval requirements.
-4. **Application and persistence contracts:** UI code should not depend on identity-provider details. Stable IDs, versions, event history and repository interfaces should be preserved so future account/workspace isolation can be introduced with additive, tested migrations.
-5. **Agent execution boundary:** workers receive task-scoped inputs and narrowly scoped credentials; they do not inherit the owner's browser session or full database credentials.
+1. **Identity/access boundary:** current phase uses a trusted private-network ingress and one server-configured Founder context. A future app identity/session provider can be added behind an interface if the Founder later requests it.
+2. **Workspace context boundary:** current resolver supplies the single configured personal workspace and Founder actor. Never trust client-supplied workspace/actor IDs.
+3. **Action policy and approvals:** approval of consequential actions remains separate from how the browser reaches the app. Future delegated users must not bypass approval rules.
+4. **Application and persistence contracts:** domain services and repositories must not depend on the ingress vendor. Keep stable record IDs, versions and event history.
+5. **Agent execution boundary:** workers receive task-scoped inputs and narrowly scoped credentials; they do not inherit the Founder’s browser session or full database credentials.
 
-Do not add dormant membership systems, tenant IDs on every table, customer signup, permission matrices or abstract frameworks just for speculative future scale. Introduce them only after the Founder changes the product scope and concrete use cases justify the schema and threat model.
+Do not add dormant membership systems, tenant columns everywhere, signup, permission matrices or frameworks for hypothetical scale. Introduce those only after a concrete future requirement and an explicit decision.
 
 ## Existing database compatibility note
 
-The current Supabase database already contains one seeded personal organization, one active human principal and one membership record from the earlier identity prototype. Some current repositories, RLS policies, audit events and authorization services still use these legacy identifiers. They may remain as internal compatibility scaffolding during the transition, but the product must not expose organization selection or membership management. Do not seed additional organizations or identities. Simplify or rename these internals only after each dependent repository and migration has been converted and verified; avoid destructive schema removal while application code still relies on them.
+The live Supabase database contains a small set of legacy organization, principal, membership and RBAC records from the previous prototype. Some repositories, foreign keys, RLS policies and audit events still depend on those structures. They may be used as internal compatibility identifiers while the application moves to the one-Founder model, but they must not appear as user-facing account or membership features. Do not delete or rewrite them until each dependent service, policy and migration has been traced and tested.
 
 ## Consequences
 
-- PR #22 remains an unmerged draft/reference. Its Supabase Auth + organization selector + membership/RBAC + tenant-scoped Planner implementation must not be merged as-is.
-- The owner-only runtime path will not expose Supabase Auth to the browser. Supabase Postgres remains a hosted database, accessed through the restricted server-side database role with TLS.
-- One database and one shared server provide consistent laptop/phone state.
-- A later product expansion remains possible, but it will require an explicit decision, an updated threat model, migrations, isolation tests and a review of agent delegation/approval semantics.
+- PR #22 remains an unmerged reference and must not be merged as-is; it implements the previous Supabase Auth / membership / tenant-scoped Planner model.
+- The owner email/password and owner-session runtime from the founder-private-HTTPS experiment are deferred. Do not configure them or apply the owner-session migration in the current phase.
+- A single application server and canonical database will provide shared state across laptop and phone once the data APIs, schemas, migration, backup and private ingress have been implemented and tested.
+- Future application login, multiple users or commercial use requires an explicit new decision, threat model, migrations and isolation tests.
 
 ## Explicit non-goals for this phase
 
-- Public signup, customer or staff login, invitations and account administration.
+- Company OS app login, account recovery, logout or password reset.
+- Customer/staff accounts, public signup, invitations or account administration.
 - Organization or tenant membership flows.
-- Multi-tenant storage/RLS policies or enterprise RBAC.
-- Commercial launch, subscriptions or customer onboarding.
-- Removing agent approval, audit or execution isolation in the name of simplicity.
+- Multi-tenant storage, customer provisioning, subscriptions or enterprise RBAC.
+- Commercial launch or customer onboarding.
+- Removing action approvals, auditability or execution isolation to simplify access.

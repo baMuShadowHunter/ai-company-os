@@ -11,6 +11,46 @@ type View = "overview" | "today" | "planner" | "projects" | "tasks" | "workforce
 type FormKind = "project" | "task" | "person" | "decision" | "plan";
 type DecisionRecord = { id: string; title: string; context: string; recommendation: string; status: string; outcome: string; createdAt: string };
 type PlanRecord = { id: string; title: string; instruction: string; objective: string; projectId: string; managerId: string; proposedTasks: string[]; evidence: string; constraints: string; risks: string; status: string; createdAt: string };
+type CloudWorkspaceDocument = { state: WorkspaceState; version: number; updatedAt: string | null };
+type CloudWorkspaceResponse = { document: CloudWorkspaceDocument | null; version: number };
+type CloudWorkspaceStatus = "checking" | "needs-import" | "linked" | "conflict" | "unavailable";
+type CloudWorkspaceState = {
+  status: CloudWorkspaceStatus;
+  version: number;
+  document: CloudWorkspaceDocument | null;
+  reason?: string;
+};
+async function requestCloudWorkspace(): Promise<CloudWorkspaceResponse> {
+  const response = await fetch("/api/v1/workspace", { cache: "no-store", credentials: "same-origin" });
+  const body = await response.json().catch(() => null) as { document?: CloudWorkspaceDocument | null; version?: number; error?: { code?: string; message?: string } } | null;
+  if (!response.ok) {
+    throw new Error(body?.error?.code || body?.error?.message || ("Workspace API returned HTTP " + response.status + "."));
+  }
+  if (!body || typeof body.version !== "number" || (body.document !== null && !body.document)) {
+    throw new Error("Workspace API returned an invalid response.");
+  }
+  return { document: body.document ?? null, version: body.version };
+}
+async function writeCloudWorkspace(expectedVersion: number, state: WorkspaceState): Promise<CloudWorkspaceDocument> {
+  const response = await fetch("/api/v1/workspace", {
+    method: "PUT",
+    cache: "no-store",
+    credentials: "same-origin",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ expectedVersion, state }),
+  });
+  const body = await response.json().catch(() => null) as { document?: CloudWorkspaceDocument; error?: { code?: string; message?: string }; currentVersion?: number } | null;
+  if (!response.ok) {
+    const error = new Error(body?.error?.code || body?.error?.message || ("Workspace API returned HTTP " + response.status + "."));
+    if (response.status === 409) (error as Error & { currentVersion?: number }).currentVersion = body?.currentVersion;
+    throw error;
+  }
+  if (!body?.document || typeof body.document.version !== "number") {
+    throw new Error("Workspace API did not return the saved document.");
+  }
+  return body.document;
+}
+
 const NAV: Array<{ id: View; label: string; icon: string }> = [
   { id: "overview", label: "Overview", icon: "⌂" }, { id: "today", label: "Today", icon: "◷" },
   { id: "planner", label: "Personal Planner", icon: "▤" },
@@ -38,6 +78,9 @@ function readInitial() {
 export default function App() {
   const [view, setView] = useState<View>("overview");
   const [workspace, setWorkspace] = useState(() => readInitial());
+  const initialWorkspaceRef = useRef(workspace.state);
+  const initialRecoveryRef = useRef(workspace.recovery !== null);
+  const [cloud, setCloud] = useState<CloudWorkspaceState>({ status: "checking", version: 0, document: null });
   const [notice, setNotice] = useState("");
   const [ownerActor, setOwnerActor] = useState<{ principalId: string; principalKind: string } | null>(null);
   useEffect(() => {
@@ -53,6 +96,36 @@ export default function App() {
       .catch(() => { if (active) setOwnerActor(null); });
     return () => { active = false; };
   }, []);
+  useEffect(() => {
+    let active = true;
+    void requestCloudWorkspace()
+      .then((result) => {
+        if (!active) return;
+        if (!result.document) {
+          setCloud({ status: "needs-import", version: 0, document: null });
+          return;
+        }
+        const localState = initialWorkspaceRef.current;
+        const cloudDocument = result.document;
+        if (!initialRecoveryRef.current && JSON.stringify(localState) === JSON.stringify(cloudDocument.state)) {
+          try { window.localStorage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(cloudDocument.state)); } catch { /* Cloud remains canonical even if the local cache cannot be refreshed. */ }
+          setWorkspace({ state: cloudDocument.state, recovery: null });
+          setCloud({ status: "linked", version: cloudDocument.version, document: cloudDocument });
+        } else {
+          setCloud({ status: "conflict", version: cloudDocument.version, document: cloudDocument });
+        }
+      })
+      .catch((error) => {
+        if (active) setCloud({
+          status: "unavailable",
+          version: 0,
+          document: null,
+          reason: error instanceof Error ? error.message : "Cloud workspace is not available.",
+        });
+      });
+    return () => { active = false; };
+  }, []);
+
   const [restorePreview, setRestorePreview] = useState<{ fileName: string; state: WorkspaceState } | null>(null);
   const [formKind, setFormKind] = useState<FormKind | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -97,19 +170,122 @@ export default function App() {
       .some((value) => String(value ?? "").toLowerCase().includes(query));
   }), [state.people, peopleSearch]);
 
-  const save = (next: WorkspaceState): boolean => {
+
+  const save = async (next: WorkspaceState): Promise<boolean> => {
     if (workspace.recovery) { setNotice("Storage recovery is active. Import a valid backup or explicitly reset this browser workspace before editing."); return false; }
+    if (!next.workspaceId) { setNotice("Workspace source identity is missing. Reload before saving."); return false; }
+
     try {
-      if (!next.workspaceId) throw new Error("Workspace identity is missing. Reload the workspace before saving.");
       window.localStorage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(next));
-      setWorkspace({ state: next, recovery: null });
-      setNotice("Saved in this browser.");
-      return true;
     } catch (error) {
-      setNotice("Could not save to this browser. Your previous saved data has not been intentionally replaced. " + (error instanceof Error ? error.message : ""));
+      setNotice("Could not save a safety copy in this browser. Your previous saved data has not been intentionally replaced. " + (error instanceof Error ? error.message : ""));
       return false;
     }
+    setWorkspace({ state: next, recovery: null });
+
+    if (cloud.status !== "linked") {
+      setNotice("Saved in this browser. The cloud workspace is not linked yet.");
+      return true;
+    }
+
+    try {
+      const saved = await writeCloudWorkspace(cloud.version, next);
+      setCloud({ status: "linked", version: saved.version, document: saved });
+      setNotice("Saved to the private cloud workspace and cached in this browser.");
+      return true;
+    } catch (error) {
+      if (error instanceof Error && "currentVersion" in error) {
+        try {
+          const latest = await requestCloudWorkspace();
+          setCloud({ status: "conflict", version: latest.version, document: latest.document });
+        } catch {
+          setCloud({ status: "conflict", version: cloud.version, document: cloud.document });
+        }
+        setNotice("Saved only in this browser. The cloud changed on another device; review the local and cloud copies before syncing again.");
+      } else {
+        setCloud({ status: "unavailable", version: cloud.version, document: cloud.document, reason: error instanceof Error ? error.message : "Cloud update failed." });
+        setNotice("Saved in this browser, but the cloud update failed. Your local copy is preserved; refresh cloud status before trying again.");
+      }
+      return true;
+    }
   };
+
+  const refreshCloud = async () => {
+    setCloud((current) => ({ ...current, status: "checking", reason: undefined }));
+    try {
+      const result = await requestCloudWorkspace();
+      if (!result.document) {
+        setCloud({ status: "needs-import", version: 0, document: null });
+        return;
+      }
+      if (!workspace.recovery && JSON.stringify(workspace.state) === JSON.stringify(result.document.state)) {
+        try { window.localStorage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(result.document.state)); } catch { /* Keep the verified cloud copy available in memory. */ }
+        setWorkspace({ state: result.document.state, recovery: null });
+        setCloud({ status: "linked", version: result.document.version, document: result.document });
+      } else {
+        setCloud({ status: "conflict", version: result.document.version, document: result.document });
+      }
+    } catch (error) {
+      setCloud({ status: "unavailable", version: cloud.version, document: cloud.document, reason: error instanceof Error ? error.message : "Cloud workspace is not available." });
+    }
+  };
+
+  const importBrowserWorkspaceToCloud = async () => {
+    if (workspace.recovery) { setNotice("Resolve browser storage recovery before importing this workspace."); return; }
+    if (cloud.status !== "needs-import") return;
+    const counts = [state.projects.length, state.tasks.length, state.people.length, state.decisions.length, state.plans.length];
+    if (!window.confirm("Upload this browser workspace to the private Founder database? This will preserve " +
+      counts[0] + " projects, " + counts[1] + " tasks, " + counts[2] + " workforce profiles, " +
+      counts[3] + " decisions and " + counts[4] + " plans. A safety backup will be downloaded first.")) return;
+    download("company-os-pre-cloud-import-" + today + ".json", backupEnvelope(state));
+    try {
+      const saved = await writeCloudWorkspace(0, state);
+      setCloud({ status: "linked", version: saved.version, document: saved });
+      setNotice("Browser workspace uploaded to the private cloud. Existing IDs and unrecognized record fields were preserved.");
+    } catch (error) {
+      if (error instanceof Error && "currentVersion" in error) {
+        await refreshCloud();
+        setNotice("A cloud workspace was created on another device. Nothing was uploaded; review both copies before choosing.");
+      } else {
+        setCloud({ status: "unavailable", version: 0, document: null, reason: error instanceof Error ? error.message : "Cloud import failed." });
+        setNotice("Cloud import did not complete. Your browser workspace and downloaded backup are preserved.");
+      }
+    }
+  };
+
+  const useCloudWorkspace = () => {
+    if (!cloud.document || cloud.status !== "conflict") return;
+    if (!window.confirm("Use the cloud workspace on this browser? A backup of this browser's current workspace will be downloaded first. The local version will be replaced in this browser, not deleted from the cloud.")) return;
+    download("company-os-local-before-cloud-switch-" + today + ".json", backupEnvelope(state));
+    try {
+      window.localStorage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(cloud.document.state));
+      setWorkspace({ state: cloud.document.state, recovery: null });
+      setCloud({ status: "linked", version: cloud.document.version, document: cloud.document });
+      setNotice("This browser is now using the cloud workspace. Your previous browser copy was downloaded as a backup.");
+    } catch (error) {
+      setNotice("Could not switch this browser to the cloud workspace. The previous data remains available. " + (error instanceof Error ? error.message : ""));
+    }
+  };
+
+  const replaceCloudWithBrowserWorkspace = async () => {
+    if (!cloud.document || cloud.status !== "conflict" || workspace.recovery) return;
+    if (!window.confirm("Replace the current cloud workspace with this browser's copy? The cloud copy will be downloaded as a backup first. This replaces all five cloud collections.")) return;
+    download("company-os-cloud-before-local-replacement-" + today + ".json", backupEnvelope(cloud.document.state));
+    try {
+      const saved = await writeCloudWorkspace(cloud.version, state);
+      setCloud({ status: "linked", version: saved.version, document: saved });
+      setNotice("The cloud workspace was updated from this browser's copy. The previous cloud snapshot was downloaded.");
+    } catch (error) {
+      if (error instanceof Error && "currentVersion" in error) {
+        await refreshCloud();
+        setNotice("The cloud changed again before replacement. No overwrite occurred; review the latest cloud version.");
+      } else {
+        setCloud({ status: "unavailable", version: cloud.version, document: cloud.document, reason: error instanceof Error ? error.message : "Cloud replacement failed." });
+        setNotice("Cloud replacement failed. Both the browser and downloaded cloud backup remain available.");
+      }
+    }
+  };
+
   const openForm = (kind: FormKind, id: string | null = null) => {
     setEditingId(id); setFormKind(kind); setNotice("");
   };

@@ -1,4 +1,4 @@
-import type { FounderWorkspaceContext } from "../../infrastructure/postgres/founder-workspace-transaction.ts";
+import type { FounderWorkspaceContext } from "../../domain/founder-workspace.ts";
 import {
   normalizePersonalPlannerItems,
   type PersonalPlannerDocument,

@@ -82,9 +82,9 @@ try {
 
         # Supabase CLI v3 prompts for the database password during link.
         # The password is entered into the local CLI prompt, never this chat or Git.
-        Invoke-SupabaseCli @("db", "dump", "--remote", "--file", $schemaFile)
-        Invoke-SupabaseCli @("db", "dump", "--remote", "--data-only", "--use-copy", "--file", $dataFile)
-        Invoke-SupabaseCli @("db", "dump", "--remote", "--role-only", "--file", $rolesFile)
+        Invoke-SupabaseCli @("db", "dump", "--file", $schemaFile, "--remote")
+        Invoke-SupabaseCli @("db", "dump", "--data-only", "--use-copy", "--file", $dataFile, "--remote")
+        Invoke-SupabaseCli @("db", "dump", "--role-only", "--file", $rolesFile, "--remote")
     }
     finally {
         Pop-Location

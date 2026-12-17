@@ -486,7 +486,12 @@ export function PersonalPlanner() {
                 value={block.text}
                 rows={1}
                 placeholder={block.kind === "check" ? "List item…" : block.kind === "bullet" ? "List item…" : block.kind === "heading" ? "Heading…" : "Start typing…"}
-                onChange={(event) => setBlocks((current) => current.map((row) => row.id === block.id ? { ...row, text: event.target.value } : row))}
+                onChange={(event) => {
+                  const target = event.currentTarget;
+                  target.style.height = "auto";
+                  target.style.height = Math.min(target.scrollHeight, 320) + "px";
+                  setBlocks((current) => current.map((row) => row.id === block.id ? { ...row, text: target.value } : row));
+                }}
                 onKeyDown={(event) => handleBlockKeyDown(index, event)}
               />
               {blocks.length > 1 && (

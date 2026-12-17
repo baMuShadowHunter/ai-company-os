@@ -210,6 +210,10 @@ export function PersonalPlanner() {
       setError("Start typing a note or add a title before saving.");
       return;
     }
+    if (endTime && !startTime) {
+      setError("Add a start time before an end time.");
+      return;
+    }
     if (startTime && endTime && endTime <= startTime) {
       setError("End time must be later than start time.");
       return;
@@ -247,7 +251,8 @@ export function PersonalPlanner() {
     setEditingId(item.id);
     setTitle(item.title);
     setKind(item.kind);
-    setBlocks(parseBlocks(item.details).length ? parseBlocks(item.details) : [newBlock()]);
+    const existingBlocks = parseBlocks(item.details);
+    setBlocks(existingBlocks.length ? existingBlocks : [newBlock()]);
     setDate(item.date);
     setStartTime(item.startTime);
     setEndTime(item.endTime);
@@ -271,11 +276,16 @@ export function PersonalPlanner() {
     setFocusBlockId(block.id);
   };
 
-  const removeEmptyBlock = (index: number) => {
-    if (blocks.length <= 1 || blocks[index]?.text) return;
+  const removeBlock = (index: number) => {
+    if (blocks.length <= 1) return;
     const previous = blocks[index - 1] ?? blocks[index + 1];
     setBlocks((current) => current.filter((_, blockIndex) => blockIndex !== index));
     if (previous) setFocusBlockId(previous.id);
+  };
+
+  const removeEmptyBlock = (index: number) => {
+    if (blocks[index]?.text) return;
+    removeBlock(index);
   };
 
   const handleBlockKeyDown = (index: number, event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -477,7 +487,7 @@ export function PersonalPlanner() {
                 onKeyDown={(event) => handleBlockKeyDown(index, event)}
               />
               {blocks.length > 1 && (
-                <button className="planner-remove-block" type="button" onClick={() => removeEmptyBlock(index)} aria-label={"Remove empty block " + (index + 1)} disabled={Boolean(block.text)}>
+                <button className="planner-remove-block" type="button" onClick={() => removeBlock(index)} aria-label={"Remove block " + (index + 1)} disabled={blocks.length <= 1}>
                   ×
                 </button>
               )}

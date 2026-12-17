@@ -1,6 +1,7 @@
 # AI Company OS
 
-> **Current release state (2026-12-09):** The Founder-only MVP is merged into `main` and the latest main validation is green. The Vercel Production deployment now serves the React UI (`/` and `/app/` return 200), but `/api/v1/workspace`, `/api/v1/personal-planner` and `/api/v1/approvals` still fail closed with `503 FOUNDER_DATABASE_NOT_CONFIGURED`; Vercel is not the accepted private access path. The live Supabase project remains on its original eight migrations; the four new Founder/security migrations in `main` are not applied. No restricted server-side `DATABASE_URL` is configured. The Windows private-host, Tailscale Serve and app-schema export helpers are in `main`, but they have not been run on the selected host and the export helper is explicitly not a full Supabase backup or restore proof. Production cross-device persistence is not live. See [ADR 0022](docs/architecture/decisions/0022-no-app-login-private-network-access.md), [ADR 0024](docs/architecture/decisions/0024-private-founder-runtime-tailscale-serve.md), [Founder-only product scope](docs/product/FOUNDER-ONLY-PRODUCT-SCOPE.md) and the [engineering master record](docs/engineering/PROJECT-STATUS.md).
+> **Verified repository state (2026-12-17):** The Founder-only application baseline is in production branch main. This working branch is chatgpt, and draft PR #43 targets shared company branch dev. The integration PR is not merged yet; do not treat the current Planner redesign or the shared-dev integration as a production release. The last recorded main CI run passed on 2026-12-09. The live Supabase, Vercel and Windows-host state below is based on the 2026-12-09 runbooks and must be re-verified before production actions. At that last inspection, Supabase still had eight applied migrations and four pending Founder/security migrations; no restricted runtime DATABASE_URL, private device gateway, restore proof or laptop/phone acceptance had been completed. The app's database APIs fail closed without the restricted server runtime. See the [current engineering status](docs/engineering/PROJECT-STATUS.md), [Founder-only product scope](docs/product/FOUNDER-ONLY-PRODUCT-SCOPE.md), [ADR 0022](docs/architecture/decisions/0022-no-app-login-private-network-access.md) and [ADR 0024](docs/architecture/decisions/0024-private-founder-runtime-tailscale-serve.md).
+
 
 
 A personal AI-powered company operating system for one founder/operator to run a portfolio of products and projects with AI executives, managers and specialist employees. The system should help its owner operate the full company lifecycle—from deciding what to build, to engineering, marketing, content/editing, finance, operations and reviewing outcomes—with clear human control and evidence-backed execution.
@@ -14,7 +15,7 @@ The local UI supports project portfolio management, task tracking, AI workforce 
 ```powershell
 git clone https://github.com/baMuShadowHunter/ai-company-os.git
 cd ai-company-os
-git switch main
+git switch dev
 npm ci
 npm run dev:workspace
 ```
@@ -128,7 +129,7 @@ AI roles are configurable workforce capabilities, not a claim that autonomous ag
 
 ## Delivery status\n\nSee [implementation progress and delivery roadmap v1](docs/product/implementation-progress-and-delivery-roadmap-v1.md) for the verified snapshot, completed foundations, missing capabilities, phased delivery gates and full Company OS acceptance flow.\n\n## Research and architecture status
 
-Research and proposed architecture are in progress. The `dev` branch contains domain and application prototypes, identity/organization context foundations, PostgreSQL proofs and project persistence work. These are bounded proofs, not a complete operating company product. No production-ready authentication provider, complete authorization engine, full project/task API, agent workforce runtime, workflow engine, Knowledge Factory or deployment stack has been completed. ADRs remain proposals unless explicitly marked otherwise.
+The Founder-only product baseline is integrated on `main`; PR #43 is integrating that baseline into shared `dev` while preserving both branch histories. The currently accepted product direction is one Founder, one workspace, no Company OS login, private device-only access and one canonical PostgreSQL database. Legacy organization/principal and multi-user prototypes remain in the repository for reference but are not the current product direction. The [engineering status record](docs/engineering/PROJECT-STATUS.md) distinguishes code that is implemented and CI-tested from live database, deployment and device acceptance that remains outstanding.
 
 ### Product charter
 
@@ -150,7 +151,6 @@ Research and proposed architecture are in progress. The `dev` branch contains do
 - [OpenHands runtime source verification](docs/research/openhands-runtime-source-verification-2026-12-03.md)
 - [Domain modeling and authorization research](docs/research/domain-modeling-and-authorization-2026-12-03.md)
 - [Orchestration engine comparison: LangGraph.js vs Temporal vs DB state machine](docs/research/orchestration-engine-comparison-2026-12-03.md)
-- [First executable stack compatibility research](docs/research/first-executable-stack-compatibility-v0.1.md)
 - [Runtime worker identity model review](docs/research/runtime-worker-identity-model-review-2026-12-03.md)
 - [Worker credential protocol comparison](docs/research/worker-credential-protocol-comparison-2026-12-03.md)
 
@@ -178,6 +178,7 @@ Research and proposed architecture are in progress. The `dev` branch contains do
 
 - [CEO Workspace low-fidelity wireframes v0.1](docs/product/ceo-workspace-wireframes-v0.1.md)
 - [CEO Workspace UI/UX blueprint v0.1](docs/product/ceo-workspace-ux-blueprint-v0.1.md)
+- [Personal Planner note-first UX redesign](docs/product/personal-planner-ux-redesign.md)
 - [MVP vertical slice v0.1](docs/product/mvp-vertical-slice-v0.1.md)
 - [UI-to-API contract and repository structure gap audit v0.1](docs/architecture/ui-api-contract-and-repository-structure-gap-audit-v0.1.md)
 - [API foundation execution plan v0.1](docs/architecture/api-foundation-execution-plan-v0.1.md)
@@ -203,9 +204,10 @@ No framework, base repository, runtime, database, or deployment choice is consid
 
 ## Branch policy
 
-- Research, architecture and implementation work happens on `dev`.
-- `main` remains the stable branch.
-- Changes reach `main` only through a reviewed pull request and explicit CEO approval.
+- `chatgpt` is ChatGPT's dedicated working branch.
+- `dev` is the shared company integration branch. All normal contributor PRs target `dev`.
+- `main` is production. Only a reviewed and approved `dev` → `main` release PR targets `main`.
+- Do not force-push or reset shared branch history.
 
 
 ## Founder workspace frontend

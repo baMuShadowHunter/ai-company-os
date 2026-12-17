@@ -1,20 +1,21 @@
 name: Domain Core Checks
 
 on:
+  workflow_dispatch:
   push:
-    branches: [dev]
+    branches: [dev, main, release/founder-mvp-main]
     paths-ignore:
       - '**/*.md'
       - 'README.md'
       - 'package-lock.json'
-      - '.github/workflows/**'
+      
   pull_request:
-    branches: [dev]
+    branches: [dev, main]
     paths-ignore:
       - '**/*.md'
       - 'README.md'
       - 'package-lock.json'
-      - '.github/workflows/**'
+      
 
 permissions:
   contents: write
@@ -83,12 +84,26 @@ jobs:
           POSTGRES_CONTAINER_ID: ${{ job.services.postgres.id }}
         run: bash scripts/test-postgres-proof.sh
 
-      - name: Apply and verify production work-management migration in isolated PostgreSQL database
+      - name: Verify global permission catalog forced RLS and runtime-only access
+        env:
+          POSTGRES_CONTAINER_ID: ${{ job.services.postgres.id }}
+        run: bash scripts/test-permission-catalog-rls.sh
+
+
+      - name: Apply and verify Founder-only private workspace foundation in isolated PostgreSQL database
+        env:
+          POSTGRES_CONTAINER_ID: ${{ job.services.postgres.id }}
+        run: bash scripts/test-founder-workspace-migration.sh
+      - name: Apply and verify Founder actor-based approval lifecycle in isolated PostgreSQL database
+        env:
+          POSTGRES_CONTAINER_ID: ${{ job.services.postgres.id }}
+        run: bash scripts/test-founder-approval-migration.sh
+      - name: Run archived legacy tenant-scoped work-management schema proof (isolated only; not deployed to Founder production)
         env:
           POSTGRES_CONTAINER_ID: ${{ job.services.postgres.id }}
         run: bash scripts/test-work-management-migration.sh
 
-      - name: Apply and verify durable approval and import-ledger schemas in isolated PostgreSQL database
+      - name: Run archived legacy tenant-scoped approval/import-ledger schema proof (isolated only; not deployed to Founder production)
         env:
           POSTGRES_CONTAINER_ID: ${{ job.services.postgres.id }}
         run: bash scripts/test-approval-migration.sh

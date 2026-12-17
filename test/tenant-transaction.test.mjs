@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   CommitOutcomeUnknownError,
   InvalidOrganizationIdError,
+  InvalidPrincipalIdError,
   TransactionRollbackError,
   withTenantTransaction,
 } from "../src/infrastructure/postgres/tenant-transaction.ts";
@@ -149,4 +150,29 @@ test("tenant transaction sets read isolation before role and tenant context", as
     "SELECT set_config('app.organization_id', $1, true)",
     "COMMIT",
   ]);
+});
+
+
+test("owner-scoped tenant transaction sets principal context after organization context", async () => {
+  const fake = fakePool();
+  const principalId = "11000000-0000-4000-8000-000000000001";
+  await withTenantTransaction(fake.pool, organizationId, async () => "done", { principalId });
+  assert.deepEqual(fake.calls.map((call) => call.sql), [
+    "BEGIN",
+    "SET LOCAL ROLE company_os_runtime",
+    "SELECT set_config('app.organization_id', $1, true)",
+    "SELECT set_config('app.principal_id', $1, true)",
+    "COMMIT",
+  ]);
+  assert.deepEqual(fake.calls[3].values, [principalId]);
+});
+
+test("invalid principal UUID is rejected before acquiring a connection", async () => {
+  let connectCalls = 0;
+  const pool = { async connect() { connectCalls += 1; throw new Error("should not connect"); } };
+  await assert.rejects(
+    withTenantTransaction(pool, organizationId, async () => "never", { principalId: "not-a-uuid" }),
+    InvalidPrincipalIdError,
+  );
+  assert.equal(connectCalls, 0);
 });

@@ -57,6 +57,24 @@ test("Founder can create or replace Planner entries with optimistic versioning",
   assert.deepEqual(call.items, [item]);
 });
 
+test("Founder Planner supports titleless notes for quick capture", async () => {
+  const fake = setup();
+  const titlelessNote = {
+    ...item,
+    title: "",
+    kind: "note",
+    date: "",
+    startTime: "",
+    endTime: "",
+    details: "A note can begin with the text itself.\n- [ ] Follow up",
+  };
+  const result = await fake.service.replace(context, 0, [titlelessNote]);
+  assert.equal(result.ok, true);
+  assert.equal(result.document.items[0].title, "");
+  assert.equal(result.document.items[0].details, titlelessNote.details);
+  assert.equal(fake.calls.find(x => x.operation === "replace").items[0].title, "");
+});
+
 test("stale device writes return the latest version without overwriting it", async () => {
   const latest = { items: [item], version: 8, updatedAt: "2026-12-09T04:00:00.000Z" };
   const fake = setup({ initial: latest, conflict: true });

@@ -53,7 +53,7 @@ export function normalizePersonalPlannerItems(value: unknown): readonly Personal
     if (
       typeof item.id !== "string" || item.id.trim().length === 0 || item.id.length > 120 ||
       ids.has(item.id) ||
-      typeof item.title !== "string" || item.title.trim().length === 0 || item.title.length > 180 ||
+      typeof item.title !== "string" || item.title.length > 180 ||
       typeof item.kind !== "string" || !kinds.has(item.kind as PersonalPlannerKind) ||
       typeof priority !== "string" || !priorities.has(priority as PersonalPlannerPriority) ||
       typeof item.date !== "string" || !validDate(item.date) ||

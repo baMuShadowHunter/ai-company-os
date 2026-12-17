@@ -15,12 +15,14 @@ The local UI supports project portfolio management, task tracking, AI workforce 
 ```powershell
 git clone https://github.com/baMuShadowHunter/ai-company-os.git
 cd ai-company-os
-git switch dev
+git switch main
 npm ci
 npm run dev:workspace
 ```
 
 Open [http://127.0.0.1:4317/app/](http://127.0.0.1:4317/app/).
+
+This checkout command uses `main` until PR #43 has integrated the accepted Founder baseline into shared `dev`. After that integration is merged, use `git switch dev` for normal shared development.
 
 This is **local development/browser-only mode** until a restricted database connection is configured. It is not cross-device cloud persistence or the production host.
 

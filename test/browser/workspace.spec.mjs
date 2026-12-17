@@ -269,6 +269,7 @@ test("Founder direct access shares Planner data without Company OS login credent
   await expect(page.getByText("Task added to your private workspace.")).toBeVisible();
   await expect(page.getByText("Mobile follow-up task", { exact: true })).toBeVisible();
 
+  await page.locator(".planner-import-panel summary").click();
   await page.getByRole("button", { name: "Inspect local entries" }).click();
   await expect(page.getByText(/1 local · 1 new · 0 already in cloud/)).toBeVisible();
   page.once("dialog", dialog => dialog.accept());
@@ -481,6 +482,7 @@ test("legacy browser Planner import defaults missing priorities and preserves th
     ],
   })));
   await page.getByRole("navigation", { name: "Workspace navigation" }).getByRole("button", { name: "Personal Planner" }).click();
+  await page.locator(".planner-import-panel summary").click();
   await page.getByRole("button", { name: "Inspect local entries" }).click();
   await expect(page.getByText("2 local · 2 new · 0 already in cloud")).toBeVisible();
   page.on("dialog", dialog => dialog.accept());
@@ -500,9 +502,9 @@ test("note-first capture supports titleless notes and inline checklist toggles",
   await expect(page.locator(".planner-properties")).not.toHaveAttribute("open", "");
   await page.getByLabel("Text block 1").fill("Prepare for next week");
   await page.getByRole("button", { name: "Add checklist item" }).click();
-  await page.getByLabel("Checklist item 2").fill("Review the open tasks");
+  await page.getByRole("textbox", { name: "Checklist item 2", exact: true }).fill("Review the open tasks");
   await page.getByRole("button", { name: "Add checklist item" }).click();
-  await page.getByLabel("Checklist item 3").fill("Organise project notes");
+  await page.getByRole("textbox", { name: "Checklist item 3", exact: true }).fill("Organise project notes");
   await page.getByRole("button", { name: "Add to Planner" }).click();
 
   await expect(page.getByText("Note added to your private workspace.")).toBeVisible();
@@ -527,6 +529,7 @@ test("Planner rejects malformed browser-local imports without overwriting the or
   const malformed = JSON.stringify({ format: "company-os-planner", version: 1, items: [{ id: "bad", title: "", kind: "task" }] });
   await page.evaluate(value => localStorage.setItem("company-os.personal-planner.v1", value), malformed);
   await page.getByRole("navigation", { name: "Workspace navigation" }).getByRole("button", { name: "Personal Planner" }).click();
+  await page.locator(".planner-import-panel summary").click();
   await page.getByRole("button", { name: "Inspect local entries" }).click();
   await expect(page.getByRole("alert")).toContainText("malformed or uses an unsupported format");
   expect(await page.evaluate(() => localStorage.getItem("company-os.personal-planner.v1"))).toBe(malformed);

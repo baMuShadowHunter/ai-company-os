@@ -177,7 +177,7 @@
 .planner-composer-top input::placeholder{color:#7f91aa;font-weight:500}
 .planner-block-editor{display:grid;gap:5px;min-height:66px}
 .planner-editor-block{display:flex;align-items:flex-start;gap:9px;min-width:0}
-.planner-editor-block textarea{display:block;flex:1;min-width:0;min-height:28px;padding:4px 0;border:0;outline:0;resize:vertical;background:transparent;color:#eaf0fa;font:400 13px/1.55 "DM Sans",Inter,system-ui,sans-serif}
+.planner-editor-block textarea{display:block;flex:1;min-width:0;min-height:28px;max-height:320px;padding:4px 0;border:0;outline:0;resize:none;overflow:hidden;background:transparent;color:#eaf0fa;font:400 13px/1.55 "DM Sans",Inter,system-ui,sans-serif}
 .planner-editor-block textarea::placeholder{color:#8496af}
 .planner-editor-block.block-heading textarea{font:700 14px Manrope,sans-serif;color:#f1f5ff}
 .planner-editor-checkbox{flex:none;width:16px;height:16px;margin:7px 0 0;accent-color:#91aaff}

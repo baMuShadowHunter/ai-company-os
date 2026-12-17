@@ -128,6 +128,7 @@ export function PersonalPlanner() {
   const [endTime, setEndTime] = useState("");
   const [priority, setPriority] = useState<PlannerPriority>("medium");
   const [status, setStatus] = useState<PlannerStatus>("open");
+  const [propertiesOpen, setPropertiesOpen] = useState(false);
   const [focusBlockId, setFocusBlockId] = useState<string | null>(null);
   const blockRefs = useRef<Record<string, HTMLTextAreaElement | null>>({});
 
@@ -169,6 +170,7 @@ export function PersonalPlanner() {
     setEndTime("");
     setPriority("medium");
     setStatus("open");
+    setPropertiesOpen(false);
     setError("");
   };
 
@@ -258,6 +260,7 @@ export function PersonalPlanner() {
     setEndTime(item.endTime);
     setPriority(item.priority ?? "medium");
     setStatus(item.status);
+    setPropertiesOpen(Boolean(item.date || item.startTime || item.endTime || item.priority !== "medium" || (item.kind !== "note" && item.status !== "open")));
     setError("");
     setNotice("");
     globalThis.document.getElementById("planner-title")?.focus();
@@ -472,7 +475,7 @@ export function PersonalPlanner() {
                   type="checkbox"
                   checked={Boolean(block.checked)}
                   onChange={() => setBlocks((current) => current.map((row) => row.id === block.id ? { ...row, checked: !row.checked } : row))}
-                  aria-label={"Mark checklist item " + (index + 1) + " complete"}
+                  aria-label={"Toggle completion for checklist row " + (index + 1)}
                 />
               )}
               {block.kind === "bullet" && <span className="planner-editor-bullet" aria-hidden="true">•</span>}
@@ -517,7 +520,7 @@ export function PersonalPlanner() {
           </div>
         </div>
 
-        <details className="planner-properties">
+        <details className="planner-properties" open={propertiesOpen} onToggle={(event) => setPropertiesOpen(event.currentTarget.open)}>
           <summary>Add date, time or priority <span>Optional</span></summary>
           <div className="planner-property-grid">
             <label>Date<input aria-label="Date" type="date" value={date} onChange={(event) => setDate(event.target.value)}/></label>

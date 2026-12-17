@@ -1,3 +1,5 @@
+> **Historical implementation decision; superseded for the current product direction on 2026-12-09.** The Supabase Auth + organization-membership model below was implemented for a multi-user assumption that the Founder has explicitly rejected for this personal deployment. See [ADR 0020](0020-founder-only-personal-company-os.md). Preserve useful database/secret protections, but do not extend customer identity, memberships or RBAC for the personal OS.
+
 # ADR 0016: Separate Supabase browser sign-in from cloud data synchronization
 
 - Status: Accepted

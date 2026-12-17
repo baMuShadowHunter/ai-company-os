@@ -1,17 +1,60 @@
-import { useMemo, useRef, useState, type FormEvent } from "react";
+/// <reference types="vite/client" />
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
-  backupEnvelope, readWorkspace, validateBackup, WORKSPACE_STORAGE_KEY,
+  backupEnvelope, canUseBrowserOnlyWorkspace, readWorkspace, validateBackup, WORKSPACE_STORAGE_KEY,
   type PersonRecord, type ProjectRecord, type TaskRecord, type WorkspaceState,
 } from "./workspace";
 import { canTransitionLocalTask, createTaskDraftsFromPlan, hasReportingCycle, isManagerProfile } from "./workspace-operations";
-import { CloudAccountPanel } from "./CloudAccountPanel";
+import { PersonalPlanner } from "./PersonalPlanner";
+import { FounderApprovalInbox } from "./FounderApprovalInbox";
 
-type View = "overview" | "today" | "projects" | "tasks" | "workforce" | "decisions" | "plans";
+type View = "overview" | "today" | "planner" | "projects" | "tasks" | "workforce" | "decisions" | "plans";
 type FormKind = "project" | "task" | "person" | "decision" | "plan";
 type DecisionRecord = { id: string; title: string; context: string; recommendation: string; status: string; outcome: string; createdAt: string };
 type PlanRecord = { id: string; title: string; instruction: string; objective: string; projectId: string; managerId: string; proposedTasks: string[]; evidence: string; constraints: string; risks: string; status: string; createdAt: string };
+type CloudWorkspaceDocument = { state: WorkspaceState; version: number; updatedAt: string | null };
+type CloudWorkspaceResponse = { document: CloudWorkspaceDocument | null; version: number };
+type CloudWorkspaceStatus = "checking" | "needs-import" | "linked" | "conflict" | "unavailable";
+type CloudWorkspaceState = {
+  status: CloudWorkspaceStatus;
+  version: number;
+  document: CloudWorkspaceDocument | null;
+  reason?: string;
+};
+async function requestCloudWorkspace(): Promise<CloudWorkspaceResponse> {
+  const response = await fetch("/api/v1/workspace", { cache: "no-store", credentials: "same-origin" });
+  const body = await response.json().catch(() => null) as { document?: CloudWorkspaceDocument | null; version?: number; error?: { code?: string; message?: string } } | null;
+  if (!response.ok) {
+    throw new Error(body?.error?.code || body?.error?.message || ("Workspace API returned HTTP " + response.status + "."));
+  }
+  if (!body || typeof body.version !== "number" || (body.document !== null && !body.document)) {
+    throw new Error("Workspace API returned an invalid response.");
+  }
+  return { document: body.document ?? null, version: body.version };
+}
+async function writeCloudWorkspace(expectedVersion: number, state: WorkspaceState): Promise<CloudWorkspaceDocument> {
+  const response = await fetch("/api/v1/workspace", {
+    method: "PUT",
+    cache: "no-store",
+    credentials: "same-origin",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ expectedVersion, state }),
+  });
+  const body = await response.json().catch(() => null) as { document?: CloudWorkspaceDocument; error?: { code?: string; message?: string }; currentVersion?: number } | null;
+  if (!response.ok) {
+    const error = new Error(body?.error?.code || body?.error?.message || ("Workspace API returned HTTP " + response.status + "."));
+    if (response.status === 409) (error as Error & { currentVersion?: number }).currentVersion = body?.currentVersion;
+    throw error;
+  }
+  if (!body?.document || typeof body.document.version !== "number") {
+    throw new Error("Workspace API did not return the saved document.");
+  }
+  return body.document;
+}
+
 const NAV: Array<{ id: View; label: string; icon: string }> = [
   { id: "overview", label: "Overview", icon: "⌂" }, { id: "today", label: "Today", icon: "◷" },
+  { id: "planner", label: "Personal Planner", icon: "▤" },
   { id: "projects", label: "Projects", icon: "▦" }, { id: "tasks", label: "Tasks", icon: "☷" },
   { id: "workforce", label: "AI Workforce", icon: "♙" }, { id: "decisions", label: "CEO Decisions", icon: "◇" },
   { id: "plans", label: "Plans & Reviews", icon: "◎" },
@@ -36,8 +79,40 @@ function readInitial() {
 export default function App() {
   const [view, setView] = useState<View>("overview");
   const [workspace, setWorkspace] = useState(() => readInitial());
+  const workspaceStateRef = useRef(workspace.state);
+  const initialRecoveryRef = useRef(workspace.recovery !== null);
+  const [cloud, setCloud] = useState<CloudWorkspaceState>({ status: "checking", version: 0, document: null });
   const [notice, setNotice] = useState("");
-  const [cloudAccountOpen, setCloudAccountOpen] = useState(false);
+  useEffect(() => {
+    let active = true;
+    void requestCloudWorkspace()
+      .then((result) => {
+        if (!active) return;
+        if (!result.document) {
+          setCloud({ status: "needs-import", version: 0, document: null });
+          return;
+        }
+        const localState = workspaceStateRef.current;
+        const cloudDocument = result.document;
+        if (!initialRecoveryRef.current && JSON.stringify(localState) === JSON.stringify(cloudDocument.state)) {
+          try { window.localStorage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(cloudDocument.state)); } catch { /* Cloud remains canonical even if the local cache cannot be refreshed. */ }
+          setWorkspace({ state: cloudDocument.state, recovery: null });
+          setCloud({ status: "linked", version: cloudDocument.version, document: cloudDocument });
+        } else {
+          setCloud({ status: "conflict", version: cloudDocument.version, document: cloudDocument });
+        }
+      })
+      .catch((error) => {
+        if (active) setCloud({
+          status: "unavailable",
+          version: 0,
+          document: null,
+          reason: error instanceof Error ? error.message : "Cloud workspace is not available.",
+        });
+      });
+    return () => { active = false; };
+  }, []);
+
   const [restorePreview, setRestorePreview] = useState<{ fileName: string; state: WorkspaceState } | null>(null);
   const [formKind, setFormKind] = useState<FormKind | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -82,76 +157,242 @@ export default function App() {
       .some((value) => String(value ?? "").toLowerCase().includes(query));
   }), [state.people, peopleSearch]);
 
-  const save = (next: WorkspaceState): boolean => {
+
+  const save = async (next: WorkspaceState): Promise<boolean> => {
     if (workspace.recovery) { setNotice("Storage recovery is active. Import a valid backup or explicitly reset this browser workspace before editing."); return false; }
-    try {
-      if (!next.workspaceId) throw new Error("Workspace identity is missing. Reload the workspace before saving.");
-      window.localStorage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(next));
+    if (!next.workspaceId) { setNotice("Workspace source identity is missing. Reload before saving."); return false; }
+
+    if (cloud.status !== "linked" && !canUseBrowserOnlyWorkspace(import.meta.env.DEV)) {
+      const reason = cloud.status === "checking"
+        ? "The private database connection is still being checked. No record was saved."
+        : cloud.status === "needs-import"
+          ? "Upload or restore your existing browser workspace to the private database before editing records."
+          : cloud.status === "conflict"
+            ? "Resolve the browser/cloud conflict before editing. Neither copy has been replaced."
+            : "The private database is unavailable. Production editing is blocked until the database connection is restored.";
+      setNotice(reason);
+      return false;
+    }
+
+    // Development mode keeps a clearly-labelled browser-only path for UI work
+    // and automated tests. Production writes must go to PostgreSQL first.
+    if (cloud.status !== "linked") {
+      try {
+        window.localStorage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(next));
+      } catch (error) {
+        setNotice("Could not save a development recovery copy in this browser. " + (error instanceof Error ? error.message : ""));
+        return false;
+      }
+      workspaceStateRef.current = next;
       setWorkspace({ state: next, recovery: null });
-      setNotice("Saved in this browser.");
+      setNotice("Development-only browser save. This change is not stored in the shared database.");
+      return true;
+    }
+
+    const previousState = workspaceStateRef.current;
+    try {
+      const saved = await writeCloudWorkspace(cloud.version, next);
+      if (workspaceStateRef.current !== previousState) {
+        setCloud({ status: "conflict", version: saved.version, document: saved });
+        setNotice("Another workspace update completed while this save was pending. Review the latest database copy before retrying.");
+        return false;
+      }
+
+      workspaceStateRef.current = saved.state;
+      let cacheUpdated = true;
+      try {
+        window.localStorage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(saved.state));
+      } catch {
+        cacheUpdated = false;
+      }
+      setWorkspace({ state: saved.state, recovery: null });
+      setCloud({ status: "linked", version: saved.version, document: saved });
+      setNotice(cacheUpdated
+        ? "Saved to the private database and cached in this browser."
+        : "Saved to the private database. The browser cache could not be refreshed; the database remains canonical.");
       return true;
     } catch (error) {
-      setNotice("Could not save to this browser. Your previous saved data has not been intentionally replaced. " + (error instanceof Error ? error.message : ""));
+      const isVersionConflict = error instanceof Error && "currentVersion" in error;
+      try {
+        const latest = await requestCloudWorkspace();
+        if (
+          latest.document &&
+          JSON.stringify(latest.document.state) === JSON.stringify(next) &&
+          workspaceStateRef.current === previousState
+        ) {
+          workspaceStateRef.current = latest.document.state;
+          try { window.localStorage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(latest.document.state)); } catch { /* The database is canonical. */ }
+          setWorkspace({ state: latest.document.state, recovery: null });
+          setCloud({ status: "linked", version: latest.version, document: latest.document });
+          setNotice("The database already contains this exact change; the save is confirmed.");
+          return true;
+        }
+        if (latest.document) {
+          setCloud({ status: "conflict", version: latest.version, document: latest.document });
+          setNotice(isVersionConflict
+            ? "The database version changed before this save. No overwrite was made; review the cloud copy and retry."
+            : "The database did not confirm this change. Review the current cloud copy before retrying.");
+        } else if (isVersionConflict) {
+          setCloud({ status: "needs-import", version: 0, document: null });
+          setNotice("The database workspace is empty. Review the browser data and explicitly upload it before editing.");
+        } else {
+          setCloud({ status: "unavailable", version: cloud.version, document: cloud.document, reason: error instanceof Error ? error.message : "Cloud update failed." });
+          setNotice("The database did not confirm this save. No local-only save was accepted; check the connection and retry.");
+        }
+      } catch {
+        setCloud({ status: "unavailable", version: cloud.version, document: cloud.document, reason: error instanceof Error ? error.message : "Cloud update could not be confirmed." });
+        setNotice("The database did not confirm this save. No local-only save was accepted; check the connection and retry.");
+      }
       return false;
     }
   };
+
+  const refreshCloud = async () => {
+    setCloud((current) => ({ ...current, status: "checking", reason: undefined }));
+    try {
+      const result = await requestCloudWorkspace();
+      if (!result.document) {
+        setCloud({ status: "needs-import", version: 0, document: null });
+        return;
+      }
+      if (!workspace.recovery && JSON.stringify(workspaceStateRef.current) === JSON.stringify(result.document.state)) {
+        try { window.localStorage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(result.document.state)); } catch { /* Keep the verified cloud copy available in memory. */ }
+        setWorkspace({ state: result.document.state, recovery: null });
+        setCloud({ status: "linked", version: result.document.version, document: result.document });
+      } else {
+        setCloud({ status: "conflict", version: result.document.version, document: result.document });
+      }
+    } catch (error) {
+      setCloud({ status: "unavailable", version: cloud.version, document: cloud.document, reason: error instanceof Error ? error.message : "Cloud workspace is not available." });
+    }
+  };
+
+  const importBrowserWorkspaceToCloud = async () => {
+    if (workspace.recovery) { setNotice("Resolve browser storage recovery before importing this workspace."); return; }
+    if (cloud.status !== "needs-import") return;
+    const counts = [state.projects.length, state.tasks.length, state.people.length, state.decisions.length, state.plans.length];
+    if (!window.confirm("Upload this browser workspace to the private Founder database? This will preserve " +
+      counts[0] + " projects, " + counts[1] + " tasks, " + counts[2] + " workforce profiles, " +
+      counts[3] + " decisions and " + counts[4] + " plans. A safety backup will be downloaded first.")) return;
+    download("company-os-pre-cloud-import-" + today + ".json", backupEnvelope(state));
+    const importSnapshot = state;
+    try {
+      const saved = await writeCloudWorkspace(0, importSnapshot);
+      if (workspaceStateRef.current !== importSnapshot) {
+        setCloud({ status: "conflict", version: saved.version, document: saved });
+        setNotice("The uploaded snapshot is saved in the cloud, but this browser changed during upload. The newer local edits are preserved; review both copies before syncing.");
+        return;
+      }
+      setCloud({ status: "linked", version: saved.version, document: saved });
+      setNotice("Browser workspace uploaded to the private cloud. Existing IDs and unrecognized record fields were preserved.");
+    } catch (error) {
+      if (error instanceof Error && "currentVersion" in error) {
+        await refreshCloud();
+        setNotice("A cloud workspace was created on another device. Nothing was uploaded; review both copies before choosing.");
+      } else {
+        setCloud({ status: "unavailable", version: 0, document: null, reason: error instanceof Error ? error.message : "Cloud import failed." });
+        setNotice("Cloud import did not complete. Your browser workspace and downloaded backup are preserved.");
+      }
+    }
+  };
+
+  const useCloudWorkspace = () => {
+    if (!cloud.document || cloud.status !== "conflict") return;
+    if (!window.confirm("Use the cloud workspace on this browser? A backup of this browser's current workspace will be downloaded first. The local version will be replaced in this browser, not deleted from the cloud.")) return;
+    download("company-os-local-before-cloud-switch-" + today + ".json", backupEnvelope(state));
+    try {
+      window.localStorage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(cloud.document.state));
+      workspaceStateRef.current = cloud.document.state;
+      setWorkspace({ state: cloud.document.state, recovery: null });
+      setCloud({ status: "linked", version: cloud.document.version, document: cloud.document });
+      setNotice("This browser is now using the cloud workspace. Your previous browser copy was downloaded as a backup.");
+    } catch (error) {
+      setNotice("Could not switch this browser to the cloud workspace. The previous data remains available. " + (error instanceof Error ? error.message : ""));
+    }
+  };
+
+  const replaceCloudWithBrowserWorkspace = async () => {
+    if (!cloud.document || cloud.status !== "conflict" || workspace.recovery) return;
+    if (!window.confirm("Replace the current cloud workspace with this browser's copy? The cloud copy will be downloaded as a backup first. This replaces all five cloud collections.")) return;
+    download("company-os-cloud-before-local-replacement-" + today + ".json", backupEnvelope(cloud.document.state));
+    const browserSnapshot = state;
+    try {
+      const saved = await writeCloudWorkspace(cloud.version, browserSnapshot);
+      if (workspaceStateRef.current !== browserSnapshot) {
+        setCloud({ status: "conflict", version: saved.version, document: saved });
+        setNotice("The selected browser snapshot reached the cloud, but a newer local edit remains. Review the two copies before syncing.");
+        return;
+      }
+      setCloud({ status: "linked", version: saved.version, document: saved });
+      setNotice("The cloud workspace was updated from this browser's copy. The previous cloud snapshot was downloaded.");
+    } catch (error) {
+      if (error instanceof Error && "currentVersion" in error) {
+        await refreshCloud();
+        setNotice("The cloud changed again before replacement. No overwrite occurred; review the latest cloud version.");
+      } else {
+        setCloud({ status: "unavailable", version: cloud.version, document: cloud.document, reason: error instanceof Error ? error.message : "Cloud replacement failed." });
+        setNotice("Cloud replacement failed. Both the browser and downloaded cloud backup remain available.");
+      }
+    }
+  };
+
   const openForm = (kind: FormKind, id: string | null = null) => {
     setEditingId(id); setFormKind(kind); setNotice("");
   };
   const closeForm = () => { setFormKind(null); setEditingId(null); };
 
-  const saveProject = (project: ProjectRecord) => {
+  const saveProject = async (project: ProjectRecord) => {
     if (state.projects.some((item) => item.key === project.key && item.id !== project.id)) {
       setNotice("That project key already exists. Choose another."); return;
     }
     const nextProjects = editingId
       ? state.projects.map((item) => item.id === editingId ? { ...item, ...project } : item)
       : [project, ...state.projects];
-    if (save({ ...state, projects: nextProjects })) closeForm();
+    if (await save({ ...state, projects: nextProjects })) closeForm();
   };
-  const saveTask = (task: TaskRecord) => {
+  const saveTask = async (task: TaskRecord) => {
     if (!projectById(task.projectId)) { setNotice("Choose an existing project for this task."); return; }
     const nextTasks = editingId
       ? state.tasks.map((item) => item.id === editingId ? { ...item, ...task } : item)
       : [task, ...state.tasks];
-    if (save({ ...state, tasks: nextTasks })) closeForm();
+    if (await save({ ...state, tasks: nextTasks })) closeForm();
   };
-  const changeTaskStatus = (taskId: string, nextStatus: string) => {
+  const changeTaskStatus = async (taskId: string, nextStatus: string) => {
     const task = state.tasks.find((item) => item.id === taskId);
     if (!task) return;
     const decision = canTransitionLocalTask(task, nextStatus);
     if (!decision.allowed) { setNotice(decision.reason ?? "This task status change is not allowed."); return; }
-    save({ ...state, tasks: state.tasks.map((item) => item.id === taskId ? { ...item, status: nextStatus } : item) });
+    await save({ ...state, tasks: state.tasks.map((item) => item.id === taskId ? { ...item, status: nextStatus } : item) });
   };
-  const savePerson = (person: PersonRecord) => {
+  const savePerson = async (person: PersonRecord) => {
     if (hasReportingCycle(person, state.people)) { setNotice("That reporting line would create a cycle. Choose another manager."); return; }
     const nextPeople = editingId
       ? state.people.map((item) => item.id === editingId ? { ...item, ...person } : item)
       : [...state.people, person];
-    if (save({ ...state, people: nextPeople })) closeForm();
+    if (await save({ ...state, people: nextPeople })) closeForm();
   };
-  const saveDecision = (decision: DecisionRecord) => {
-    if (save({ ...state, decisions: [decision as unknown as Record<string, unknown>, ...state.decisions] })) closeForm();
+  const saveDecision = async (decision: DecisionRecord) => {
+    if (await save({ ...state, decisions: [decision as unknown as Record<string, unknown>, ...state.decisions] })) closeForm();
   };
-  const changeDecisionStatus = (decisionId: string, status: "approved" | "rejected" | "deferred") => {
+  const changeDecisionStatus = async (decisionId: string, status: "approved" | "rejected" | "deferred") => {
     const outcome = status === "approved" ? "Approved by Founder" : status === "rejected" ? "Rejected by Founder" : "Deferred by Founder";
-    save({ ...state, decisions: state.decisions.map((item) => item.id === decisionId ? { ...item, status, outcome } : item) });
+    await save({ ...state, decisions: state.decisions.map((item) => item.id === decisionId ? { ...item, status, outcome } : item) });
   };
-  const savePlan = (plan: PlanRecord) => {
+  const savePlan = async (plan: PlanRecord) => {
     if (!projectById(plan.projectId)) { setNotice("Choose an existing project for this plan."); return; }
     if (!state.people.some((person) => person.id === plan.managerId && isManagerProfile(person))) {
       setNotice("Choose an existing executive or manager profile."); return;
     }
-    if (save({ ...state, plans: [plan as unknown as Record<string, unknown>, ...state.plans] })) closeForm();
+    if (await save({ ...state, plans: [plan as unknown as Record<string, unknown>, ...state.plans] })) closeForm();
   };
-  const approvePlan = (plan: PlanRecord) => {
+  const approvePlan = async (plan: PlanRecord) => {
     if (plan.status !== "draft") return;
     const project = projectById(plan.projectId);
     const manager = state.people.find((person) => person.id === plan.managerId);
     if (!project || !manager) { setNotice("This plan needs a valid project and accountable manager before task drafts can be created."); return; }
     if (!window.confirm("Approve this plan and create " + plan.proposedTasks.length + " unassigned task drafts? Each draft will still need its deliverable, acceptance criteria and evidence before execution.")) return;
     const drafts = createTaskDraftsFromPlan(plan, manager);
-    save({
+    await save({
       ...state,
       tasks: [...drafts, ...state.tasks],
       plans: state.plans.map((item) => item.id === plan.id ? { ...item, status: "approved" } : item),
@@ -211,27 +452,62 @@ export default function App() {
     } catch (error) { setNotice(error instanceof Error ? error.message : "The backup could not be read."); }
     finally { input.value = ""; }
   };
-  const confirmRestore = () => {
+  const confirmRestore = async () => {
     if (!restorePreview) return;
+    const restoredState = restorePreview.state;
+    const shouldWriteToCloud = cloud.status === "linked" || cloud.status === "needs-import";
+    if (!shouldWriteToCloud && !canUseBrowserOnlyWorkspace(import.meta.env.DEV)) {
+      setNotice("This backup cannot be restored until the private database is connected or the existing cloud/browser conflict is resolved. The preview is still available.");
+      return;
+    }
+
     try {
       if (workspace.recovery && workspace.recovery.raw !== null) {
         download("company-os-raw-recovery-" + today + ".txt", workspace.recovery.raw, "text/plain");
       } else if (!workspace.recovery) {
         download("company-os-pre-restore-safety-" + today + ".json", backupEnvelope(state));
       }
-      window.localStorage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(restorePreview.state));
-      setWorkspace({ state: restorePreview.state, recovery: null });
+
+      if (shouldWriteToCloud) {
+        const expectedVersion = cloud.status === "linked" ? cloud.version : 0;
+        const saved = await writeCloudWorkspace(expectedVersion, restoredState);
+        if (workspaceStateRef.current !== state) {
+          setCloud({ status: "conflict", version: saved.version, document: saved });
+          setNotice("The backup reached the database, but another browser change occurred during restore. Review the cloud and browser copies before continuing.");
+          setRestorePreview(null);
+          return;
+        }
+
+        workspaceStateRef.current = saved.state;
+        try { window.localStorage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(saved.state)); } catch { /* The database remains canonical. */ }
+        setWorkspace({ state: saved.state, recovery: null });
+        setCloud({ status: "linked", version: saved.version, document: saved });
+        setRestorePreview(null);
+        setNotice("Backup restored to the private database. The previous browser copy was downloaded.");
+        return;
+      }
+
+      // Browser-only restore is a development/test convenience, never a
+      // production persistence path.
+      window.localStorage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(restoredState));
+      workspaceStateRef.current = restoredState;
+      setWorkspace({ state: restoredState, recovery: null });
       setRestorePreview(null);
-      setNotice("Backup restored. The previous data safety copy was downloaded.");
+      setNotice("Development-only backup restore. This copy is not stored in the shared database.");
     } catch (error) {
-      setNotice("Restore failed; the current workspace remains available. " + (error instanceof Error ? error.message : ""));
+      if (error instanceof Error && "currentVersion" in error) await refreshCloud();
+      setNotice("Restore was not confirmed. No browser-only production restore was accepted; the preview and existing records remain available. " + (error instanceof Error ? error.message : ""));
     }
   };
   const resetRecovery = () => {
     if (!workspace.recovery || !window.confirm("Permanently clear this browser's saved Company OS value and start a new empty workspace? Export the original value first if it is available. This cannot be undone.")) return;
     try {
       window.localStorage.removeItem(WORKSPACE_STORAGE_KEY);
-      setWorkspace(readWorkspace(window.localStorage)); setNotice("A new empty local workspace is ready.");
+      const reset = readWorkspace(window.localStorage);
+      workspaceStateRef.current = reset.state;
+      setWorkspace(reset);
+      if (cloud.status === "linked") setCloud({ status: "conflict", version: cloud.version, document: cloud.document });
+      setNotice("A new empty browser workspace is ready. The cloud copy, if any, has not been changed.");
     } catch (error) { setNotice("The saved value could not be reset. " + (error instanceof Error ? error.message : "")); }
   };
 
@@ -246,17 +522,25 @@ export default function App() {
             {item.id === "tasks" && openTasks.length > 0 && <span className="nav-count">{openTasks.length}</span>}
           </button>)}
         </nav>
-        <div className="sidebar-bottom"><div className="sync-state"><span className="state-dot" /> Local workspace</div><p>Saved in this browser. Cloud sync and AI execution are not connected yet.</p>
+        <div className="sidebar-bottom"><div className="sync-state"><span className="state-dot" /> {cloud.status === "linked" ? "Cloud workspace linked" : cloud.status === "checking" ? "Checking private cloud" : cloud.status === "conflict" ? "Cloud/local review needed" : "Browser workspace"}</div><p>{cloud.status === "linked" ? "Projects, tasks, workforce, decisions and plans are saved to the private cloud and cached here." : "Browser records remain local until you explicitly import or link them to the private cloud workspace."}</p>
           <button className="sidebar-link" onClick={exportBackup}>Export / recovery backup</button><button className="sidebar-link" onClick={() => importRef.current?.click()}>Import backup</button>
         </div>
       </aside>
       <main className="main-area">
         <header className="topbar"><div><div className="eyebrow">FOUNDER / CEO</div><h1>{heading}</h1></div>
-          <div className="top-actions"><span className="local-pill"><span className="state-dot" /> Local data</span><button className="button secondary" onClick={() => setCloudAccountOpen((open) => !open)} aria-expanded={cloudAccountOpen}>Connect account</button><button className="button secondary" onClick={exportBackup}>Backup</button>
+          <div className="top-actions"><span className="local-pill"><span className="state-dot" /> {cloud.status === "linked" ? "Cloud synced · v" + cloud.version : cloud.status === "conflict" ? "Cloud conflict" : cloud.status === "checking" ? "Checking cloud" : "Browser-only"}</span><button className="button secondary" onClick={exportBackup}>Backup</button>
             <button className="button primary" onClick={() => { setView("tasks"); openForm("task"); }}>＋ Capture work</button></div>
         </header>
         {notice && <div className="notice" role="status"><span>{notice}</span><button onClick={() => setNotice("")} aria-label="Dismiss notice">×</button></div>}
-        {cloudAccountOpen && <CloudAccountPanel onClose={() => setCloudAccountOpen(false)} localWorkspace={state} />}
+        {cloud.status !== "checking" && <section className="panel cloud-workspace-panel" aria-labelledby="cloud-workspace-title">
+          <div className="panel-heading"><div><span className="eyebrow">PRIVATE WORKSPACE STORAGE</span><h3 id="cloud-workspace-title">{cloud.status === "linked" ? "Cloud workspace connected" : cloud.status === "needs-import" ? "Cloud workspace is empty" : cloud.status === "conflict" ? "Review browser and cloud copies" : "Cloud storage unavailable"}</h3>
+            <p>{cloud.status === "linked" ? "Version " + cloud.version + (cloud.document?.updatedAt ? " · Updated " + new Date(cloud.document.updatedAt).toLocaleString() : "") : cloud.status === "needs-import" ? "Your current browser records have not been uploaded. Nothing will be copied until you choose." : cloud.status === "conflict" ? "The two copies differ. Choose which version should be used; neither copy is silently overwritten." : (cloud.reason || "The private database connection is not ready. Production edits are blocked until it is linked.")}</p></div>
+            <button className="button secondary compact" onClick={() => { void refreshCloud(); }}>Refresh</button>
+          </div>
+          {cloud.status === "needs-import" && <><div className="signal-list"><Signal label="Projects in this browser" value={state.projects.length} /><Signal label="Tasks" value={state.tasks.length} /><Signal label="Workforce profiles" value={state.people.length} /><Signal label="CEO decisions" value={state.decisions.length} /><Signal label="Plans" value={state.plans.length} /></div><p className="provenance">Upload creates the first private cloud snapshot. Existing IDs, dates and unrecognized fields are retained. A backup is downloaded first.</p><button className="button primary" onClick={() => { void importBrowserWorkspaceToCloud(); }} disabled={!!workspace.recovery}>Upload this browser workspace</button></>}
+          {cloud.status === "conflict" && cloud.document && <><div className="signal-list"><Signal label="Browser projects" value={state.projects.length} /><Signal label="Cloud projects" value={cloud.document.state.projects.length} /><Signal label="Browser tasks" value={state.tasks.length} /><Signal label="Cloud tasks" value={cloud.document.state.tasks.length} /><Signal label="Cloud version" value={cloud.version} /></div><p className="provenance">The browser copy remains active and is saved locally. Choosing either action downloads a safety copy before changing the browser or cloud.</p><div className="inline-actions"><button className="button secondary" onClick={useCloudWorkspace} disabled={!!workspace.recovery}>Use cloud copy on this browser</button><button className="button danger" onClick={() => { void replaceCloudWithBrowserWorkspace(); }} disabled={!!workspace.recovery}>Replace cloud with browser copy</button></div></>}
+          {cloud.status === "unavailable" && <p className="provenance">Production edits remain blocked until the API can reach the private Founder database. Existing browser records remain available for backup or explicit first-time import.</p>}
+        </section>}
         {restorePreview && <section className="panel restore-preview" role="region" aria-labelledby="restore-preview-title">
           <div className="panel-heading"><div><span className="eyebrow">BACKUP RESTORE PREVIEW</span><h2 id="restore-preview-title">Review before replacing this workspace</h2>
             <p>{restorePreview.fileName} · No saved data has been changed yet.</p></div></div>
@@ -285,7 +569,7 @@ export default function App() {
             </section>
             <section className="panel"><div className="panel-heading"><div><h3>Needs your attention</h3><p>Deterministic signals from saved records</p></div><button className="text-button" onClick={() => setView("today")}>Review queue</button></div>
               <div className="signal-list"><Signal label="Overdue tasks" value={overdue.length} /><Signal label="Due today" value={dueToday.length} /><Signal label="Blocked tasks" value={blocked.length} /><Signal label="Unassigned tasks" value={unassigned.length} /></div>
-              <p className="provenance">This summary reflects local records only. It does not imply that an employee or AI agent performed work.</p>
+              <p className="provenance">This summary reflects the workspace records currently loaded in this browser. It does not imply that an employee or AI agent performed work.</p>
             </section>
           </div>
           <section className="panel"><div className="panel-heading"><div><h3>Recent work</h3><p>Latest tasks in your portfolio</p></div><button className="text-button" onClick={() => setView("tasks")}>All tasks</button></div>
@@ -293,10 +577,12 @@ export default function App() {
           </section>
         </section>}
 
-        {view === "today" && <section className="view-content"><div className="welcome-row"><div><p className="eyebrow">DAILY OPERATING QUEUE · {today}</p><h2>Today’s priorities</h2><p className="subheading">Sorted from due dates and statuses saved in this browser.</p></div><div className="inline-actions"><button className="button secondary" onClick={exportDailyBrief}>Export daily brief</button><button className="button primary" onClick={() => { setView("tasks"); openForm("task"); }}>＋ Capture work</button></div></div>
+        {view === "today" && <section className="view-content"><div className="welcome-row"><div><p className="eyebrow">DAILY OPERATING QUEUE · {today}</p><h2>Today’s priorities</h2><p className="subheading">Sorted from due dates and statuses in the current workspace.</p></div><div className="inline-actions"><button className="button secondary" onClick={exportDailyBrief}>Export daily brief</button><button className="button primary" onClick={() => { setView("tasks"); openForm("task"); }}>＋ Capture work</button></div></div>
           <div className="metric-grid three"><Metric label="Overdue" value={overdue.length} detail="Needs attention" tone="warning" /><Metric label="Due today" value={dueToday.length} detail="Scheduled for today" /><Metric label="Blocked" value={blocked.length} detail="Requires a decision" /></div>
           <section className="panel"><div className="panel-heading"><div><h3>Open task queue</h3><p>{openTasks.length} unfinished task records</p></div></div>{openTasks.length ? <TaskTable tasks={sortedTasks.filter((task) => task.status !== "done")} projectName={projectName} onEdit={(id) => { setView("tasks"); openForm("task", id); }} onStatusChange={changeTaskStatus} /> : <Empty title="Your queue is clear" detail="No open tasks are recorded in this workspace." />}</section>
         </section>}
+
+        {view === "planner" && <section className="view-content"><PersonalPlanner /></section>}
 
         {view === "projects" && <section className="view-content"><div className="welcome-row"><div><p className="eyebrow">PORTFOLIO</p><h2>Projects</h2><p className="subheading">Keep every product, initiative and internal project visible.</p></div><button className="button primary" onClick={() => openForm("project")}>＋ New project</button></div>
           {formKind === "project" && <ProjectForm key={editingProject?.id ?? "new-project"} initial={editingProject} onSave={saveProject} onCancel={closeForm} />}
@@ -326,7 +612,8 @@ export default function App() {
           <section className="panel">{state.decisions.length ? <div className="record-list">{state.decisions.map((raw, index) => {
             const item = raw as unknown as DecisionRecord;
             return <DecisionRow key={item.id ?? index} item={item} onChange={(status) => changeDecisionStatus(item.id, status)} />;
-          })}</div> : <Empty title="No decisions pending" detail="Record a decision here. AI recommendations and automatic approval workflows are not connected yet." />}</section>
+          })}</div> : <Empty title="No local decisions pending" detail="Record a personal decision here. AI-generated decision workflows are not connected yet." />}</section>
+          <FounderApprovalInbox />
         </section>}
 
         {view === "plans" && <section className="view-content"><div className="welcome-row"><div><p className="eyebrow">MANAGER COORDINATION</p><h2>Plans & Reviews</h2><p className="subheading">Planning briefs and task drafts awaiting manager execution.</p></div><button className="button primary" onClick={() => openForm("plan")} disabled={state.projects.length === 0 || !state.people.some(isManagerProfile)}>＋ New plan</button></div>
@@ -337,7 +624,7 @@ export default function App() {
           })}</div> : <Empty title="No planning briefs yet" detail="Create a manager brief, review the proposed work and approve task drafts. This does not execute AI work." />}</section>
         </section>}
 
-        <footer className="page-footer"><span>Company OS · Founder workspace</span><span>Local data only · Last saved state is stored on this device</span></footer>
+        <footer className="page-footer"><span>Company OS · Founder workspace</span><span>{cloud.status === "linked" ? "Projects, tasks, workforce, decisions and plans are stored in the private cloud workspace." : "Projects, tasks, workforce, decisions and plans are stored in this browser until cloud storage is connected."}</span></footer>
       </main>
       <input ref={importRef} className="visually-hidden" type="file" accept="application/json,.json" onChange={importBackup} aria-label="Import Company OS backup" />
     </div>

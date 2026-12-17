@@ -5,6 +5,8 @@ export type TenantTransactionWork<T> = (client: TenantQueryClient) => Promise<T>
 export interface TenantTransactionOptions {
   readonly isolationLevel?: "read committed" | "repeatable read" | "serializable";
   readonly readOnly?: boolean;
+  /** Set only from a verified server-side principal context for owner-scoped RLS. */
+  readonly principalId?: string;
 }
 
 const UUID_PATTERN =
@@ -14,6 +16,13 @@ export class InvalidOrganizationIdError extends Error {
   constructor() {
     super("A valid organization UUID is required for a tenant transaction.");
     this.name = "InvalidOrganizationIdError";
+  }
+}
+
+export class InvalidPrincipalIdError extends Error {
+  constructor() {
+    super("A valid principal UUID is required for an owner-scoped tenant transaction.");
+    this.name = "InvalidPrincipalIdError";
   }
 }
 
@@ -65,6 +74,9 @@ export async function withTenantTransaction<T>(
   if (typeof work !== "function") {
     throw new TypeError("Tenant transaction work callback is required.");
   }
+  if (options.principalId !== undefined && (typeof options.principalId !== "string" || !UUID_PATTERN.test(options.principalId))) {
+    throw new InvalidPrincipalIdError();
+  }
 
   const isolationLevel = options.isolationLevel ?? "read committed";
   if (!["read committed", "repeatable read", "serializable"].includes(isolationLevel)) {
@@ -89,6 +101,12 @@ export async function withTenantTransaction<T>(
       "SELECT set_config('app.organization_id', $1, true)",
       [organizationId],
     );
+    if (options.principalId !== undefined) {
+      await client.query(
+        "SELECT set_config('app.principal_id', $1, true)",
+        [options.principalId],
+      );
+    }
 
     phase = "work";
     const result = await work(client);

@@ -50,8 +50,9 @@ Do not open ChatGPT feature PRs directly against main. Do not push normal develo
 - PR #40 reconciled the deployable Supabase migration inventory with the live migration history in the repository.
 - PR #41 merged the Free-plan backup and private deployment runbooks.
 - PR #42 is closed unmerged and superseded by PR #43.
-- Legacy open draft PRs #1, #3, #4, #5, #7, #9, #12, #14 and #22 were created under earlier development or multi-user assumptions. They require disposition against the Founder-only architecture before any merge. Do not merge them as-is.
-- PR #43 is an integration into shared dev, not a production release.
+- Legacy draft PRs #1, #3, #4, #5, #7, #9, #12, #14 and #22 have now been closed as superseded after comments were added on 2026-12-17. Their branches and commits remain preserved; none were merged.
+- PR #43 is the only open pull request and targets shared dev. It is an integration into shared development, not a production release.
+- Use GitHub's **Create a merge commit** strategy for PR #43; do not squash or rebase it, because its two-parent integration commit is how the existing main and dev histories are retained.
 
 ### GitHub Actions
 

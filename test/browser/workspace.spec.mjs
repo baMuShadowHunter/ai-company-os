@@ -258,21 +258,22 @@ test("Founder direct access shares Planner data without Company OS login credent
   await page.getByRole("navigation", { name: "Workspace navigation" }).getByRole("button", { name: "Personal Planner" }).click();
   await expect(page.getByRole("heading", { name: "Personal Planner" }).first()).toBeVisible();
   await expect(page.getByText("Review the company schedule", { exact: true })).toBeVisible();
-  await page.getByLabel("Title").fill("Mobile follow-up task");
-  await page.getByLabel("Type").selectOption("task");
-  await page.locator(".personal-planner-form input[type=date]").fill(today);
+  await page.getByLabel("Note title (optional)").fill("Mobile follow-up task");
+  await page.getByRole("button", { name: "Task", exact: true }).click();
+  await page.getByLabel("Text block 1").fill("Created through the private Founder workspace.");
+  await page.locator(".planner-properties summary").click();
+  await page.getByLabel("Date").fill(today);
   await page.getByLabel("Start time").fill("15:00");
   await page.getByLabel("End time").fill("15:30");
-  await page.getByLabel("Details / notes").fill("Created through the private Founder workspace.");
   await page.getByRole("button", { name: "Add to Planner" }).click();
-  await expect(page.getByText("Planner entry saved to your private workspace.")).toBeVisible();
+  await expect(page.getByText("Task added to your private workspace.")).toBeVisible();
   await expect(page.getByText("Mobile follow-up task", { exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "Inspect local entries" }).click();
   await expect(page.getByText(/1 local · 1 new · 0 already in cloud/)).toBeVisible();
   page.once("dialog", dialog => dialog.accept());
   await page.getByRole("button", { name: "Import 1 entries" }).click();
-  await expect(page.getByText("Local Planner entries imported.", { exact: false })).toBeVisible();
+  await expect(page.getByText("Local entries imported.", { exact: false })).toBeVisible();
   expect(databaseDocument.items.map(item => item.id)).toContain("database-planner-existing");
   expect(databaseDocument.items.map(item => item.id)).toContain("local-planner-import");
   expect(databaseDocument.items.map(item => item.title)).toContain("Mobile follow-up task");
@@ -432,35 +433,36 @@ test("cloud Planner captures tasks, events and notes and reloads the server copy
   await page.getByRole("navigation", { name: "Workspace navigation" }).getByRole("button", { name: "Personal Planner" }).click();
   await expect(page.getByRole("heading", { name: "Personal Planner" }).first()).toBeVisible();
 
-  await page.getByLabel("Title").fill("Review the manager workflow");
-  await page.getByLabel("Type").selectOption("task");
+  await page.getByLabel("Note title (optional)").fill("Review the manager workflow");
+  await page.getByRole("button", { name: "Task", exact: true }).click();
+  await page.getByLabel("Text block 1").fill("Check the approval lifecycle and record blockers.");
+  await page.locator(".planner-properties summary").click();
   await page.getByLabel("Priority").selectOption("urgent");
-  await page.getByLabel("Date", { exact: true }).fill("2026-12-07");
+  await page.getByLabel("Date").fill("2026-12-07");
   await page.getByLabel("Start time").fill("13:00");
   await page.getByLabel("End time").fill("13:45");
-  await page.getByLabel("Details / notes").fill("Check the approval lifecycle and record blockers.");
   await page.getByRole("button", { name: "Add to Planner" }).click();
-  await expect(page.getByText("Planner entry saved to your private workspace.")).toBeVisible();
+  await expect(page.getByText("Task added to your private workspace.")).toBeVisible();
 
-  await page.getByLabel("Title").fill("Founder planning meeting");
-  await page.getByLabel("Type").selectOption("event");
-  await page.getByLabel("Date", { exact: true }).fill("2026-12-07");
+  await page.getByLabel("Note title (optional)").fill("Founder planning meeting");
+  await page.getByRole("button", { name: "Event", exact: true }).click();
+  await page.locator(".planner-properties summary").click();
+  await page.getByLabel("Date").fill("2026-12-07");
   await page.getByLabel("Start time").fill("11:00");
   await page.getByLabel("End time").fill("11:30");
   await page.getByRole("button", { name: "Add to Planner" }).click();
-  await expect(page.getByText("Planner entry saved to your private workspace.")).toBeVisible();
+  await expect(page.getByText("Event added to your private workspace.")).toBeVisible();
 
-  await page.getByLabel("Title").fill("Idea: connect calendar later");
-  await page.getByLabel("Type").selectOption("note");
-  await page.getByLabel("Date", { exact: true }).fill("");
-  await page.getByLabel("Details / notes").fill("Evaluate calendar sync after Planner QA.");
+  await page.getByLabel("Note title (optional)").fill("Idea: connect calendar later");
+  await page.getByLabel("Text block 1").fill("Evaluate calendar sync after Planner QA.");
   await page.getByRole("button", { name: "Add to Planner" }).click();
-  await expect(page.getByText("Planner entry saved to your private workspace.")).toBeVisible();
+  await expect(page.getByText("Note added to your private workspace.")).toBeVisible();
   expect(readDocument().items).toHaveLength(3);
 
   await page.reload();
   await page.getByRole("navigation", { name: "Workspace navigation" }).getByRole("button", { name: "Personal Planner" }).click();
   await expect(page.getByText("Idea: connect calendar later", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: /Schedule/ }).click();
   await page.getByLabel("Planner date").fill("2026-12-07");
   await expect(page.getByText("Review the manager workflow", { exact: true })).toBeVisible();
   await expect(page.getByText("Founder planning meeting", { exact: true })).toBeVisible();
@@ -483,11 +485,33 @@ test("legacy browser Planner import defaults missing priorities and preserves th
   await expect(page.getByText("2 local · 2 new · 0 already in cloud")).toBeVisible();
   page.on("dialog", dialog => dialog.accept());
   await page.getByRole("button", { name: "Import 2 entries" }).click();
-  await expect(page.getByText("Local Planner entries imported. The original browser copy remains available.")).toBeVisible();
+  await expect(page.getByText("Local entries imported. The original browser copy remains available.")).toBeVisible();
   expect(readDocument().items).toHaveLength(2);
   expect(readDocument().items.every(item => item.priority === "medium")).toBe(true);
   const local = await page.evaluate(() => JSON.parse(localStorage.getItem("company-os.personal-planner.v1") || "{}"));
   expect(local.items).toHaveLength(2);
+});
+
+test("note-first capture supports titleless notes and inline checklist toggles", async ({ page }) => {
+  const readDocument = await installPlannerApi(page);
+  await page.getByRole("navigation", { name: "Workspace navigation" }).getByRole("button", { name: "Personal Planner" }).click();
+
+  await expect(page.getByLabel("Note title (optional)")).toBeVisible();
+  await expect(page.locator(".planner-properties")).not.toHaveAttribute("open", "");
+  await page.getByLabel("Text block 1").fill("Prepare for next week");
+  await page.getByRole("button", { name: "Add checklist item" }).click();
+  await page.getByLabel("Checklist item 2").fill("Review the open tasks");
+  await page.getByRole("button", { name: "Add checklist item" }).click();
+  await page.getByLabel("Checklist item 3").fill("Organise project notes");
+  await page.getByRole("button", { name: "Add to Planner" }).click();
+
+  await expect(page.getByText("Note added to your private workspace.")).toBeVisible();
+  expect(readDocument().items[0].title).toBe("");
+  expect(readDocument().items[0].details).toBe("Prepare for next week\n- [ ] Review the open tasks\n- [ ] Organise project notes");
+
+  await page.getByLabel("Complete checklist item Review the open tasks").check();
+  await expect(page.getByText("Checklist updated.")).toBeVisible();
+  expect(readDocument().items[0].details).toBe("Prepare for next week\n- [x] Review the open tasks\n- [ ] Organise project notes");
 });
 
 test("cloud Planner view has no automated WCAG 2.1 AA violations", async ({ page }) => {
